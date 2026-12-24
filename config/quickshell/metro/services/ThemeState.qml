@@ -210,6 +210,7 @@ Singleton {
     readonly property string wallpaperScript: Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/wallpaper-helper.py"
     readonly property string notifFocusScript: Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/notif-focus.py"
     readonly property string securityScript: Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/security-helper.py"
+    readonly property string gpuGameModeScript: Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/gpu-gamemode.sh"
     property var _pendingEntry: null
 
     Process {
@@ -638,8 +639,10 @@ Singleton {
             dndEnabled = _preModeDnd;
         }
         if (on) {
-            showToast("Game Mode ON");
+            Quickshell.execDetached([root.gpuGameModeScript, "on"]);
+            showToast("Game Mode ON (Performance + GPU Boost)");
         } else {
+            Quickshell.execDetached([root.gpuGameModeScript, "off"]);
             if (restoreHypr) {
                 const gIn = zenModeActive ? "0" : "4";
                 const gOut = zenModeActive ? "0" : "6";

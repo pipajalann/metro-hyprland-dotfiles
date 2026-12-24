@@ -15,6 +15,18 @@ Scope {
     property bool fpUnavailable: false
     property string errorText: ""
 
+    onErrorTextChanged: {
+        if (errorText.length > 0) errorClearTimer.restart();
+        else errorClearTimer.stop();
+    }
+
+    Timer {
+        id: errorClearTimer
+        interval: 2600
+        repeat: false
+        onTriggered: root.errorText = ""
+    }
+
     function lockNow() {
         authWatchdog.stop();
         autoSubmitTimer.stop();
@@ -666,14 +678,15 @@ Scope {
                         }
                     }
 
-                    // === BOTTOM CENTER: BORDERLESS PASSWORD / FINGERPRINT PROMPT ===
+                    // === BOTTOM CENTER: MINIMAL FINGERPRINT-ONLY / PASSWORD SQUARES-ONLY ===
                     Item {
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.bottom: parent.bottom
-                        anchors.bottomMargin: 96
+                        anchors.bottomMargin: 92
                         width: 420
-                        height: 36
+                        height: 44
 
+                        // Mode 1: Typing password -> ONLY password squares
                         Row {
                             anchors.centerIn: parent
                             spacing: 10
@@ -685,39 +698,42 @@ Scope {
                                     width: 10
                                     height: 10
                                     radius: 0
-                                    color: root.authenticating ? ThemeState.accentColor : ThemeState.text
+                                    color: root.authenticating ? ThemeState.hiAccent : ThemeState.text
                                 }
                             }
                         }
 
-                        Row {
+                        // Mode 2: Idle (no password typed) -> ONLY fingerprint logo (or brief error text)
+                        Item {
                             anchors.centerIn: parent
-                            spacing: 8
+                            width: parent.width
+                            height: 44
                             visible: root.typedPassword.length === 0
 
                             Text {
-                                anchors.verticalCenter: parent.verticalCenter
-                                text: root.errorText.length > 0
-                                    ? root.errorText
-                                    : (root.authenticating ? "Verifying..." : "Password or fingerprint...")
-                                color: root.errorText.length > 0 ? ThemeState.dangerColor : ThemeState.textMuted
-                                font.family: root.errorText.length > 0 ? ThemeState.fontFamily : ThemeState.fontLight
-                                font.pixelSize: 17
-                                font.weight: root.errorText.length > 0 ? Font.Medium : Font.Light
+                                visible: root.errorText.length > 0
+                                anchors.centerIn: parent
+                                text: root.errorText
+                                color: ThemeState.dangerColor
+                                font.family: ThemeState.fontFamily
+                                font.pixelSize: 15
+                                font.weight: Font.Medium
                             }
 
                             Image {
-                                visible: fpProc.running && !root.authenticating
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 18
-                                height: 18
-                                sourceSize: Qt.size(36, 36)
+                                visible: root.errorText.length === 0 && !root.fpUnavailable
+                                anchors.centerIn: parent
+                                width: 32
+                                height: 32
+                                sourceSize: Qt.size(64, 64)
                                 fillMode: Image.PreserveAspectFit
                                 smooth: true
+                                opacity: root.authenticating ? 0.45 : (fpProc.running ? 1.0 : 0.42)
+                                Behavior on opacity { NumberAnimation { duration: 180 } }
                                 source: "data:image/svg+xml;utf8," + encodeURIComponent(
                                     '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                                    (root.errorText.length > 0 ? ThemeState.dangerColor : ThemeState.accentColor.toString()) +
-                                    '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+                                    (fpProc.running ? ThemeState.hiAccent.toString() : ThemeState.textMuted.toString()) +
+                                    '" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">' +
                                     '<path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/>' +
                                     '<path d="M14 13.12c0 2.38 0 6.38-1 8.88"/>' +
                                     '<path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/>' +

@@ -26,6 +26,7 @@
 - **`MetroIcons.qml`**: Curated monochrome vector icons for core desktop apps.
 
 ### Helper Scripts (`scripts/`)
-- **Display & Hardware**: `display-helper.py` (Hyprland 0.57 Lua `hl.monitor` switcher & HDMI audio), `hw-watch.py` (mic/cam/USB), `step-level.sh`, `keep-awake.sh`, `touch-gestures.py`, `fix-touchpad.sh`.
+- **Display & Hardware**: `display-helper.py` (Hyprland 0.57 Lua `hl.monitor` switcher & HDMI audio), `gpu-gamemode.sh` (auto power profile + Intel iGPU min clock boost during Game Mode), `hw-watch.py` (mic/cam/USB), `step-level.sh`, `keep-awake.sh`, `touch-gestures.py`, `fix-touchpad.sh`.
+- **System Setup & Tuning (one-time `sudo` scripts)**: `setup-daily-essentials.sh` (packages + ThinkPad Battery Care 85%), `setup-i915-gaming.sh` (GRUB `i915.enable_psr=0/fbc=0` + `wheel` GPU clock & 10s `rcs0` timeout udev rule), `setup-silent-boot.sh` (silent GRUB, Early KMS `i915`, Plymouth `ShowDelay=0` & `--retain-splash`, silent Greetd), `setup-greeter-fp.sh` (boot fingerprint pre-warm & minimal Greeter UI), `fix-system-polish.sh` (mDNS/thermald/BAT0 cleanup).
 - **Networking & Sharing**: `wifi-connect.py`, `bt-helper.py`, `bt-connect.sh`, `hotspot.sh`, `kdeconnect-helper.py`, `file-share-server.py`, `ports-helper.py`, `remote-control.sh`, `cam-stream.py`, `mirror-phone.sh`.
 - **Capture & Productivity**: `screenshot.sh`, `screenrecord.sh`, `scroll-stitch.py`, `ocr-screen.sh`, `color-picker.sh`, `clip-store.py` (locked atomic JSON history with secret filtering), `cache-cleaner.py`, `security-helper.py`, `wallpaper-helper.py`, `audio-helper.py`, `audio-spectrum.py`, `notif-focus.py`, `ensure-empty-ws.sh`.

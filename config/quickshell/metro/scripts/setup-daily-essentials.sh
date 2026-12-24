@@ -27,12 +27,9 @@ fi
 
 echo "[2/3] Configuring ThinkPad Battery Care (75% start / 85% stop, persistent across reboots)..."
 cat > /etc/udev/rules.d/99-thinkpad-battery-care.rules << 'EOF'
-# ThinkPad T490 Battery Care: allow wheel group to toggle threshold & default to 75%-85% on boot
-ACTION=="add", SUBSYSTEM=="power_supply", KERNEL=="BAT0", \
-    RUN+="/bin/chgrp wheel /sys/class/power_supply/BAT0/charge_control_start_threshold /sys/class/power_supply/BAT0/charge_control_end_threshold", \
-    RUN+="/bin/chmod 664 /sys/class/power_supply/BAT0/charge_control_start_threshold /sys/class/power_supply/BAT0/charge_control_end_threshold", \
-    ATTR{charge_control_start_threshold}="75", \
-    ATTR{charge_control_end_threshold}="85"
+# ThinkPad T490 Battery Care: only run once thinkpad_acpi exposes charge_control_* attributes
+ACTION=="add|change", SUBSYSTEM=="power_supply", KERNEL=="BAT0", ATTR{charge_control_end_threshold}=="*", \
+    RUN+="/bin/sh -c 'chgrp wheel /sys/class/power_supply/BAT0/charge_control_start_threshold /sys/class/power_supply/BAT0/charge_control_end_threshold 2>/dev/null; chmod 664 /sys/class/power_supply/BAT0/charge_control_start_threshold /sys/class/power_supply/BAT0/charge_control_end_threshold 2>/dev/null; printf 85 > /sys/class/power_supply/BAT0/charge_control_end_threshold 2>/dev/null; printf 75 > /sys/class/power_supply/BAT0/charge_control_start_threshold 2>/dev/null || true'"
 EOF
 chmod 644 /etc/udev/rules.d/99-thinkpad-battery-care.rules
 
