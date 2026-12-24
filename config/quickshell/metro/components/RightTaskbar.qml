@@ -717,7 +717,7 @@ PanelWindow {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
-                onContainsMouseChanged: bar.tipFor(remTray, "Stop Remote Screen (Sunshine)", containsMouse)
+                onContainsMouseChanged: bar.tipFor(remTray, "Stop Remote Screen View", containsMouse)
                 onClicked: Quickshell.execDetached([Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/remote-control.sh", "screen", "stop"])
             }
         }

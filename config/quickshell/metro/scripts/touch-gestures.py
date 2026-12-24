@@ -40,6 +40,23 @@ def eviocgabs(code):
     return (2 << 30) | (24 << 16) | (ord("E") << 8) | (0x40 + code)
 
 
+LOCK_STATE_FILE = "/tmp/metro-locked-devices.json"
+
+
+def is_remote_input_locked():
+    if not os.path.isfile(LOCK_STATE_FILE):
+        return False
+    try:
+        with open(LOCK_STATE_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        if isinstance(data, dict):
+            pid = int(data.get("pid") or 0)
+            return pid > 0 and os.path.exists(f"/proc/{pid}")
+    except Exception:
+        pass
+    return False
+
+
 def emit(obj):
     sys.stdout.write(json.dumps(obj) + "\n")
     sys.stdout.flush()
@@ -155,6 +172,9 @@ def run_loop(probe_only=False):
 
         def fire(name):
             nonlocal gesture_fired, last_fire_ts
+            if is_remote_input_locked():
+                gesture_fired = True
+                return
             now = time.monotonic()
             if (now - last_fire_ts) < 0.28:
                 return

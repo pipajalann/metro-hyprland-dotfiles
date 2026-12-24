@@ -35,7 +35,7 @@ SYSTEM_PROCS = {
 
 NON_HTTP_PORTS = {
     22, 53, 111, 631, 1716, 3306, 33060, 5353, 5355,
-    5432, 6379, 11211, 27017, 47984, 47989, 48010,
+    5432, 6379, 11211, 27017,
 }
 
 KNOWN_SERVICES = {
@@ -51,7 +51,6 @@ KNOWN_SERVICES = {
     "caddy": "Caddy",
     "php": "PHP Server",
     "php-fpm": "PHP-FPM",
-    "sunshine": "Sunshine",
     "docker-proxy": "Docker",
     "rootlessport": "Podman",
     "frankenphp": "FrankenPHP",
@@ -121,6 +120,8 @@ def derive_label(proc, cmdline, cwd, port):
 
     if "cam-stream.py" in low_cmd:
         return "Metro Camera", "cam-stream.py"
+    if "screen-stream.py" in low_cmd:
+        return "Metro Screen View", "screen-stream.py"
     if low_proc in KNOWN_SERVICES:
         sub = os.path.basename(cwd) if cwd and cwd not in ("/", os.path.expanduser("~")) else proc
         return KNOWN_SERVICES[low_proc], sub
@@ -170,11 +171,11 @@ def is_dev_port(proc, cmdline, port, scope, can_kill):
     low_proc = proc.lower()
     if low_proc in SYSTEM_PROCS:
         return False
-    if "cam-stream.py" in cmdline.lower():
+    if "cam-stream.py" in cmdline.lower() or "screen-stream.py" in cmdline.lower():
         return True
     if port in (53, 5353, 5355, 1716, 46381) and not can_kill:
         return False
-    if scope == "tailscale" and not can_kill and port not in (8765, 47990):
+    if scope == "tailscale" and not can_kill and port not in (8765, 8766):
         return False
     if not proc and not can_kill and port >= 32768:
         return False
@@ -230,17 +231,18 @@ def collect_ports():
         dev = is_dev_port(proc, cmdline, port, scope, can_kill)
         label, subtitle = derive_label(proc, cmdline, cwd, port)
 
-        is_https = port in (443, 8443, 47990)
+        is_https = port in (443, 8443)
         is_http = (
             (port not in NON_HTTP_PORTS)
             and (proc.lower() not in ("mysqld", "mariadbd", "postgres", "redis-server", "valkey-server", "mongod", "sshd", "kdeconnectd", "agy"))
-            and not (scope == "tailscale" and not can_kill and port not in (8765, 47990))
+            and not (scope == "tailscale" and not can_kill and port not in (8765, 8766))
         )
         if scope == "tailscale" and not proc:
             label = "Tailscale"
             subtitle = "peer-api"
         scheme = "https" if is_https else "http"
-        url = f"{scheme}://localhost:{port}"
+        host = addr if (scope == "tailscale" and addr and ":" not in addr) else "localhost"
+        url = f"{scheme}://{host}:{port}"
 
         home = os.path.expanduser("~")
         short_cwd = cwd.replace(home, "~", 1) if cwd.startswith(home) else cwd
