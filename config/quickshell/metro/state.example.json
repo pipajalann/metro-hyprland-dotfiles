@@ -1,0 +1,23 @@
+{
+  "accentColor": "#00aba9",
+  "darkTheme": true,
+  "liveFlipEnabled": true,
+  "autoHideTaskbar": true,
+  "touchscreenEnabled": false,
+  "nightLightEnabled": false,
+  "nightLightTemp": 4000,
+  "hotspotAutoOff": true,
+  "iconMode": "mono",
+  "desktopLayerEnabled": false,
+  "wallpaperPath": "",
+  "wallpaperColor": "#000000",
+  "wallpaperFit": "cover",
+  "wallpaperDim": 0,
+  "weatherCity": "",
+  "quickNote": "",
+  "hotspotSsid": "CachyOS-Hotspot",
+  "hotspotPassword": "CHANGE_ME_1234",
+  "pinnedApps": [],
+  "tileOverrides": {},
+  "appUsage": {}
+}

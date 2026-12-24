@@ -1,0 +1,739 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import Quickshell.Services.Pam
+import "../services"
+
+Scope {
+    id: root
+
+    property string typedPassword: ""
+    property string pendingPassword: ""
+    property bool authenticating: false
+    property bool lockoutDetected: false
+    property bool fpUnavailable: false
+    property string errorText: ""
+
+    function lockNow() {
+        authWatchdog.stop();
+        autoSubmitTimer.stop();
+        fpRetryTimer.stop();
+        typedPassword = "";
+        pendingPassword = "";
+        authenticating = false;
+        lockoutDetected = false;
+        fpUnavailable = false;
+        errorText = "";
+        ThemeState.screenLocked = true;
+        sessionLock.locked = true;
+        if (pam.active) pam.abort();
+        pam.start();
+        if (fpProc.running) fpProc.running = false;
+        fpStartTimer.restart();
+    }
+
+    function unlockNow() {
+        authWatchdog.stop();
+        autoSubmitTimer.stop();
+        fpStartTimer.stop();
+        fpRetryTimer.stop();
+        if (fpProc.running) fpProc.running = false;
+        typedPassword = "";
+        pendingPassword = "";
+        authenticating = false;
+        lockoutDetected = false;
+        errorText = "";
+        if (pam.active) pam.abort();
+        sessionLock.locked = false;
+        ThemeState.dpmsAsleep = false;
+        ThemeState.screenLocked = false;
+    }
+
+    Connections {
+        target: ThemeState
+        function onDpmsAsleepChanged() {
+            if (ThemeState.dpmsAsleep) {
+                autoSubmitTimer.stop();
+                fpStartTimer.stop();
+                fpRetryTimer.stop();
+                if (fpProc.running) fpProc.running = false;
+                root.typedPassword = "";
+                root.errorText = "";
+            } else if (sessionLock.locked && !root.fpUnavailable && !fpProc.running) {
+                fpStartTimer.restart();
+            }
+        }
+    }
+
+    Timer {
+        id: fpStartTimer
+        interval: 150
+        repeat: false
+        onTriggered: {
+            if (sessionLock.locked && !ThemeState.dpmsAsleep && !root.fpUnavailable && !fpProc.running) {
+                fpProc.running = true;
+            }
+        }
+    }
+
+    Timer {
+        id: fpRetryTimer
+        interval: 900
+        repeat: false
+        onTriggered: {
+            if (sessionLock.locked && !ThemeState.dpmsAsleep && !root.fpUnavailable && !fpProc.running) {
+                fpProc.running = true;
+            }
+        }
+    }
+
+    function checkFpLine(rawLine) {
+        const line = (rawLine || "").trim().toLowerCase();
+        if (!line) return;
+        if (
+            line.includes("no fingerprints enrolled") ||
+            line.includes("no-enrolled-prints") ||
+            line.includes("no devices available") ||
+            line.includes("listenrolledfingers")
+        ) {
+            root.fpUnavailable = true;
+            fpRetryTimer.stop();
+            return;
+        }
+        if (line.includes("verify-match")) {
+            root.unlockNow();
+        } else if (line.includes("verify-no-match")) {
+            root.errorText = "Fingerprint didn't match";
+        } else if (line.includes("verify-retry-scan") || line.includes("finger-not-centered") || line.includes("swipe-too-short")) {
+            root.errorText = "Scan fingerprint again";
+        }
+    }
+
+    // Parallel fingerprint verification via fprintd-verify (-f any checks ALL enrolled fingers)
+    Process {
+        id: fpProc
+        command: ["fprintd-verify", "-f", "any", SystemState.userName]
+        stdout: SplitParser {
+            onRead: function(data) { root.checkFpLine(data); }
+        }
+        stderr: SplitParser {
+            onRead: function(data) { root.checkFpLine(data); }
+        }
+        onExited: function(exitCode) {
+            if (!sessionLock.locked) return;
+            if (exitCode === 0) {
+                root.unlockNow();
+            } else if (!root.fpUnavailable) {
+                fpRetryTimer.restart();
+            }
+        }
+    }
+
+    // Auto-submit password 1.1s after typing stops (requires 4+ chars to prevent accidental half-typed lockout; Enter submits any length)
+    Timer {
+        id: autoSubmitTimer
+        interval: 1100
+        repeat: false
+        onTriggered: {
+            if (sessionLock.locked && !root.authenticating && root.typedPassword.length >= 4) {
+                root.submitPassword(root.typedPassword);
+            }
+        }
+    }
+
+    // 8s safety watchdog
+    Timer {
+        id: authWatchdog
+        interval: 8000
+        repeat: false
+        onTriggered: {
+            if (root.authenticating) {
+                if (pam.active) pam.abort();
+                root.authenticating = false;
+                root.pendingPassword = "";
+                root.typedPassword = "";
+                root.errorText = "Try typing again";
+                if (sessionLock.locked) pam.start();
+            }
+        }
+    }
+
+    PamContext {
+        id: pam
+        config: "hyprlock"
+        user: SystemState.userName
+
+        onPamMessage: {
+            const msg = (pam.message || "").toLowerCase();
+            if (msg.includes("locked") || msg.includes("faillock") || msg.includes("consecutive") || msg.includes("too many") || msg.includes("account")) {
+                root.lockoutDetected = true;
+            }
+        }
+
+        onResponseRequiredChanged: {
+            if (responseRequired && root.pendingPassword.length > 0) {
+                const pw = root.pendingPassword;
+                root.pendingPassword = "";
+                pam.respond(pw);
+            }
+        }
+
+        onCompleted: function(result) {
+            authWatchdog.stop();
+            root.authenticating = false;
+            root.pendingPassword = "";
+            if (result === PamResult.Success) {
+                root.unlockNow();
+            } else {
+                root.typedPassword = "";
+                root.errorText = root.lockoutDetected
+                    ? "Account locked (wait 10 min)"
+                    : "Incorrect password";
+                root.lockoutDetected = false;
+                if (sessionLock.locked) {
+                    pam.start();
+                }
+            }
+        }
+
+        onError: function() {
+            authWatchdog.stop();
+            root.authenticating = false;
+            root.pendingPassword = "";
+            root.typedPassword = "";
+            root.errorText = root.lockoutDetected
+                ? "Account locked (wait 10 min)"
+                : "Authentication failed, try again";
+            root.lockoutDetected = false;
+            if (sessionLock.locked) {
+                pam.start();
+            }
+        }
+    }
+
+    function submitPassword(pw) {
+        if (!sessionLock.locked || authenticating || !pw || pw.length === 0) return;
+        autoSubmitTimer.stop();
+        errorText = "";
+        lockoutDetected = false;
+        authenticating = true;
+        authWatchdog.restart();
+
+        if (pam.responseRequired) {
+            pam.respond(pw);
+        } else {
+            pendingPassword = pw;
+            if (!pam.active && !pam.start()) {
+                authWatchdog.stop();
+                authenticating = false;
+                pendingPassword = "";
+                typedPassword = "";
+                errorText = "Failed to start PAM";
+            }
+        }
+    }
+
+    WlSessionLock {
+        id: sessionLock
+
+        surface: Component {
+            WlSessionLockSurface {
+                id: lockSurface
+
+                Rectangle {
+                    id: keyCatcher
+                    anchors.fill: parent
+                    color: ThemeState.bg
+                    focus: true
+
+                    property real mediaPos: 0
+                    property real mediaLen: 0
+                    readonly property real mediaRatio: mediaLen > 0 ? Math.max(0, Math.min(1, mediaPos / mediaLen)) : 0
+
+                    function syncMediaProgress() {
+                        const p = SystemState.activePlayer;
+                        if (!p) {
+                            mediaPos = 0;
+                            mediaLen = 0;
+                            return;
+                        }
+                        const len = Number(p.length);
+                        const pos = Number(p.position);
+                        mediaLen = (Number.isFinite(len) && len > 0) ? len : 0;
+                        mediaPos = (Number.isFinite(pos) && pos >= 0) ? Math.min(pos, mediaLen > 0 ? mediaLen : pos) : 0;
+                    }
+
+                    Component.onCompleted: {
+                        forceActiveFocus();
+                        syncMediaProgress();
+                    }
+
+                    Timer {
+                        interval: 1000
+                        repeat: true
+                        triggeredOnStart: true
+                        running: sessionLock.locked && SystemState.hasPlayer && SystemState.isPlaying
+                        onTriggered: keyCatcher.syncMediaProgress()
+                    }
+
+                    Connections {
+                        target: SystemState
+                        function onActivePlayerChanged() { keyCatcher.syncMediaProgress(); }
+                        function onMusicTrackTitleChanged() { keyCatcher.syncMediaProgress(); }
+                        function onIsPlayingChanged() { keyCatcher.syncMediaProgress(); }
+                    }
+
+                    Connections {
+                        target: SystemState.activePlayer
+                        ignoreUnknownSignals: true
+                        function onPositionChanged() { keyCatcher.syncMediaProgress(); }
+                        function onLengthChanged() { keyCatcher.syncMediaProgress(); }
+                    }
+
+                    Timer {
+                        interval: 80
+                        running: true
+                        repeat: false
+                        onTriggered: keyCatcher.forceActiveFocus()
+                    }
+
+                    // Subtle accent gradient on the right
+                    Rectangle {
+                        anchors.fill: parent
+                        gradient: Gradient {
+                            orientation: Gradient.Horizontal
+                            GradientStop { position: 0.0; color: "transparent" }
+                            GradientStop {
+                                position: 1.0
+                                color: Qt.rgba(
+                                    Qt.color(ThemeState.accentColor).r,
+                                    Qt.color(ThemeState.accentColor).g,
+                                    Qt.color(ThemeState.accentColor).b,
+                                    ThemeState.darkTheme ? 0.14 : 0.10
+                                )
+                            }
+                        }
+                    }
+
+                    Keys.onPressed: function(event) {
+                        if (root.authenticating) {
+                            event.accepted = true;
+                            return;
+                        }
+                        // First keypress while screen was off (DPMS asleep) only wakes the display — never types into password
+                        if (ThemeState.dpmsAsleep) {
+                            event.accepted = true;
+                            ThemeState.dpmsAsleep = false;
+                            return;
+                        }
+                        // Spacebar is a screen-wake / dismiss key — never treat ASCII 32 (' ') as password input
+                        if (event.key === Qt.Key_Space || event.text === " ") {
+                            event.accepted = true;
+                            return;
+                        }
+                        if (event.key === Qt.Key_Backspace) {
+                            event.accepted = true;
+                            if (root.typedPassword.length > 0) {
+                                root.typedPassword = root.typedPassword.slice(0, -1);
+                                if (root.typedPassword.length >= 4) {
+                                    autoSubmitTimer.restart();
+                                } else {
+                                    autoSubmitTimer.stop();
+                                }
+                            }
+                            return;
+                        }
+                        if (event.key === Qt.Key_Escape) {
+                            event.accepted = true;
+                            autoSubmitTimer.stop();
+                            root.typedPassword = "";
+                            root.errorText = "";
+                            return;
+                        }
+                        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                            event.accepted = true;
+                            if (root.typedPassword.length > 0) {
+                                root.submitPassword(root.typedPassword);
+                            }
+                            return;
+                        }
+                        if (
+                            event.text &&
+                            event.text.length === 1 &&
+                            event.text.charCodeAt(0) > 32 &&
+                            !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))
+                        ) {
+                            event.accepted = true;
+                            root.errorText = "";
+                            root.typedPassword += event.text;
+                            if (root.typedPassword.length >= 4) {
+                                autoSubmitTimer.restart();
+                            } else {
+                                autoSubmitTimer.stop();
+                            }
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        z: -1
+                        hoverEnabled: true
+                        onPressed: {
+                            if (ThemeState.dpmsAsleep) {
+                                ThemeState.dpmsAsleep = false;
+                            }
+                            keyCatcher.forceActiveFocus();
+                        }
+                        onPositionChanged: {
+                            if (ThemeState.dpmsAsleep) {
+                                ThemeState.dpmsAsleep = false;
+                            }
+                        }
+                        onClicked: {
+                            if (ThemeState.dpmsAsleep) {
+                                ThemeState.dpmsAsleep = false;
+                            }
+                            keyCatcher.forceActiveFocus();
+                        }
+                    }
+
+                    // === CENTER: STACKED BOLD CLOCK, 2-LINE DATE & BOXLESS MINI PLAYER ===
+                    Column {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.verticalCenterOffset: SystemState.hasPlayer ? -78 : -64
+                        spacing: 14
+
+                        Column {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            spacing: -28
+
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: {
+                                    const parts = String(SystemState.timeStr || "00:00").split(":");
+                                    return parts[0] || "00";
+                                }
+                                color: ThemeState.text
+                                font.family: ThemeState.fontFamily
+                                font.pixelSize: 136
+                                font.weight: Font.Bold
+                                font.letterSpacing: 2
+                                lineHeight: 0.9
+                                lineHeightMode: Text.ProportionalHeight
+                            }
+
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: {
+                                    const parts = String(SystemState.timeStr || "00:00").split(":");
+                                    return parts[1] || "00";
+                                }
+                                color: ThemeState.text
+                                font.family: ThemeState.fontFamily
+                                font.pixelSize: 136
+                                font.weight: Font.Bold
+                                font.letterSpacing: 2
+                                lineHeight: 0.9
+                                lineHeightMode: Text.ProportionalHeight
+                            }
+                        }
+
+                        Column {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            spacing: 2
+
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: {
+                                    const raw = String(SystemState.dateStr || "");
+                                    const comma = raw.indexOf(",");
+                                    return comma > 0 ? raw.slice(0, comma).trim() : raw;
+                                }
+                                color: ThemeState.text
+                                opacity: 0.92
+                                font.family: ThemeState.fontFamily
+                                font.pixelSize: 19
+                                font.weight: Font.DemiBold
+                            }
+
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: {
+                                    const raw = String(SystemState.dateStr || "");
+                                    const comma = raw.indexOf(",");
+                                    if (comma < 0) return "";
+                                    const rest = raw.slice(comma + 1).trim().split(/\s+/);
+                                    if (rest.length >= 3) return rest[0] + " " + rest[1].slice(0, 3) + " " + rest[2];
+                                    if (rest.length >= 2) return rest[0] + " " + rest[1].slice(0, 3);
+                                    return rest.join(" ");
+                                }
+                                color: ThemeState.textMuted
+                                opacity: 0.92
+                                font.family: ThemeState.fontFamily
+                                font.pixelSize: 15
+                                font.weight: Font.Medium
+                            }
+                        }
+
+                        // === BOXLESS MINI PLAYER (ONLY WHEN MEDIA ACTIVE) ===
+                        Column {
+                            visible: SystemState.hasPlayer
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: 300
+                            topPadding: 18
+                            spacing: 10
+
+                            Column {
+                                width: parent.width
+                                spacing: 2
+
+                                Text {
+                                    width: parent.width
+                                    horizontalAlignment: Text.AlignHCenter
+                                    text: SystemState.musicTrackTitle
+                                    textFormat: Text.PlainText
+                                    color: ThemeState.text
+                                    font.family: ThemeState.fontFamily
+                                    font.pixelSize: 15
+                                    font.weight: Font.DemiBold
+                                    elide: Text.ElideRight
+                                }
+
+                                Text {
+                                    visible: SystemState.musicArtist.length > 0 && SystemState.musicArtist !== SystemState.musicTrackTitle
+                                    width: parent.width
+                                    horizontalAlignment: Text.AlignHCenter
+                                    text: SystemState.musicArtist
+                                    textFormat: Text.PlainText
+                                    color: ThemeState.textMuted
+                                    font.family: ThemeState.fontFamily
+                                    font.pixelSize: 12
+                                    font.weight: Font.Normal
+                                    elide: Text.ElideRight
+                                }
+                            }
+
+                            Row {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                spacing: 26
+
+                                Item {
+                                    width: 42
+                                    height: 42
+
+                                    Image {
+                                        anchors.centerIn: parent
+                                        width: 22
+                                        height: 22
+                                        sourceSize: Qt.size(44, 44)
+                                        smooth: true
+                                        opacity: lockPrevM.containsMouse ? 1.0 : 0.78
+                                        source: "data:image/svg+xml;utf8," + encodeURIComponent(
+                                            '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="' +
+                                            (lockPrevM.containsMouse ? ThemeState.accentColor.toString() : ThemeState.text.toString()) +
+                                            '"><polygon points="19 20 9 12 19 4 19 20"/><rect x="5" y="4" width="2.5" height="16"/></svg>'
+                                        )
+                                    }
+
+                                    MouseArea {
+                                        id: lockPrevM
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            SystemState.mediaPrevious();
+                                            keyCatcher.forceActiveFocus();
+                                        }
+                                    }
+                                }
+
+                                Item {
+                                    width: 46
+                                    height: 42
+
+                                    Image {
+                                        anchors.centerIn: parent
+                                        width: 28
+                                        height: 28
+                                        sourceSize: Qt.size(56, 56)
+                                        smooth: true
+                                        source: "data:image/svg+xml;utf8," + encodeURIComponent(
+                                            SystemState.isPlaying
+                                                ? '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="' +
+                                                  (lockPlayM.containsMouse ? ThemeState.accentColor.toString() : ThemeState.text.toString()) +
+                                                  '"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>'
+                                                : '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="' +
+                                                  (lockPlayM.containsMouse ? ThemeState.accentColor.toString() : ThemeState.text.toString()) +
+                                                  '"><polygon points="6 4 20 12 6 20 6 4"/></svg>'
+                                        )
+                                    }
+
+                                    MouseArea {
+                                        id: lockPlayM
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            SystemState.toggleMediaPlay();
+                                            keyCatcher.forceActiveFocus();
+                                        }
+                                    }
+                                }
+
+                                Item {
+                                    width: 42
+                                    height: 42
+
+                                    Image {
+                                        anchors.centerIn: parent
+                                        width: 22
+                                        height: 22
+                                        sourceSize: Qt.size(44, 44)
+                                        smooth: true
+                                        opacity: lockNextM.containsMouse ? 1.0 : 0.78
+                                        source: "data:image/svg+xml;utf8," + encodeURIComponent(
+                                            '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="' +
+                                            (lockNextM.containsMouse ? ThemeState.accentColor.toString() : ThemeState.text.toString()) +
+                                            '"><polygon points="5 4 15 12 5 20 5 4"/><rect x="16.5" y="4" width="2.5" height="16"/></svg>'
+                                        )
+                                    }
+
+                                    MouseArea {
+                                        id: lockNextM
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            SystemState.mediaNext();
+                                            keyCatcher.forceActiveFocus();
+                                        }
+                                    }
+                                }
+                            }
+
+                            Item {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: 240
+                                height: 14
+
+                                Rectangle {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: parent.width
+                                    height: lockSeekM.containsMouse && SystemState.activePlayer && SystemState.activePlayer.canSeek && keyCatcher.mediaLen > 0 ? 5 : 3
+                                    radius: 0
+                                    color: ThemeState.darkTheme ? Qt.rgba(1, 1, 1, 0.22) : Qt.rgba(0, 0, 0, 0.16)
+
+                                    Rectangle {
+                                        anchors.left: parent.left
+                                        anchors.top: parent.top
+                                        anchors.bottom: parent.bottom
+                                        width: Math.round(parent.width * keyCatcher.mediaRatio)
+                                        radius: 0
+                                        color: ThemeState.accentColor
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: lockSeekM
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: (SystemState.activePlayer && SystemState.activePlayer.canSeek && keyCatcher.mediaLen > 0)
+                                        ? Qt.PointingHandCursor
+                                        : Qt.ArrowCursor
+
+                                    function seekAt(mx) {
+                                        const p = SystemState.activePlayer;
+                                        if (!p || !p.canSeek || keyCatcher.mediaLen <= 0) return;
+                                        const ratio = Math.max(0, Math.min(1, mx / width));
+                                        const target = ratio * keyCatcher.mediaLen;
+                                        p.position = target;
+                                        keyCatcher.mediaPos = target;
+                                    }
+
+                                    onPressed: function(mouse) {
+                                        seekAt(mouse.x);
+                                        keyCatcher.forceActiveFocus();
+                                    }
+                                    onPositionChanged: function(mouse) {
+                                        if (pressed) {
+                                            seekAt(mouse.x);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // === BOTTOM CENTER: BORDERLESS PASSWORD / FINGERPRINT PROMPT ===
+                    Item {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 96
+                        width: 420
+                        height: 36
+
+                        Row {
+                            anchors.centerIn: parent
+                            spacing: 10
+                            visible: root.typedPassword.length > 0
+
+                            Repeater {
+                                model: Math.min(20, root.typedPassword.length)
+                                Rectangle {
+                                    width: 10
+                                    height: 10
+                                    radius: 0
+                                    color: root.authenticating ? ThemeState.accentColor : ThemeState.text
+                                }
+                            }
+                        }
+
+                        Row {
+                            anchors.centerIn: parent
+                            spacing: 8
+                            visible: root.typedPassword.length === 0
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: root.errorText.length > 0
+                                    ? root.errorText
+                                    : (root.authenticating ? "Verifying..." : "Password or fingerprint...")
+                                color: root.errorText.length > 0 ? ThemeState.dangerColor : ThemeState.textMuted
+                                font.family: root.errorText.length > 0 ? ThemeState.fontFamily : ThemeState.fontLight
+                                font.pixelSize: 17
+                                font.weight: root.errorText.length > 0 ? Font.Medium : Font.Light
+                            }
+
+                            Image {
+                                visible: fpProc.running && !root.authenticating
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 18
+                                height: 18
+                                sourceSize: Qt.size(36, 36)
+                                fillMode: Image.PreserveAspectFit
+                                smooth: true
+                                source: "data:image/svg+xml;utf8," + encodeURIComponent(
+                                    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
+                                    (root.errorText.length > 0 ? ThemeState.dangerColor : ThemeState.accentColor.toString()) +
+                                    '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+                                    '<path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/>' +
+                                    '<path d="M14 13.12c0 2.38 0 6.38-1 8.88"/>' +
+                                    '<path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/>' +
+                                    '<path d="M2 12a10 10 0 0 1 18-6"/>' +
+                                    '<path d="M2 16h.01"/>' +
+                                    '<path d="M21.8 16c.2-2 .131-5.354 0-6"/>' +
+                                    '<path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/>' +
+                                    '<path d="M8.65 22c.21-.66.45-1.32.57-2"/>' +
+                                    '<path d="M9 6.8a6 6 0 0 1 9 5.2v2"/>' +
+                                    '</svg>'
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,4 @@
+singleton ThemeState 1.0 ThemeState.qml
+singleton SystemState 1.0 SystemState.qml
+singleton WeatherService 1.0 WeatherService.qml
+singleton MetroIcons 1.0 MetroIcons.qml

@@ -1,0 +1,17 @@
+# Runtime state, credentials, and personal secrets (NEVER commit)
+config/quickshell/metro/state.json
+config/quickshell/metro/cam-auth.json
+config/fish/fish_variables
+system/greetd/metro-greeter/theme.json
+
+# Python bytecode & caches
+**/__pycache__/
+*.py[cod]
+*$py.class
+
+# Editor & backup artifacts
+*.bak
+*.tmp
+*.swp
+*~
+.DS_Store

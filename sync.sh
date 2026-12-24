@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+echo "[metro-sync] Pulling latest live configs into $REPO_DIR..."
+
+mkdir -p \
+    "$REPO_DIR/config/hypr" \
+    "$REPO_DIR/config/quickshell/metro" \
+    "$REPO_DIR/config/alacritty" \
+    "$REPO_DIR/config/btop" \
+    "$REPO_DIR/config/fastfetch" \
+    "$REPO_DIR/config/fish" \
+    "$REPO_DIR/system/greetd/metro-greeter"
+
+# Hyprland
+cp -a "$HOME/.config/hypr/hyprland.lua" "$REPO_DIR/config/hypr/"
+cp -a "$HOME/.config/hypr/hypridle.conf" "$REPO_DIR/config/hypr/"
+cp -a "$HOME/.config/hypr/hyprlock.conf" "$REPO_DIR/config/hypr/"
+
+# Quickshell Metro (clean mirror excluding runtime secrets & bytecode)
+rm -rf \
+    "$REPO_DIR/config/quickshell/metro/components" \
+    "$REPO_DIR/config/quickshell/metro/services" \
+    "$REPO_DIR/config/quickshell/metro/icons" \
+    "$REPO_DIR/config/quickshell/metro/scripts"
+
+cp -a \
+    "$HOME/.config/quickshell/metro/shell.qml" \
+    "$HOME/.config/quickshell/metro/components" \
+    "$HOME/.config/quickshell/metro/services" \
+    "$HOME/.config/quickshell/metro/icons" \
+    "$HOME/.config/quickshell/metro/scripts" \
+    "$REPO_DIR/config/quickshell/metro/"
+
+rm -rf "$REPO_DIR/config/quickshell/metro/scripts/__pycache__"
+rm -f \
+    "$REPO_DIR/config/quickshell/metro/state.json" \
+    "$REPO_DIR/config/quickshell/metro/cam-auth.json"
+find "$REPO_DIR" \( -name "*.pyc" -o -name "*.bak" -o -name "*.tmp" \) -delete
+
+# Terminal & CLI configs
+[ -f "$HOME/.config/alacritty/alacritty.toml" ] && cp -a "$HOME/.config/alacritty/alacritty.toml" "$REPO_DIR/config/alacritty/"
+[ -f "$HOME/.config/btop/btop.conf" ] && cp -a "$HOME/.config/btop/btop.conf" "$REPO_DIR/config/btop/"
+[ -f "$HOME/.config/fastfetch/config.jsonc" ] && cp -a "$HOME/.config/fastfetch/config.jsonc" "$REPO_DIR/config/fastfetch/"
+[ -f "$HOME/.config/fish/config.fish" ] && cp -a "$HOME/.config/fish/config.fish" "$REPO_DIR/config/fish/"
+
+# Optional greetd Metro Greeter
+[ -r /etc/greetd/metro-greeter/shell.qml ] && cp -a /etc/greetd/metro-greeter/shell.qml "$REPO_DIR/system/greetd/metro-greeter/" || true
+
+echo "[metro-sync] Done. Current git status:"
+git -C "$REPO_DIR" status -s
