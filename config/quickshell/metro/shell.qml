@@ -212,6 +212,11 @@ ShellRoot {
 
     property bool _wsAutoCloseArmed: false
 
+    Component.onCompleted: {
+        // Restore REM / CAM privacy badges immediately if Quickshell reloads while streams are active
+        Quickshell.execDetached([Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/remote-control.sh", "sync"]);
+    }
+
     Timer {
         interval: 1200
         running: true

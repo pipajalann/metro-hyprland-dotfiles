@@ -172,10 +172,10 @@ ShellRoot {
         }
     }
 
-    // 15s safety watchdog
+    // 30s safety watchdog (exceeds pam_fprintd timeout so early password entry never aborts)
     Timer {
         id: authWatchdog
-        interval: 15000
+        interval: 30000
         repeat: false
         onTriggered: {
             if (root.authenticating) {

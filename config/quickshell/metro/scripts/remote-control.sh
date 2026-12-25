@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+
 TARGET="${1:-sync}"
 ACTION="${2:-status}"
 
@@ -125,6 +127,12 @@ start_screen_server() {
 case "$TARGET" in
     sync)
         sync_metro
+        ;;
+    lock)
+        unlock_builtin_input
+        if ! qs ipc -c metro call metro lockScreen >/dev/null 2>&1; then
+            pidof hyprlock >/dev/null 2>&1 || hyprlock >/dev/null 2>&1 &
+        fi
         ;;
     screen)
         case "$ACTION" in

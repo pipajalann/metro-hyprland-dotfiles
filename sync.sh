@@ -46,8 +46,12 @@ find "$REPO_DIR" \( -name "*.pyc" -o -name "*.bak" -o -name "*.tmp" \) -delete
 [ -f "$HOME/.config/fastfetch/config.jsonc" ] && cp -a "$HOME/.config/fastfetch/config.jsonc" "$REPO_DIR/config/fastfetch/"
 [ -f "$HOME/.config/fish/config.fish" ] && cp -a "$HOME/.config/fish/config.fish" "$REPO_DIR/config/fish/"
 
-# Optional greetd Metro Greeter
+# Optional greetd Metro Greeter & Hotspot controller
 [ -r /etc/greetd/metro-greeter/shell.qml ] && cp -a /etc/greetd/metro-greeter/shell.qml "$REPO_DIR/system/greetd/metro-greeter/" || true
+if [ -r /usr/local/bin/metro-hotspot-ctl ]; then
+    mkdir -p "$REPO_DIR/system/bin"
+    cp -a /usr/local/bin/metro-hotspot-ctl "$REPO_DIR/system/bin/"
+fi
 
 echo "[metro-sync] Done. Current git status:"
 git -C "$REPO_DIR" status -s

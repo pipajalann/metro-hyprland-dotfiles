@@ -568,13 +568,13 @@ hl.bind("Print",                 hl.dsp.exec_cmd("/home/pipa/.config/quickshell/
 hl.bind("SHIFT + Print",         hl.dsp.exec_cmd("/home/pipa/.config/quickshell/metro/scripts/screenshot.sh screen 0"))
 hl.bind("CTRL + Print",          hl.dsp.exec_cmd("/home/pipa/.config/quickshell/metro/scripts/screenshot.sh area 0"))
 
--- Laptop Lid Switch (Clamshell external monitor support; systemd-logind handles suspend once cleanly)
+-- Laptop Lid Switch (Clamshell external monitor support; locks reliably even when hypridle is paused for Keep Awake)
 hl.bind("switch:on:Lid Switch", function()
     local mons = hl.get_monitors()
     if mons ~= nil and #mons > 1 then
         hl.monitor({ output = "eDP-1", disabled = true })
     else
-        hl.exec_cmd("loginctl lock-session")
+        hl.exec_cmd("/home/pipa/.config/quickshell/metro/scripts/remote-control.sh lock")
     end
 end, { locked = true })
 
@@ -586,6 +586,7 @@ hl.bind("switch:off:Lid Switch", function()
         scale    = 1,
     })
     hl.dispatch(hl.dsp.dpms({ action = "on" }))
+    hl.exec_cmd("sh -c '[ -f /tmp/metro-locked-devices.json ] && /home/pipa/.config/quickshell/metro/scripts/remote-control.sh input unlock || true'")
 end, { locked = true })
 
 --------------------------------

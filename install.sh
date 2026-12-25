@@ -89,10 +89,14 @@ if [ "$DRY_RUN" -eq 0 ]; then
 
     if [ "$TARGET_HOME" != "/home/pipa" ]; then
         log "Adapting /home/pipa paths to $TARGET_HOME..."
-        sed -i "s|/home/pipa|$TARGET_HOME|g" "$HOME/.config/hypr/hyprland.lua" "$HOME/.config/fish/config.fish"
+        sed -i "s|/home/pipa|$TARGET_HOME|g" \
+            "$HOME/.config/hypr/hyprland.lua" \
+            "$HOME/.config/hypr/hypridle.conf" \
+            "$HOME/.config/fish/config.fish" \
+            "$HOME/.config/quickshell/metro/scripts/"*.sh 2>/dev/null || true
     fi
 
-    chmod +x "$HOME/.config/quickshell/metro/scripts/"*.sh 2>/dev/null || true
+    chmod +x "$HOME/.config/quickshell/metro/scripts/"*.sh "$HOME/.config/quickshell/metro/scripts/"*.py 2>/dev/null || true
 fi
 
 # 5. Dependency check (informational)

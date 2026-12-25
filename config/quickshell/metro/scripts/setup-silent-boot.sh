@@ -38,6 +38,8 @@ desired = [
     ("udev.log_level", "3"),
     ("rd.udev.log_level", "3"),
     ("vt.global_cursor_default", "0"),
+    ("fbcon", "nodefer"),
+    ("console", "tty3"),
 ]
 
 for key, val in desired:
@@ -145,6 +147,12 @@ text = re.sub(
     text,
     flags=re.M,
 )
+if "/dev/tty1" not in text:
+    text = text.replace(
+        "exec /usr/bin/Hyprland",
+        "printf '\\033[H\\033[2J\\033[?25l' >/dev/tty1 2>/dev/null || true\nexec /usr/bin/Hyprland",
+        1,
+    )
 with open(path, "w", encoding="utf-8") as f:
     f.write(text)
 PYEOF
@@ -156,7 +164,7 @@ cat > /etc/greetd/start-session.sh << 'EOF'
 set -euo pipefail
 
 # Clear VT1 and hide cursor so post-login DRM handoff is pure black with zero text flash
-printf '\033[H\033[2J\033[?25l' 2>/dev/null || true
+printf '\033[H\033[2J\033[?25l' >/dev/tty1 2>/dev/null || true
 
 mkdir -p "$HOME/.cache"
 exec /usr/bin/start-hyprland >"$HOME/.cache/hyprland-session.log" 2>&1

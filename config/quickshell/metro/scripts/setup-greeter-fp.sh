@@ -8,10 +8,10 @@ if [ "${EUID:-$(id -u)}" -ne 0 ]; then
     exit 1
 fi
 
-echo "[1/3] Tuning /etc/pam.d/greetd (max-tries=3 timeout=25 for Synaptics boot wake-up)..."
+echo "[1/3] Tuning /etc/pam.d/greetd (max-tries=3 timeout=10 so typed password never deadlocks behind fprintd)..."
 PAM_GREETD="/etc/pam.d/greetd"
 [ ! -f "${PAM_GREETD}.bak-fp" ] && cp -a "$PAM_GREETD" "${PAM_GREETD}.bak-fp"
-sed -i 's|pam_fprintd\.so.*|pam_fprintd.so max-tries=3 timeout=25|' "$PAM_GREETD"
+sed -i 's|pam_fprintd\.so.*|pam_fprintd.so max-tries=3 timeout=10|' "$PAM_GREETD"
 grep "pam_fprintd" "$PAM_GREETD"
 
 echo "[2/3] Pre-warming fprintd.service alongside greetd.service..."
@@ -85,6 +85,12 @@ new_timer_start = '''            if (Greetd.state === GreetdState.Inactive) {
             }'''
 if old_timer_start in text:
     text = text.replace(old_timer_start, new_timer_start, 1)
+
+# 2b. Ensure authWatchdog is 30s (> pam_fprintd timeout=10s) so typing password immediately on boot never aborts prematurely
+text = text.replace(
+    "    // 15s safety watchdog\n    Timer {\n        id: authWatchdog\n        interval: 15000",
+    "    // 30s safety watchdog (exceeds pam_fprintd timeout so early password entry never aborts)\n    Timer {\n        id: authWatchdog\n        interval: 30000",
+)
 
 # 3. Replace bottom-center prompt block with minimal fingerprint-only / password-squares-only UI
 marker = "                // === BOTTOM CENTER: BORDERLESS PASSWORD / FINGERPRINT PROMPT ==="

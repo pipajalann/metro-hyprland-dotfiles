@@ -36,7 +36,11 @@ VALID_FINGERS = {
 }
 
 GREETD_CONFIG = "/etc/greetd/config.toml"
-HYPR_SESSION_CMD = "/usr/bin/start-hyprland"
+HYPR_SESSION_CMD = (
+    "/etc/greetd/start-session.sh"
+    if os.path.isfile("/etc/greetd/start-session.sh")
+    else "/usr/bin/start-hyprland"
+)
 
 
 def emit(obj):

@@ -665,21 +665,26 @@ Singleton {
         }
     }
 
-    // === Smart Keep Awake / Caffeine (Manual Toggle + Auto during Recording / Camera / Game / Party / Presentation Mode) ===
+    // === Smart Keep Awake / Caffeine (Manual Toggle + Auto during Recording / Remote / Camera / Game / Party / Presentation Mode) ===
     property bool keepAwake: false
     property bool manualKeepAwake: false
-    readonly property bool autoKeepAwake: ThemeState.isRecording || ThemeState.cameraLiveActive || ThemeState.gameModeActive || ThemeState.partyModeOpen || ThemeState.presentationModeActive
+    readonly property bool autoKeepAwake: ThemeState.isRecording || ThemeState.remoteScreenActive || ThemeState.cameraLiveActive || ThemeState.gameModeActive || ThemeState.partyModeOpen || ThemeState.presentationModeActive
     readonly property string autoKeepAwakeReason: ThemeState.presentationModeActive
         ? "Pres"
         : (ThemeState.gameModeActive
             ? "Game"
-            : (ThemeState.isRecording ? "Rec" : (ThemeState.cameraLiveActive ? "Cam" : (ThemeState.partyModeOpen ? "Party" : ""))))
+            : (ThemeState.isRecording
+                ? "Rec"
+                : (ThemeState.remoteScreenActive
+                    ? "Remote"
+                    : (ThemeState.cameraLiveActive ? "Cam" : (ThemeState.partyModeOpen ? "Party" : "")))))
     readonly property bool keepAwakeEffective: manualKeepAwake || autoKeepAwake
     readonly property string keepAwakeScript: Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/keep-awake.sh"
 
     Connections {
         target: ThemeState
         function onIsRecordingChanged() { root.syncAutoKeepAwake(); }
+        function onRemoteScreenActiveChanged() { root.syncAutoKeepAwake(); }
         function onCameraLiveActiveChanged() { root.syncAutoKeepAwake(); }
         function onGameModeActiveChanged() { root.syncAutoKeepAwake(); }
         function onPartyModeOpenChanged() { root.syncAutoKeepAwake(); }

@@ -1,0 +1,370 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+RUN_DIR="/run/metro-hotspot"
+CTRL_DIR="$RUN_DIR/ctrl"
+AP_IF="ap0"
+AP_GW="10.42.0.1"
+AP_SUBNET="10.42.0.0/24"
+COMMENT="metro-hotspot"
+ERR_LOG="/tmp/metro-hotspot-last-error.log"
+IDLE_LIMIT_SEC=600
+
+cleanup_iptables() {
+  local table chain rules rule del_rule
+  for table in filter nat; do
+    for chain in INPUT FORWARD POSTROUTING; do
+      rules="$(iptables -t "$table" -S "$chain" 2>/dev/null | grep -F -- "$COMMENT" || true)"
+      [ -z "$rules" ] && continue
+      while IFS= read -r rule; do
+        [ -z "$rule" ] && continue
+        del_rule="${rule/-A /-D }"
+        del_rule="${del_rule//\"/}"
+        # shellcheck disable=SC2086
+        iptables -t "$table" $del_rule 2>/dev/null || true
+      done <<< "$rules"
+    done
+  done
+}
+
+kill_pidfile() {
+  local pf="$1"
+  if [ -f "$pf" ]; then
+    local p
+    p="$(cat "$pf" 2>/dev/null || true)"
+    if [ -n "$p" ] && [ "$p" != "$$" ] && kill -0 "$p" 2>/dev/null; then
+      kill "$p" 2>/dev/null || true
+      sleep 0.2
+      kill -9 "$p" 2>/dev/null || true
+    fi
+  fi
+}
+
+stop_hotspot() {
+  kill_pidfile "$RUN_DIR/watchdog.pid"
+  kill_pidfile "$RUN_DIR/hostapd.pid"
+  kill_pidfile "$RUN_DIR/dnsmasq.pid"
+
+  cleanup_iptables
+
+  if [ -f "$RUN_DIR/prev_wlan_ps" ] && [ -f "$RUN_DIR/wlan_if" ]; then
+    iw dev "$(cat "$RUN_DIR/wlan_if" 2>/dev/null)" set power_save "$(cat "$RUN_DIR/prev_wlan_ps" 2>/dev/null)" 2>/dev/null || true
+  fi
+
+  if [ -f "$RUN_DIR/prev_ip_forward" ]; then
+    local prev_fwd
+    prev_fwd="$(cat "$RUN_DIR/prev_ip_forward" 2>/dev/null || echo 0)"
+    echo "$prev_fwd" > /proc/sys/net/ipv4/ip_forward 2>/dev/null || true
+  fi
+
+  if ip link show "$AP_IF" >/dev/null 2>&1; then
+    ip link set dev "$AP_IF" down 2>/dev/null || true
+    iw dev "$AP_IF" del 2>/dev/null || true
+  fi
+
+  rm -rf "$RUN_DIR"
+}
+
+derive_ap_mac() {
+  local base_mac="$1"
+  local b0 b1 b2 b3 b4 b5 nb0 nb5
+  IFS=: read -r b0 b1 b2 b3 b4 b5 <<< "$base_mac"
+  nb0=$(printf "%02x" $(( (0x$b0 | 0x02) & 0xfe )))
+  nb5=$(printf "%02x" $(( 0x$b5 ^ 0x01 )))
+  echo "${nb0}:${b1}:${b2}:${b3}:${b4}:${nb5}"
+}
+
+detect_wlan_if() {
+  local dev
+  dev="$(iw dev | awk '$1=="Interface" && $2!="ap0" {print $2; exit}')"
+  echo "${dev:-wlan0}"
+}
+
+detect_out_if() {
+  local out_if
+  out_if="$(ip route show default 2>/dev/null | awk 'NR==1{for(i=1;i<=NF;i++) if($i=="dev"){print $(i+1); exit}}')"
+  if [ -n "$out_if" ] && [ "$out_if" != "$AP_IF" ]; then
+    echo "$out_if"
+  else
+    detect_wlan_if
+  fi
+}
+
+channel_ap_allowed() {
+  local ch="$1"
+  local line
+  line="$(iw list | grep -E "\* [0-9]+\.[0-9]+ MHz \[$ch\]" | head -n 1 || true)"
+  if [ -z "$line" ]; then
+    return 1
+  fi
+  if echo "$line" | grep -qiE "disabled|no IR|radar detection"; then
+    return 1
+  fi
+  return 0
+}
+
+save_error_log() {
+  {
+    echo "=== $(date -Iseconds) ==="
+    if [ -f "$RUN_DIR/hostapd.log" ]; then
+      echo "--- hostapd.log ---"
+      cat "$RUN_DIR/hostapd.log"
+    fi
+    if [ -f "$RUN_DIR/dnsmasq.log" ]; then
+      echo "--- dnsmasq.log ---"
+      cat "$RUN_DIR/dnsmasq.log"
+    fi
+  } > "$ERR_LOG" 2>/dev/null || true
+  chmod 644 "$ERR_LOG" 2>/dev/null || true
+}
+
+notify_user_auto_off() {
+  local uid="${PKEXEC_UID:-1000}"
+  local uname
+  uname="$(id -nu "$uid" 2>/dev/null || true)"
+  [ -z "$uname" ] && return 0
+  if [ -S "/run/user/$uid/bus" ]; then
+    runuser -u "$uname" -- env \
+      DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
+      XDG_RUNTIME_DIR="/run/user/$uid" \
+      notify-send -a "Hotspot" "Hotspot turned off" "No devices connected for 10 minutes" >/dev/null 2>&1 || true
+  fi
+}
+
+run_watchdog() {
+  local idle_sec=0
+  local count
+  while [ -f "$RUN_DIR/hostapd.pid" ] && [ -e "/sys/class/net/$AP_IF" ]; do
+    sleep 30
+    [ ! -f "$RUN_DIR/hostapd.pid" ] && exit 0
+    local hpid
+    hpid="$(cat "$RUN_DIR/hostapd.pid" 2>/dev/null || true)"
+    if [ -z "$hpid" ] || ! kill -0 "$hpid" 2>/dev/null; then
+      exit 0
+    fi
+    count="$(iw dev "$AP_IF" station dump 2>/dev/null | grep -c '^Station ' || true)"
+    if [ "${count:-0}" -gt 0 ]; then
+      idle_sec=0
+    else
+      idle_sec=$((idle_sec + 30))
+      if [ "$idle_sec" -ge "$IDLE_LIMIT_SEC" ]; then
+        notify_user_auto_off
+        stop_hotspot
+        exit 0
+      fi
+    fi
+  done
+}
+
+kick_client() {
+  local mac="${1:-}"
+  if ! echo "$mac" | grep -qiE '^([0-9a-f]{2}:){5}[0-9a-f]{2}$'; then
+    echo "Invalid MAC address" >&2
+    exit 1
+  fi
+  if [ ! -d "$CTRL_DIR" ]; then
+    echo "Hotspot control interface not active (restart hotspot to enable kick)" >&2
+    exit 1
+  fi
+  if ! command -v hostapd_cli >/dev/null 2>&1; then
+    echo "hostapd_cli not found" >&2
+    exit 1
+  fi
+  hostapd_cli -p "$CTRL_DIR" -i "$AP_IF" deauthenticate "$mac" >/dev/null 2>&1 || true
+  hostapd_cli -p "$CTRL_DIR" -i "$AP_IF" disassociate "$mac" >/dev/null 2>&1 || true
+  ip neigh del dev "$AP_IF" lladdr "$mac" >/dev/null 2>&1 || true
+  echo "kicked $mac"
+}
+
+start_hotspot() {
+  local ssid pass auto_off
+  IFS= read -r ssid || true
+  IFS= read -r pass || true
+  IFS= read -r auto_off || true
+  auto_off="${auto_off:-1}"
+
+  if [ -z "$ssid" ] || [ "${#ssid}" -gt 32 ]; then
+    echo "Invalid SSID (1-32 chars required)" >&2
+    exit 1
+  fi
+  if [ "${#pass}" -lt 8 ] || [ "${#pass}" -gt 63 ]; then
+    echo "Password must be 8-63 characters" >&2
+    exit 1
+  fi
+
+  if ! command -v hostapd >/dev/null 2>&1; then
+    echo "hostapd is not installed" >&2
+    exit 1
+  fi
+  if ! command -v dnsmasq >/dev/null 2>&1; then
+    echo "dnsmasq is not installed" >&2
+    exit 1
+  fi
+
+  stop_hotspot
+
+  local wlan_if out_if info_out ch freq hw_mode wlan_mac ap_mac
+  wlan_if="$(detect_wlan_if)"
+  out_if="$(detect_out_if)"
+
+  if [ ! -e "/sys/class/net/$wlan_if" ]; then
+    echo "Wi-Fi interface $wlan_if not found" >&2
+    exit 1
+  fi
+
+  info_out="$(iw dev "$wlan_if" info 2>/dev/null || true)"
+  ch="$(echo "$info_out" | awk '/channel /{print $2; exit}' || true)"
+  freq="$(echo "$info_out" | awk '/channel /{gsub(/[()]/, "", $3); print $3; exit}' || true)"
+
+  if [ -n "$ch" ] && [ -n "$freq" ]; then
+    if [ "$freq" -lt 3000 ]; then
+      hw_mode="g"
+    else
+      if ! channel_ap_allowed "$ch"; then
+        echo "Wi-Fi is on 5GHz ch $ch (AP blocked by Intel firmware; switch Wi-Fi to 2.4GHz or ch 149-161)" >&2
+        exit 2
+      fi
+      hw_mode="a"
+    fi
+  else
+    hw_mode="g"
+    ch="6"
+  fi
+
+  mkdir -p "$RUN_DIR" "$CTRL_DIR"
+  chmod 755 "$RUN_DIR"
+  chmod 750 "$CTRL_DIR"
+
+  cat /proc/sys/net/ipv4/ip_forward > "$RUN_DIR/prev_ip_forward" 2>/dev/null || echo 0 > "$RUN_DIR/prev_ip_forward"
+
+  wlan_mac="$(cat "/sys/class/net/$wlan_if/address")"
+  ap_mac="$(derive_ap_mac "$wlan_mac")"
+
+  if ! iw dev "$wlan_if" interface add "$AP_IF" type __ap; then
+    stop_hotspot
+    echo "Failed to create virtual AP interface $AP_IF" >&2
+    exit 1
+  fi
+
+  ip link set dev "$AP_IF" address "$ap_mac"
+
+  local conf="$RUN_DIR/hostapd.conf"
+  umask 077
+  cat > "$conf" <<EOF
+interface=$AP_IF
+driver=nl80211
+ctrl_interface=$CTRL_DIR
+ctrl_interface_group=0
+ssid=$ssid
+hw_mode=$hw_mode
+channel=$ch
+ieee80211n=1
+wmm_enabled=1
+auth_algs=1
+wpa=2
+wpa_passphrase=$pass
+wpa_key_mgmt=WPA-PSK
+rsn_pairwise=CCMP
+ieee80211w=0
+EOF
+  chmod 600 "$conf"
+  umask 022
+
+  setsid hostapd "$conf" > "$RUN_DIR/hostapd.log" 2>&1 </dev/null &
+  local hpid=$!
+  echo "$hpid" > "$RUN_DIR/hostapd.pid"
+  chmod 644 "$RUN_DIR/hostapd.pid" "$RUN_DIR/hostapd.log" 2>/dev/null || true
+
+  local ok=0 i
+  for i in $(seq 1 30); do
+    if ! kill -0 "$hpid" 2>/dev/null; then
+      break
+    fi
+    if grep -q "AP-ENABLED" "$RUN_DIR/hostapd.log" 2>/dev/null; then
+      ok=1
+      break
+    fi
+    sleep 0.15
+  done
+
+  if [ "$ok" -ne 1 ]; then
+    local err_detail
+    err_detail="$(tail -n 6 "$RUN_DIR/hostapd.log" 2>/dev/null | tr '\n' ' ' | sed 's/  */ /g' || true)"
+    save_error_log
+    stop_hotspot
+    echo "hostapd failed on ch $ch (${hw_mode}): ${err_detail:-unknown error}" >&2
+    exit 1
+  fi
+
+  ip link set dev "$AP_IF" up
+  echo "$wlan_if" > "$RUN_DIR/wlan_if"
+  iw dev "$wlan_if" get power_save 2>/dev/null | awk '/Power save:/{print tolower($3)}' > "$RUN_DIR/prev_wlan_ps" || true
+  iw dev "$wlan_if" set power_save off 2>/dev/null || true
+  iw dev "$AP_IF" set power_save off 2>/dev/null || true
+  ip addr flush dev "$AP_IF"
+  ip addr add "${AP_GW}/24" dev "$AP_IF"
+
+  if ! dnsmasq \
+    --conf-file=/dev/null \
+    --interface="$AP_IF" \
+    --except-interface=lo \
+    --bind-interfaces \
+    --listen-address="$AP_GW" \
+    --dhcp-range=10.42.0.20,10.42.0.200,255.255.255.0,12h \
+    --dhcp-option=option:router,"$AP_GW" \
+    --dhcp-option=option:dns-server,"$AP_GW" \
+    --no-hosts \
+    --no-resolv \
+    --server=127.0.0.53 \
+    --server=1.1.1.1 \
+    --dhcp-leasefile="$RUN_DIR/dnsmasq.leases" \
+    --pid-file="$RUN_DIR/dnsmasq.pid" >/dev/null 2>"$RUN_DIR/dnsmasq.log" </dev/null; then
+    local derr
+    derr="$(cat "$RUN_DIR/dnsmasq.log" 2>/dev/null | tr '\n' ' ' || true)"
+    save_error_log
+    stop_hotspot
+    echo "dnsmasq failed: ${derr:-unknown error}" >&2
+    exit 1
+  fi
+  chmod 644 "$RUN_DIR/dnsmasq.pid" 2>/dev/null || true
+
+  echo 1 > /proc/sys/net/ipv4/ip_forward
+
+  # Firewall & NAT rules (compatible with UFW active)
+  iptables -t filter -I INPUT 1 -i "$AP_IF" -p udp --dport 67:68 -m comment --comment "$COMMENT" -j ACCEPT
+  iptables -t filter -I INPUT 1 -i "$AP_IF" -p udp --dport 53 -m comment --comment "$COMMENT" -j ACCEPT
+  iptables -t filter -I INPUT 1 -i "$AP_IF" -p tcp --dport 53 -m comment --comment "$COMMENT" -j ACCEPT
+  iptables -t filter -I INPUT 1 -i "$AP_IF" -p udp --dport 41641 -m comment --comment "$COMMENT" -j ACCEPT
+  iptables -t filter -I INPUT 1 -i "$AP_IF" -p udp --dport 1714:1764 -m comment --comment "$COMMENT" -j ACCEPT
+  iptables -t filter -I INPUT 1 -i "$AP_IF" -p tcp --dport 1714:1764 -m comment --comment "$COMMENT" -j ACCEPT
+  iptables -t filter -I FORWARD 1 -i "$AP_IF" -o "$out_if" -m comment --comment "$COMMENT" -j ACCEPT
+  iptables -t filter -I FORWARD 1 -i "$out_if" -o "$AP_IF" -m conntrack --ctstate ESTABLISHED,RELATED -m comment --comment "$COMMENT" -j ACCEPT
+  iptables -t nat -I POSTROUTING 1 -s "$AP_SUBNET" -o "$out_if" -m comment --comment "$COMMENT" -j MASQUERADE
+
+  if [ "$auto_off" = "1" ] || [ "$auto_off" = "true" ]; then
+    PKEXEC_UID="${PKEXEC_UID:-1000}" setsid "$0" _watchdog >/dev/null 2>&1 </dev/null &
+    echo "$!" > "$RUN_DIR/watchdog.pid"
+    chmod 644 "$RUN_DIR/watchdog.pid" 2>/dev/null || true
+  fi
+
+  echo "ok ch=$ch band=$hw_mode out=$out_if autoOff=$auto_off"
+}
+
+case "${1:-}" in
+  start)
+    start_hotspot
+    ;;
+  stop)
+    stop_hotspot
+    ;;
+  kick)
+    kick_client "${2:-}"
+    ;;
+  _watchdog)
+    run_watchdog
+    ;;
+  *)
+    echo "Usage: $0 {start|stop|kick <mac>}" >&2
+    exit 1
+    ;;
+esac
