@@ -25,7 +25,7 @@ PanelWindow {
     readonly property string colorScriptPath: Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/color-picker.sh"
     readonly property string recScriptPath: Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/screenrecord.sh"
 
-    property string activeMode: "area" // "area" | "full" | "scroll" | "ocr" | "translate" | "record"
+    property string activeMode: "area" // "area" | "full" | "scroll" | "ocr" | "translate" | "ruler" | "record"
     property bool dragging: false
     property bool hasLockedSelection: false
     property real startX: 0
@@ -46,7 +46,7 @@ PanelWindow {
 
     function initFromState() {
         const raw = ThemeState.snipFreezeMode || "area";
-        if (raw === "ocr" || raw === "translate" || raw === "record" || raw === "full" || raw === "scroll") {
+        if (raw === "ocr" || raw === "translate" || raw === "ruler" || raw === "record" || raw === "full" || raw === "scroll") {
             activeMode = raw;
         } else {
             activeMode = "area";
@@ -91,6 +91,37 @@ PanelWindow {
         const pw = Math.max(1, Math.min(imgW - px, Math.round(selW * sx)));
         const ph = Math.max(1, Math.min(imgH - py, Math.round(selH * sy)));
         return { px: px, py: py, pw: pw, ph: ph };
+    }
+
+    function formatAspectRatio(w, h) {
+        const rw = Math.round(w);
+        const rh = Math.round(h);
+        if (rw <= 0 || rh <= 0) return "";
+        const r = rw / rh;
+        const std = [
+            { v: 1.0,      s: "1:1" },
+            { v: 16 / 9,   s: "16:9" },
+            { v: 9 / 16,   s: "9:16" },
+            { v: 16 / 10,  s: "16:10" },
+            { v: 4 / 3,    s: "4:3" },
+            { v: 3 / 4,    s: "3:4" },
+            { v: 3 / 2,    s: "3:2" },
+            { v: 2 / 3,    s: "2:3" },
+            { v: 21 / 9,   s: "21:9" },
+            { v: 5 / 4,    s: "5:4" },
+            { v: 4 / 5,    s: "4:5" },
+            { v: 2 / 1,    s: "2:1" }
+        ];
+        for (let i = 0; i < std.length; i++) {
+            if (Math.abs(r - std[i].v) / std[i].v <= 0.015) return std[i].s;
+        }
+        return r >= 1 ? (r.toFixed(2) + ":1") : ("1:" + (1 / r).toFixed(2));
+    }
+
+    function copyMeasure(text, label) {
+        Quickshell.execDetached(["sh", "-c", "printf '%s' \"$1\" | wl-copy", "sh", text]);
+        ThemeState.showToast("Copied " + label + ": " + text);
+        closeAndCleanup(true);
     }
 
     function closeAndCleanup(deleteTemp) {
@@ -383,25 +414,100 @@ PanelWindow {
             border.width: 2
             border.color: win.activeMode === "record" ? "#e51400" : ThemeState.accentColor
             radius: 0
+
+            // Live Pixel Ruler Ticks + Diagonal Guide (shown in Ruler mode)
+            Canvas {
+                id: rulerCanvas
+                visible: win.activeMode === "ruler" && win.hasSelection
+                anchors.fill: parent
+                onWidthChanged: if (visible) requestPaint()
+                onHeightChanged: if (visible) requestPaint()
+                onVisibleChanged: if (visible) requestPaint()
+                onPaint: {
+                    const ctx = getContext("2d");
+                    ctx.clearRect(0, 0, width, height);
+                    const w = Math.round(width);
+                    const h = Math.round(height);
+                    if (w < 8 || h < 8) return;
+
+                    // Subtle diagonal & center crosshair
+                    ctx.strokeStyle = "rgba(0, 171, 169, 0.55)";
+                    ctx.lineWidth = 1;
+                    ctx.setLineDash([4, 4]);
+                    ctx.beginPath();
+                    ctx.moveTo(0, 0);
+                    ctx.lineTo(w, h);
+                    ctx.moveTo(Math.round(w / 2), 0);
+                    ctx.lineTo(Math.round(w / 2), h);
+                    ctx.moveTo(0, Math.round(h / 2));
+                    ctx.lineTo(w, Math.round(h / 2));
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+
+                    // Top horizontal ruler ticks (every 10px, 50px, 100px)
+                    ctx.strokeStyle = "rgba(255, 255, 255, 0.9)";
+                    ctx.fillStyle = "rgba(255, 255, 255, 0.92)";
+                    ctx.font = "10px Hack, monospace";
+                    ctx.beginPath();
+                    for (let x = 10; x < w; x += 10) {
+                        const len = (x % 100 === 0) ? 12 : ((x % 50 === 0) ? 8 : 4);
+                        ctx.moveTo(x + 0.5, 0);
+                        ctx.lineTo(x + 0.5, len);
+                    }
+                    // Left vertical ruler ticks
+                    for (let y = 10; y < h; y += 10) {
+                        const len = (y % 100 === 0) ? 12 : ((y % 50 === 0) ? 8 : 4);
+                        ctx.moveTo(0, y + 0.5);
+                        ctx.lineTo(len, y + 0.5);
+                    }
+                    ctx.stroke();
+
+                    // 100px numeric labels
+                    for (let x = 100; x < w - 24; x += 100) {
+                        ctx.fillText(String(x), x + 3, 21);
+                    }
+                    for (let y = 100; y < h - 10; y += 100) {
+                        ctx.fillText(String(y), 14, y + 4);
+                    }
+                }
+            }
         }
 
-        // Size indicator badge
+        // Size & Aspect Ratio indicator badge (click to copy dimensions!)
         Rectangle {
             visible: win.hasSelection && win.activeMode !== "full"
+            z: 22
             x: Math.min(parent.width - width - 8, Math.max(8, win.selX))
             y: win.selY >= 28 ? (win.selY - 26) : (win.selY + 6)
-            width: sizeLbl.implicitWidth + 12
+            width: sizeLbl.implicitWidth + 14
             height: 22
-            color: ThemeState.popupBg
+            color: sizeBadgeM.containsMouse ? ThemeState.accentColor : ThemeState.popupBg
             radius: 0
 
             Text {
                 id: sizeLbl
                 anchors.centerIn: parent
-                text: Math.round(win.selW) + " × " + Math.round(win.selH)
+                text: {
+                    const rw = Math.round(win.selW);
+                    const rh = Math.round(win.selH);
+                    const ar = win.formatAspectRatio(rw, rh);
+                    if (win.activeMode === "ruler") {
+                        const diag = Math.round(Math.sqrt(rw * rw + rh * rh));
+                        return rw + " × " + rh + " px  •  " + ar + "  •  diag " + diag + " px  •  (" + Math.round(win.selX) + ", " + Math.round(win.selY) + ")";
+                    }
+                    return rw + " × " + rh + (ar ? ("  •  " + ar) : "");
+                }
                 color: "#ffffff"
                 font.family: ThemeState.fontMono
                 font.pixelSize: 11
+            }
+
+            MouseArea {
+                id: sizeBadgeM
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: win.copyMeasure(Math.round(win.selW) + "x" + Math.round(win.selH), "size")
             }
         }
 
@@ -701,6 +807,51 @@ PanelWindow {
                         }
                     }
 
+                    // Screen Ruler (Pixel Measure)
+                    Rectangle {
+                        id: rulerModeBtn
+                        readonly property bool isAct: win.activeMode === "ruler"
+                        width: rulerR.implicitWidth + 18
+                        height: 34
+                        radius: 0
+                        color: rulerModeBtn.isAct ? ThemeState.accentColor : (rulerM.containsMouse ? ThemeState.flyoutCardHover : ThemeState.flyoutCardBg)
+
+                        Row {
+                            id: rulerR
+                            anchors.centerIn: parent
+                            spacing: 7
+
+                            Image {
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 15; height: 15; sourceSize: Qt.size(30, 30)
+                                source: win.svgUri(
+                                    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
+                                    (rulerModeBtn.isAct ? '#ffffff' : ThemeState.text.toString()) +
+                                    '" stroke-width="2"><rect x="2" y="7" width="20" height="10"/><line x1="6" y1="7" x2="6" y2="12"/><line x1="10" y1="7" x2="10" y2="10"/><line x1="14" y1="7" x2="14" y2="12"/><line x1="18" y1="7" x2="18" y2="10"/></svg>'
+                                )
+                            }
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: "Ruler"
+                                color: rulerModeBtn.isAct ? "#ffffff" : ThemeState.text
+                                font.family: ThemeState.fontFamily
+                                font.pixelSize: 12
+                                font.weight: rulerModeBtn.isAct ? Font.DemiBold : Font.Medium
+                            }
+                        }
+
+                        MouseArea {
+                            id: rulerM
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (win.activeMode === "full") win.clearSelection();
+                                win.activeMode = "ruler";
+                            }
+                        }
+                    }
+
                     // Record (Full or Area)
                     Rectangle {
                         readonly property bool isAct: win.activeMode === "record" || ThemeState.isRecording
@@ -849,7 +1000,7 @@ PanelWindow {
 
                 // === SCREENSHOT ACTIONS (Area / Full) ===
                 Rectangle {
-                    visible: win.activeMode !== "record" && win.activeMode !== "scroll"
+                    visible: win.activeMode !== "record" && win.activeMode !== "scroll" && win.activeMode !== "ruler"
                     width: copyTxt.implicitWidth + 20
                     height: 30
                     radius: 0
@@ -875,7 +1026,7 @@ PanelWindow {
                 }
 
                 Rectangle {
-                    visible: win.activeMode !== "record" && win.activeMode !== "scroll"
+                    visible: win.activeMode !== "record" && win.activeMode !== "scroll" && win.activeMode !== "ruler"
                     width: saveTxt.implicitWidth + 18
                     height: 30
                     radius: 0
@@ -901,7 +1052,7 @@ PanelWindow {
                 }
 
                 Rectangle {
-                    visible: win.activeMode !== "record" && win.activeMode !== "scroll"
+                    visible: win.activeMode !== "record" && win.activeMode !== "scroll" && win.activeMode !== "ruler"
                     width: editTxt.implicitWidth + 18
                     height: 30
                     radius: 0
@@ -927,7 +1078,7 @@ PanelWindow {
                 }
 
                 Rectangle {
-                    visible: win.activeMode !== "record" && win.activeMode !== "scroll"
+                    visible: win.activeMode !== "record" && win.activeMode !== "scroll" && win.activeMode !== "ruler"
                     width: ocrActTxt.implicitWidth + 18
                     height: 30
                     radius: 0
@@ -953,7 +1104,7 @@ PanelWindow {
                 }
 
                 Rectangle {
-                    visible: win.activeMode !== "record" && win.activeMode !== "scroll"
+                    visible: win.activeMode !== "record" && win.activeMode !== "scroll" && win.activeMode !== "ruler"
                     width: trActTxt.implicitWidth + 18
                     height: 30
                     radius: 0
@@ -979,7 +1130,7 @@ PanelWindow {
                 }
 
                 Rectangle {
-                    visible: win.activeMode !== "record" && win.activeMode !== "scroll"
+                    visible: win.activeMode !== "record" && win.activeMode !== "scroll" && win.activeMode !== "ruler"
                     width: qrActTxt.implicitWidth + 18
                     height: 30
                     radius: 0
@@ -1001,6 +1152,89 @@ PanelWindow {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: win.runQrScan()
+                    }
+                }
+
+                // === SCREEN RULER ACTIONS ===
+                Rectangle {
+                    visible: win.activeMode === "ruler"
+                    width: copyDimTxt.implicitWidth + 20
+                    height: 30
+                    radius: 0
+                    color: copyDimM.containsMouse ? Qt.lighter(ThemeState.accentColor, 1.1) : ThemeState.accentColor
+
+                    Text {
+                        id: copyDimTxt
+                        anchors.centerIn: parent
+                        text: "Copy " + Math.round(win.selW) + "×" + Math.round(win.selH)
+                        color: "#ffffff"
+                        font.family: ThemeState.fontMono
+                        font.pixelSize: 11
+                        font.weight: Font.Bold
+                    }
+
+                    MouseArea {
+                        id: copyDimM
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: win.copyMeasure(Math.round(win.selW) + "x" + Math.round(win.selH), "size")
+                    }
+                }
+
+                Rectangle {
+                    visible: win.activeMode === "ruler"
+                    width: copyCssTxt.implicitWidth + 18
+                    height: 30
+                    radius: 0
+                    color: copyCssM.containsMouse ? ThemeState.accentColor : ThemeState.flyoutCardBg
+
+                    Text {
+                        id: copyCssTxt
+                        anchors.centerIn: parent
+                        text: "Copy CSS"
+                        color: copyCssM.containsMouse ? "#ffffff" : ThemeState.text
+                        font.family: ThemeState.fontFamily
+                        font.pixelSize: 12
+                        font.weight: Font.Medium
+                    }
+
+                    MouseArea {
+                        id: copyCssM
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: win.copyMeasure("width: " + Math.round(win.selW) + "px; height: " + Math.round(win.selH) + "px;", "CSS")
+                    }
+                }
+
+                Rectangle {
+                    visible: win.activeMode === "ruler"
+                    width: copyCoordsTxt.implicitWidth + 18
+                    height: 30
+                    radius: 0
+                    color: copyCoordsM.containsMouse ? ThemeState.accentColor : ThemeState.flyoutCardBg
+
+                    Text {
+                        id: copyCoordsTxt
+                        anchors.centerIn: parent
+                        text: "Coords"
+                        color: copyCoordsM.containsMouse ? "#ffffff" : ThemeState.text
+                        font.family: ThemeState.fontFamily
+                        font.pixelSize: 12
+                        font.weight: Font.Medium
+                    }
+
+                    MouseArea {
+                        id: copyCoordsM
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: win.copyMeasure(
+                            "x=" + Math.round(win.selX) + ", y=" + Math.round(win.selY) +
+                            ", w=" + Math.round(win.selW) + ", h=" + Math.round(win.selH),
+                            "coords"
+                        )
                     }
                 }
 
