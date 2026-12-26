@@ -1,207 +1,274 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 660" width="1200" height="660">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
   <defs>
     <style>
       .sans { font-family: 'Selawik', 'Segoe UI', system-ui, -apple-system, sans-serif; }
+      .light { font-family: 'Selawik Light', 'Segoe UI Light', 'Selawik', system-ui, sans-serif; }
       .mono { font-family: 'Hack', 'JetBrains Mono', ui-monospace, monospace; }
     </style>
   </defs>
 
-  <!-- Desktop Background (Pure Black Metro) -->
-  <rect width="1200" height="660" fill="#000000"/>
-  <rect x="0.5" y="0.5" width="1199" height="659" fill="none" stroke="#2a2a2a" stroke-width="1"/>
+  <!-- Pure Metro Black Canvas (16:9 matching 1920x1080) -->
+  <rect width="1280" height="720" fill="#000000"/>
 
   <!-- ========================================================= -->
-  <!-- LEFT/MAIN AREA: START SCREEN OVERLAY                      -->
+  <!-- TOP HEADER: start / settings + user@cachyos badge         -->
   <!-- ========================================================= -->
+  <text x="24" y="50" class="light" font-size="34" font-weight="300" fill="#ffffff">start</text>
+  <text x="106" y="50" class="light" font-size="34" font-weight="300" fill="#5e5e5e">settings</text>
 
-  <!-- Start Header -->
-  <text x="56" y="76" class="sans" font-size="40" font-weight="300" fill="#ffffff">start</text>
-  <text x="166" y="76" class="sans" font-size="40" font-weight="300" fill="#555555">settings</text>
+  <!-- Top-right User Badge -->
+  <text x="1184" y="34" text-anchor="end" class="sans" font-size="11.5" font-weight="500" fill="#e6e6e6">user@cachyos</text>
+  <text x="1184" y="48" text-anchor="end" class="sans" font-size="10" fill="#7a7a7a">Metro Shell</text>
+  <rect x="1194" y="20" width="30" height="30" fill="#60a917"/>
+  <text x="1209" y="39" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#ffffff">CS</text>
 
-  <!-- Search Box -->
-  <rect x="734" y="42" width="356" height="38" fill="#121212" stroke="#2e2e2e" stroke-width="1"/>
-  <text x="750" y="66" class="sans" font-size="13" fill="#777777">Search apps, math (2^10), or units (5km to mi)...</text>
+  <!-- ========================================================= -->
+  <!-- LEFT COLUMN: main & system (x=24..614, w=590)             -->
+  <!-- ========================================================= -->
+  <text x="24" y="83" class="sans" font-size="12" fill="#888888">main &amp; system</text>
 
-  <!-- GROUP 1: LIVE TILES (SYSTEM & TELEMETRY) -->
-  <text x="56" y="128" class="sans" font-size="12" font-weight="600" fill="#888888" letter-spacing="1.2">LIVE SYSTEM</text>
-
-  <!-- Wide Tile 1: System Telemetry (RAM / CPU / Kernel) -->
-  <g transform="translate(56, 144)">
-    <rect width="316" height="148" fill="#00aba9"/>
-    <text x="18" y="34" class="mono" font-size="11" font-weight="700" fill="#ffffff" opacity="0.85">LINUX-CACHYOS • ZRAM</text>
-    <text x="18" y="84" class="sans" font-size="42" font-weight="300" fill="#ffffff">1.3 GB</text>
-    <text x="18" y="106" class="sans" font-size="13" fill="#ffffff" opacity="0.88">RAM Used (11 GB Avail)  •  CPU 4%</text>
-    <text x="18" y="132" class="sans" font-size="12" font-weight="600" fill="#ffffff">System</text>
+  <!-- Row 1: Wide Calendar Tile (590 x 146, Lime Green #60a917) -->
+  <g transform="translate(24, 94)">
+    <rect width="590" height="146" fill="#60a917"/>
+    <text x="14" y="76" class="light" font-size="48" font-weight="300" fill="#ffffff">20:14</text>
+    <text x="14" y="106" class="sans" font-size="13.5" fill="#ffffff" opacity="0.92">Saturday, 26 December 2026</text>
+    <text x="14" y="135" class="sans" font-size="11.5" fill="#ffffff" opacity="0.92">Calendar</text>
   </g>
 
-  <!-- Medium Tile: Weather -->
-  <g transform="translate(384, 144)">
-    <rect width="152" height="148" fill="#1ba1e2"/>
-    <text x="16" y="66" class="sans" font-size="40" font-weight="300" fill="#ffffff">28°C</text>
-    <text x="16" y="92" class="sans" font-size="12" fill="#ffffff" opacity="0.9">Partly Cloudy</text>
-    <text x="16" y="132" class="sans" font-size="12" font-weight="600" fill="#ffffff">Weather</text>
+  <!-- Row 2: Wide CachyOS Monitor Tile (590 x 146, Teal #008299) -->
+  <g transform="translate(24, 248)">
+    <rect width="590" height="146" fill="#008299"/>
+    <!-- Kernel Pill Top-Right -->
+    <rect x="541" y="22" width="38" height="18" fill="#000000" opacity="0.28"/>
+    <text x="560" y="34" text-anchor="middle" class="mono" font-size="9" font-weight="700" fill="#ffffff">7.3.9-1</text>
+
+    <text x="14" y="62" class="light" font-size="34" font-weight="300" fill="#ffffff">3.4 GB</text>
+    <text x="14" y="84" class="sans" font-size="11" fill="#ffffff" opacity="0.88">RAM used (zram)</text>
+    <!-- Progress Bar -->
+    <rect x="14" y="109" width="562" height="4" fill="#ffffff" opacity="0.25"/>
+    <rect x="14" y="109" width="148" height="4" fill="#ffffff"/>
+    <text x="14" y="135" class="sans" font-size="11.5" fill="#ffffff" opacity="0.92">CachyOS Monitor</text>
   </g>
 
-  <!-- Medium Tile: Battery & Power -->
-  <g transform="translate(56, 304)">
-    <rect width="152" height="148" fill="#008a00"/>
-    <text x="16" y="64" class="sans" font-size="38" font-weight="300" fill="#ffffff">85%</text>
-    <text x="16" y="88" class="mono" font-size="11" fill="#ffffff" opacity="0.88">CARE 85% • AC</text>
-    <text x="16" y="132" class="sans" font-size="12" font-weight="600" fill="#ffffff">Power</text>
-  </g>
+  <!-- Row 3: Alacritty (291x146) + Dolphin (291x146) -->
+  <g transform="translate(24, 402)">
+    <!-- Alacritty -->
+    <rect width="291" height="146" fill="#2d5394"/>
+    <!-- Alacritty stylized A logo -->
+    <g transform="translate(145.5, 68)">
+      <polygon points="0,-18 -13,14 -7,14 0,-4 7,14 13,14" fill="#ffffff"/>
+      <polygon points="0,-1 -4,10 0,16 4,10" fill="#ffffff" opacity="0.85"/>
+    </g>
+    <text x="14" y="135" class="sans" font-size="11.5" fill="#ffffff" opacity="0.95">Alacritty</text>
 
-  <!-- Medium Tile: Storage -->
-  <g transform="translate(220, 304)">
-    <rect width="152" height="148" fill="#1e1e1e" stroke="#2d2d2d" stroke-width="1"/>
-    <text x="16" y="64" class="sans" font-size="34" font-weight="300" fill="#ffffff">74 GB</text>
-    <text x="16" y="88" class="sans" font-size="11.5" fill="#9a9a9a">Free on Btrfs /</text>
-    <rect x="16" y="102" width="120" height="4" fill="#2d2d2d"/>
-    <rect x="16" y="102" width="62" height="4" fill="#00aba9"/>
-    <text x="16" y="132" class="sans" font-size="12" font-weight="600" fill="#ffffff">Storage</text>
-  </g>
-
-  <!-- Medium Tile: Remote & Intercom -->
-  <g transform="translate(384, 304)">
-    <rect width="152" height="148" fill="#5133ab"/>
-    <text x="16" y="42" class="mono" font-size="10" font-weight="700" fill="#ffffff" opacity="0.85">TAILSCALE HTTPS</text>
-    <text x="16" y="76" class="sans" font-size="18" font-weight="600" fill="#ffffff">Screen &amp; Cam</text>
-    <text x="16" y="96" class="sans" font-size="11" fill="#ffffff" opacity="0.85">30fps PiP • Intercom</text>
-    <text x="16" y="132" class="sans" font-size="12" font-weight="600" fill="#ffffff">Remote</text>
-  </g>
-
-  <!-- Wide Tile 2: Now Playing + 28-bar Native Rust FFT Audio Spectrum -->
-  <g transform="translate(56, 464)">
-    <rect width="480" height="148" fill="#161616" stroke="#2a2a2a" stroke-width="1"/>
-    <text x="18" y="30" class="mono" font-size="10.5" font-weight="700" fill="#00aba9">NOW PLAYING  •  RUST FFT SPECTRUM</text>
-    <text x="18" y="56" class="sans" font-size="17" font-weight="600" fill="#ffffff">Midnight City — Live PipeWire Visualizer</text>
-    <!-- 28-bar Spectrum -->
-    <g transform="translate(18, 72)">
-      <rect x="0"   y="34" width="11" height="26" fill="#00aba9"/>
-      <rect x="16"  y="20" width="11" height="40" fill="#00aba9"/>
-      <rect x="32"  y="10" width="11" height="50" fill="#00aba9"/>
-      <rect x="48"  y="18" width="11" height="42" fill="#00aba9"/>
-      <rect x="64"  y="6"  width="11" height="54" fill="#00aba9"/>
-      <rect x="80"  y="14" width="11" height="46" fill="#00aba9"/>
-      <rect x="96"  y="24" width="11" height="36" fill="#00aba9"/>
-      <rect x="112" y="12" width="11" height="48" fill="#00aba9"/>
-      <rect x="128" y="22" width="11" height="38" fill="#00aba9"/>
-      <rect x="144" y="30" width="11" height="30" fill="#00aba9"/>
-      <rect x="160" y="16" width="11" height="44" fill="#00aba9"/>
-      <rect x="176" y="8"  width="11" height="52" fill="#00aba9"/>
-      <rect x="192" y="26" width="11" height="34" fill="#00aba9"/>
-      <rect x="208" y="34" width="11" height="26" fill="#00aba9"/>
-      <rect x="224" y="20" width="11" height="40" fill="#00aba9"/>
-      <rect x="240" y="14" width="11" height="46" fill="#00aba9"/>
-      <rect x="256" y="28" width="11" height="32" fill="#00aba9"/>
-      <rect x="272" y="36" width="11" height="24" fill="#00aba9"/>
-      <rect x="288" y="24" width="11" height="36" fill="#00aba9"/>
-      <rect x="304" y="18" width="11" height="42" fill="#00aba9"/>
-      <rect x="320" y="30" width="11" height="30" fill="#00aba9"/>
-      <rect x="336" y="38" width="11" height="22" fill="#00aba9"/>
-      <rect x="352" y="28" width="11" height="32" fill="#00aba9"/>
-      <rect x="368" y="40" width="11" height="20" fill="#00aba9"/>
-      <rect x="384" y="34" width="11" height="26" fill="#00aba9"/>
-      <rect x="400" y="44" width="11" height="16" fill="#00aba9"/>
-      <rect x="416" y="48" width="11" height="12" fill="#00aba9"/>
-      <rect x="432" y="50" width="11" height="10" fill="#00aba9"/>
+    <!-- Dolphin -->
+    <g transform="translate(299, 0)">
+      <rect width="291" height="146" fill="#60a917"/>
+      <!-- Folder Outline Icon -->
+      <path d="M130,56 h11 l4,4 h16 v22 h-31 z" fill="none" stroke="#ffffff" stroke-width="2" stroke-linejoin="miter"/>
+      <text x="14" y="135" class="sans" font-size="11.5" fill="#ffffff" opacity="0.95">Dolphin</text>
     </g>
   </g>
 
-  <!-- GROUP 2: APPS & WORKSPACE -->
-  <text x="580" y="128" class="sans" font-size="12" font-weight="600" fill="#888888" letter-spacing="1.2">APPS &amp; TOOLS</text>
+  <!-- Row 4: Zen Browser (291x146) + CachyOS Hello (291x146) -->
+  <g transform="translate(24, 556)">
+    <!-- Zen Browser -->
+    <rect width="291" height="146" fill="#0050ef"/>
+    <g transform="translate(145.5, 68)">
+      <circle r="15" fill="none" stroke="#ffffff" stroke-width="2.4"/>
+      <circle r="9.5" fill="none" stroke="#ffffff" stroke-width="2.2"/>
+      <circle r="4.2" fill="none" stroke="#ffffff" stroke-width="2"/>
+    </g>
+    <text x="14" y="135" class="sans" font-size="11.5" fill="#ffffff" opacity="0.95">Zen Browser</text>
 
-  <!-- App Grid 3x3 -->
-  <g transform="translate(580, 144)">
-    <!-- Row 1 -->
-    <rect x="0"   y="0" width="162" height="148" fill="#0050ef"/>
-    <text x="16"  y="76" class="mono" font-size="24" font-weight="700" fill="#ffffff">&gt;_</text>
-    <text x="16"  y="132" class="sans" font-size="12" font-weight="600" fill="#ffffff">Alacritty</text>
-
-    <rect x="174" y="0" width="162" height="148" fill="#d80073"/>
-    <text x="190" y="76" class="sans" font-size="24" font-weight="300" fill="#ffffff">Web</text>
-    <text x="190" y="132" class="sans" font-size="12" font-weight="600" fill="#ffffff">Browser</text>
-
-    <rect x="348" y="0" width="162" height="148" fill="#1e1e1e" stroke="#2d2d2d" stroke-width="1"/>
-    <text x="364" y="76" class="sans" font-size="22" font-weight="300" fill="#ffffff">Files</text>
-    <text x="364" y="132" class="sans" font-size="12" font-weight="600" fill="#ffffff">Dolphin</text>
-
-    <!-- Row 2 -->
-    <rect x="0"   y="160" width="162" height="148" fill="#1e1e1e" stroke="#2d2d2d" stroke-width="1"/>
-    <text x="16"  y="222" class="mono" font-size="11" fill="#00aba9">SUPER+SHIFT+S</text>
-    <text x="16"  y="246" class="sans" font-size="17" font-weight="600" fill="#ffffff">Snip &amp; OCR</text>
-    <text x="16"  y="292" class="sans" font-size="12" font-weight="600" fill="#ffffff">Capture</text>
-
-    <rect x="174" y="160" width="162" height="148" fill="#f0a30a"/>
-    <text x="190" y="222" class="mono" font-size="11" font-weight="700" fill="#000000">1.4 MS RUST</text>
-    <text x="190" y="246" class="sans" font-size="17" font-weight="600" fill="#000000">Clipboard + QR</text>
-    <text x="190" y="292" class="sans" font-size="12" font-weight="600" fill="#000000">Super + V</text>
-
-    <rect x="348" y="160" width="162" height="148" fill="#008299"/>
-    <text x="364" y="222" class="mono" font-size="11" fill="#ffffff" opacity="0.85">AUTO ON FULLSCREEN</text>
-    <text x="364" y="246" class="sans" font-size="17" font-weight="600" fill="#ffffff">Game Mode</text>
-    <text x="364" y="292" class="sans" font-size="12" font-weight="600" fill="#ffffff">iGPU + Throttled</text>
-
-    <!-- Row 3: Wide Quick Note / Action Center Card -->
-    <rect x="0"   y="320" width="510" height="148" fill="#121212" stroke="#2a2a2a" stroke-width="1"/>
-    <text x="18"  y="350" class="mono" font-size="11" font-weight="700" fill="#00aba9">ACTION CENTER &amp; SMART AUTOMATION</text>
-    <text x="18"  y="380" class="sans" font-size="13.5" fill="#e0e0e0">• Smart Wi-Fi Auto-Rescan &amp; Bluetooth Known-Device Auto-Connect</text>
-    <text x="18"  y="404" class="sans" font-size="13.5" fill="#e0e0e0">• AC ↔ Battery Auto Power-Saver + Smooth Brightness Restore</text>
-    <text x="18"  y="428" class="sans" font-size="13.5" fill="#e0e0e0">• Monochrome Mode (Super+Shift+M) • Touch Gestures • Ports Monitor</text>
-    <text x="18"  y="452" class="sans" font-size="13.5" fill="#9a9a9a">• Pure 0px Flat Geometry — Zero Blur, Zero Shadow, Zero Bloat</text>
+    <!-- CachyOS Hello -->
+    <g transform="translate(299, 0)">
+      <rect width="291" height="146" fill="#5133ab"/>
+      <!-- CachyOS Geometric C Logo -->
+      <g transform="translate(145.5, 68)">
+        <polygon points="-14,-6 -6,-16 10,-16 4,-7 -4,-7 -8,0 -4,7 10,7 6,16 -6,16 -14,6" fill="#ffffff"/>
+        <circle cx="11" cy="-7" r="2.6" fill="#ffffff"/>
+        <circle cx="15" cy="1" r="2.2" fill="#ffffff"/>
+        <circle cx="11" cy="8" r="1.8" fill="#ffffff"/>
+      </g>
+      <text x="14" y="135" class="sans" font-size="11.5" fill="#ffffff" opacity="0.95">CachyOS Hello</text>
+    </g>
   </g>
 
   <!-- ========================================================= -->
-  <!-- RIGHT VERTICAL TASKBAR (52px)                             -->
+  <!-- RIGHT COLUMN: media & shortcuts (x=634..1224, w=590)      -->
   <!-- ========================================================= -->
-  <g transform="translate(1148, 0)">
-    <rect width="52" height="660" fill="#121212"/>
-    <line x1="0" y1="0" x2="0" y2="660" stroke="#2a2a2a" stroke-width="1"/>
+  <text x="634" y="83" class="sans" font-size="12" fill="#888888">media &amp; shortcuts</text>
 
-    <!-- Start Button (52x52) -->
-    <rect x="0" y="0" width="52" height="52" fill="#00aba9"/>
-    <polygon points="26,14 38,21 38,31 26,38 14,31 14,21" fill="none" stroke="#ffffff" stroke-width="2.4"/>
-    <circle cx="26" cy="26" r="4" fill="#ffffff"/>
+  <!-- Row 1: Wide Weather Tile (590 x 146, Cobalt #0050ef) -->
+  <g transform="translate(634, 94)">
+    <rect width="590" height="146" fill="#0050ef"/>
+    <text x="14" y="72" class="light" font-size="44" font-weight="300" fill="#ffffff">26°</text>
+    <text x="14" y="100" class="sans" font-size="12.5" fill="#ffffff" opacity="0.9">Light Rain Showers</text>
+    <text x="14" y="135" class="sans" font-size="11.5" fill="#ffffff" opacity="0.92">Weather</text>
+    <!-- Rain Cloud Icon Right -->
+    <g transform="translate(534, 52)" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M8,22 h24 a8,8 0 0 0 1,-15.8 a12,12 0 0 0 -22.5,-2.2 a7.5,7.5 0 0 0 -2.5,18 z"/>
+      <line x1="14" y1="27" x2="12" y2="33"/>
+      <line x1="21" y1="27" x2="19" y2="33"/>
+      <line x1="28" y1="27" x2="26" y2="33"/>
+    </g>
+  </g>
 
-    <!-- Pinned / Running Apps -->
-    <rect x="7" y="64" width="38" height="38" fill="#1e1e1e"/>
-    <rect x="42" y="72" width="3" height="22" fill="#00aba9"/>
-    <text x="26" y="88" text-anchor="middle" class="mono" font-size="13" font-weight="700" fill="#00aba9">&gt;_</text>
+  <!-- Row 2: Wide Music Tile with Full-Tile Translucent 28-bar FFT Spectrum (590 x 146, Magenta #d80073) -->
+  <g transform="translate(634, 248)">
+    <rect width="590" height="146" fill="#d80073"/>
+    <!-- 28-bar Full-Height Translucent Background FFT Visualizer -->
+    <g fill="#ffffff" opacity="0.20">
+      <rect x="10"  y="46" width="17" height="100"/>
+      <rect x="30"  y="56" width="17" height="90"/>
+      <rect x="50"  y="42" width="17" height="104"/>
+      <rect x="70"  y="38" width="17" height="108"/>
+      <rect x="90"  y="40" width="17" height="106"/>
+      <rect x="110" y="34" width="17" height="112"/>
+      <rect x="130" y="36" width="17" height="110"/>
+      <rect x="150" y="36" width="17" height="110"/>
+      <rect x="170" y="42" width="17" height="104"/>
+      <rect x="190" y="54" width="17" height="92"/>
+      <rect x="210" y="30" width="17" height="116"/>
+      <rect x="230" y="32" width="17" height="114"/>
+      <rect x="250" y="38" width="17" height="108"/>
+      <rect x="270" y="36" width="17" height="110"/>
+      <rect x="290" y="20" width="17" height="126"/>
+      <rect x="310" y="24" width="17" height="122"/>
+      <rect x="330" y="42" width="17" height="104"/>
+      <rect x="350" y="54" width="17" height="92"/>
+      <rect x="370" y="50" width="17" height="96"/>
+      <rect x="390" y="52" width="17" height="94"/>
+      <rect x="410" y="44" width="17" height="102"/>
+      <rect x="430" y="40" width="17" height="106"/>
+      <rect x="450" y="48" width="17" height="98"/>
+      <rect x="470" y="64" width="17" height="82"/>
+      <rect x="490" y="90" width="17" height="56"/>
+      <rect x="510" y="76" width="17" height="70"/>
+      <rect x="530" y="108" width="17" height="38"/>
+      <rect x="550" y="114" width="17" height="32"/>
+    </g>
+    <text x="14" y="46" class="sans" font-size="9.5" font-weight="700" fill="#ffffff" opacity="0.9" letter-spacing="0.8">NOW PLAYING</text>
+    <text x="14" y="74" class="light" font-size="22" font-weight="300" fill="#ffffff">Now Playing — Live PipeWire FFT</text>
+    <text x="14" y="95" class="sans" font-size="11" fill="#ffffff" opacity="0.88">Rust metro-core audio-spectrum</text>
+    <text x="14" y="135" class="sans" font-size="11.5" fill="#ffffff" opacity="0.95">Music</text>
+  </g>
 
-    <rect x="7" y="110" width="38" height="38" fill="#181818"/>
-    <rect x="43" y="123" width="2" height="12" fill="#888888"/>
-    <circle cx="26" cy="129" r="7" fill="none" stroke="#dddddd" stroke-width="1.8"/>
+  <!-- Row 3: SSD Storage (291x146) + 2x2 Mini Tiles (291x146) -->
+  <g transform="translate(634, 402)">
+    <!-- SSD Storage -->
+    <rect width="291" height="146" fill="#008299"/>
+    <text x="14" y="58" class="light" font-size="28" font-weight="300" fill="#ffffff">32 GB</text>
+    <text x="14" y="76" class="sans" font-size="10.5" fill="#ffffff" opacity="0.88">122 / 155 GB used</text>
+    <rect x="14" y="108" width="263" height="4" fill="#ffffff" opacity="0.25"/>
+    <rect x="14" y="108" width="206" height="4" fill="#ffffff"/>
+    <text x="14" y="135" class="sans" font-size="11.5" fill="#ffffff" opacity="0.95">SSD Storage</text>
 
-    <rect x="7" y="156" width="38" height="38" fill="none"/>
-    <rect x="18" y="168" width="16" height="13" fill="none" stroke="#999999" stroke-width="1.8"/>
+    <!-- 2x2 Mini Shortcut Tiles (x=299, each 141.5 x 69, gap 8) -->
+    <g transform="translate(299, 0)">
+      <!-- Top-Left: Quick Note (Amber #f0a30a) -->
+      <rect x="0" y="0" width="141.5" height="69" fill="#f0a30a"/>
+      <path d="M63,26 h16 v12 h-9 l-4,4 v-4 h-3 z" fill="none" stroke="#ffffff" stroke-width="1.8"/>
 
-    <!-- Vertical Workspace Page Indicators -->
-    <rect x="24" y="268" width="4" height="24" fill="#00aba9"/>
-    <rect x="25" y="298" width="3" height="12" fill="#666666"/>
-    <rect x="25" y="316" width="3" height="12" fill="#666666"/>
+      <!-- Top-Right: Gallery / Snip (Cyan #1ba1e2) -->
+      <rect x="149.5" y="0" width="141.5" height="69" fill="#1ba1e2"/>
+      <g transform="translate(212, 26)" fill="none" stroke="#ffffff" stroke-width="1.7">
+        <rect x="0" y="0" width="16" height="14"/>
+        <circle cx="5" cy="4.5" r="1.4" fill="#ffffff" stroke="none"/>
+        <polyline points="1,13 6,8 10,11 12.5,8.5 15,13"/>
+      </g>
 
-    <!-- Uniform 38x24 Active Privacy / Kill-Switch Badges -->
-    <rect x="7" y="426" width="38" height="24" fill="#e51400"/>
-    <text x="26" y="442" text-anchor="middle" class="sans" font-size="10" font-weight="700" fill="#ffffff">CAM</text>
+      <!-- Bottom-Left: Battery Live Mini Tile (Cobalt #0050ef) -->
+      <rect x="0" y="77" width="141.5" height="69" fill="#0050ef"/>
+      <rect x="50" y="96" width="38" height="19" fill="none" stroke="#ffffff" stroke-width="1.8"/>
+      <rect x="89" y="102" width="3" height="7" fill="#ffffff"/>
+      <text x="69" y="109" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" fill="#ffffff">69%</text>
+      <text x="10" y="137" class="sans" font-size="9.5" fill="#ffffff" opacity="0.9">~3h 44m</text>
 
-    <rect x="7" y="454" width="38" height="24" fill="#e51400"/>
-    <text x="26" y="470" text-anchor="middle" class="sans" font-size="10" font-weight="700" fill="#ffffff">REM</text>
+      <!-- Bottom-Right: Lock Screen (Indigo #5133ab) -->
+      <rect x="149.5" y="77" width="141.5" height="69" fill="#5133ab"/>
+      <g transform="translate(213, 102)" fill="none" stroke="#ffffff" stroke-width="1.8">
+        <rect x="1" y="7" width="12" height="10"/>
+        <path d="M3.5,7 v-3.5 a3.5,3.5 0 0 1 7,0 v3.5"/>
+      </g>
+    </g>
+  </g>
 
-    <rect x="7" y="482" width="38" height="24" fill="#e51400"/>
-    <text x="26" y="498" text-anchor="middle" class="sans" font-size="10" font-weight="700" fill="#ffffff">MIC</text>
+  <!-- Row 4: Discord (291x146) + Octopi (291x146) -->
+  <g transform="translate(634, 556)">
+    <!-- Discord -->
+    <rect width="291" height="146" fill="#5133ab"/>
+    <g transform="translate(145.5, 68)">
+      <path d="M-12,-10 c-4,4 -6,12 -5,19 c4,3 8,4 11,4 l2,-3 c-3,-1 -5,-2 -5,-2 s4,2 9,2 s9,-2 9,-2 s-2,1 -5,2 l2,3 c3,0 7,-1 11,-4 c1,-7 -1,-15 -5,-19 c-3,-2 -6,-3 -8,-3 l-1,2 c-2,-0.5 -4,-0.5 -6,0 l-1,-2 c-2,0 -5,1 -8,3 z" fill="#ffffff"/>
+      <circle cx="-5.5" cy="1" r="2.4" fill="#5133ab"/>
+      <circle cx="5.5" cy="1" r="2.4" fill="#5133ab"/>
+    </g>
+    <text x="14" y="135" class="sans" font-size="11.5" fill="#ffffff" opacity="0.95">Discord</text>
 
-    <!-- Status Icons: Wi-Fi / Volume / Battery -->
-    <path d="M18,530 Q26,523 34,530 M21,534 Q26,529 31,534" fill="none" stroke="#ffffff" stroke-width="1.8"/>
-    <circle cx="26" cy="538" r="1.4" fill="#ffffff"/>
+    <!-- Octopi -->
+    <g transform="translate(299, 0)">
+      <rect width="291" height="146" fill="#008a00"/>
+      <g transform="translate(145.5, 68)">
+        <path d="M-12,14 v-16 a12,12 0 0 1 24,0 v16 l-4,-4 l-4,4 l-4,-4 l-4,4 l-4,-4 z" fill="#ffffff"/>
+        <circle cx="-4.5" cy="-2" r="2.4" fill="#008a00"/>
+        <circle cx="4.5" cy="-2" r="2.4" fill="#008a00"/>
+      </g>
+      <text x="14" y="135" class="sans" font-size="11.5" fill="#ffffff" opacity="0.95">Octopi</text>
+    </g>
+  </g>
 
-    <polygon points="18,554 23,554 28,549 28,563 23,558 18,558" fill="none" stroke="#ffffff" stroke-width="1.6"/>
-    <path d="M31,552 Q34,556 31,560" fill="none" stroke="#ffffff" stroke-width="1.6"/>
+  <!-- ========================================================= -->
+  <!-- RIGHT VERTICAL TASKBAR (34px scaled from 52px @ 1920px)   -->
+  <!-- ========================================================= -->
+  <g transform="translate(1245, 0)">
+    <rect width="35" height="720" fill="#121212"/>
+    <line x1="0" y1="0" x2="0" y2="720" stroke="#262626" stroke-width="1"/>
 
-    <rect x="17" y="575" width="16" height="9" fill="none" stroke="#ffffff" stroke-width="1.5"/>
-    <rect x="33" y="577" width="2" height="5" fill="#ffffff"/>
-    <rect x="19" y="577" width="10" height="5" fill="#ffffff"/>
+    <!-- Start Button (Lime #60a917 with CachyOS logo) -->
+    <rect x="0" y="0" width="35" height="35" fill="#60a917"/>
+    <g transform="translate(17.5, 17.5) scale(0.55)">
+      <polygon points="-14,-6 -6,-16 10,-16 4,-7 -4,-7 -8,0 -4,7 10,7 6,16 -6,16 -14,6" fill="#ffffff"/>
+      <circle cx="11" cy="-7" r="2.6" fill="#ffffff"/>
+      <circle cx="15" cy="1" r="2.2" fill="#ffffff"/>
+    </g>
+
+    <!-- Running App 1: Zen Browser -->
+    <rect x="4" y="42" width="27" height="27" fill="#1b1b1b"/>
+    <rect x="30" y="51" width="1.8" height="9" fill="#888888"/>
+    <g transform="translate(17.5, 55.5)">
+      <circle r="6" fill="none" stroke="#e0e0e0" stroke-width="1.3"/>
+      <circle r="3.4" fill="none" stroke="#e0e0e0" stroke-width="1.2"/>
+    </g>
+
+    <!-- Running App 2: Alacritty (Active, count=2) -->
+    <rect x="4" y="75" width="27" height="27" fill="#202020"/>
+    <rect x="29" y="81" width="2.5" height="15" fill="#60a917"/>
+    <polygon points="17.5,82 12.5,95 15,95 17.5,88 20,95 22.5,95" fill="#60a917"/>
+    <text x="6" y="100" class="sans" font-size="7" font-weight="700" fill="#60a917">2</text>
+
+    <!-- Middle Vertical Workspace Bars -->
+    <rect x="16" y="342" width="3" height="16" fill="#60a917"/>
+    <rect x="16.5" y="363" width="2" height="8" fill="#555555"/>
+    <rect x="16.5" y="376" width="2" height="8" fill="#555555"/>
+
+    <!-- Bottom Status Icons (Wi-Fi / Vol / Battery) -->
+    <g transform="translate(17.5, 642)" fill="none" stroke="#ffffff" stroke-width="1.3">
+      <path d="M-5.5,-1 Q0,-6 5.5,-1 M-3.5,1.5 Q0,-1.5 3.5,1.5"/>
+      <circle cx="0" cy="4" r="0.9" fill="#ffffff" stroke="none"/>
+    </g>
+    <g transform="translate(17.5, 661)" fill="none" stroke="#ffffff" stroke-width="1.3">
+      <polygon points="-5,-2 -2,-2 1.5,-5 1.5,5 -2,2 -5,2"/>
+      <path d="M4,-2.5 Q6,0 4,2.5"/>
+    </g>
+    <g transform="translate(17.5, 678)">
+      <rect x="-6.5" y="-3.5" width="11.5" height="7" fill="none" stroke="#ffffff" stroke-width="1.2"/>
+      <rect x="5" y="-1.5" width="1.6" height="3" fill="#ffffff"/>
+      <rect x="-5" y="-2" width="7" height="4" fill="#ffffff"/>
+    </g>
 
     <!-- Clock & Date -->
-    <text x="26" y="618" text-anchor="middle" class="sans" font-size="12" font-weight="600" fill="#ffffff">19:55</text>
-    <text x="26" y="634" text-anchor="middle" class="sans" font-size="10" fill="#888888">26/12</text>
+    <text x="17.5" y="702" text-anchor="middle" class="sans" font-size="8.5" font-weight="600" fill="#e51400">20:14</text>
+    <text x="17.5" y="713" text-anchor="middle" class="sans" font-size="7" fill="#888888">26/12</text>
   </g>
 </svg>
