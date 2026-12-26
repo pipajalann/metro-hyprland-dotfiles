@@ -20,9 +20,9 @@
 - **`hypridle.conf`** — 5m dim → 10m lock (`remote-control.sh lock`) → 11m DPMS off → 30m suspend.
 - **`hyprlock.conf`** — Metro-styled fallback lockscreen if Quickshell's `WlSessionLock` is unavailable.
 
-## 3. Native Rust Engine (`metro-core/` → `~/.local/bin/metro-core`, v1.0.0)
+## 3. Native Rust Engine (`metro-core/` → `~/.local/bin/metro-core`, v1.1.0)
 
-Single LTO-stripped multi-call binary (**`1.2 MB`**, **21 subcommands**, **zero external crates**, **zero static OpenSSL linkage**, **0 Python runtime calls** across the entire Metro UI):
+Single LTO-stripped multi-call binary (**`1.3 MB`**, **22 subcommands**, **zero external crates**, **zero static OpenSSL linkage**, **0 `.py` files and 0 Python runtime calls** across the entire desktop shell):
 
 - **Daemons & Realtime**:
   - `touch_gestures.rs` — Raw Linux `input_event` MT Protocol B frames from `/dev/input/event*` (ELAN touchscreen), edge & anti-pinch 2-finger swipes, auto-suppressed during Stealth Lock.
@@ -38,7 +38,7 @@ Single LTO-stripped multi-call binary (**`1.2 MB`**, **21 subcommands**, **zero 
   - `album_colors.rs` — Dominant palette extraction (`magick` + pure Rust RGB↔HLS) for Party Mode Chill palette (**6 ms**, 56× faster than Python).
   - `scroll_stitch.rs` — Raw PPM (`grim -t ppm`) scrolling screenshot stitcher using coarse+fine MAD, NCC verification, sticky header/footer detection, and `magick` PNG output.
 - **Connectivity, Audio & System Helpers**:
-  - `wifi_connect.rs`, `bt_helper.rs` (POSIX PTY `bluetoothctl` agent + A2DP auto-connect + `--repair`), `kdeconnect_helper.rs`, `audio_helper.rs`, `ports_helper.rs` (native `/proc/net/tcp*` + inode→PID scanner).
+  - `wifi_connect.rs`, `bt_helper.rs` (POSIX PTY `bluetoothctl` agent + A2DP auto-connect + `--repair`), `hotspot_helper.rs` (AP station/lease telemetry, Wi-Fi QR data URI, and Tailscale MagicDNS FQDN lookup), `kdeconnect_helper.rs`, `audio_helper.rs`, `ports_helper.rs` (native `/proc/net/tcp*` + inode→PID scanner).
   - `display_helper.rs` (Hyprland monitor modes + HDMI audio + `recover-internal`), `security_helper.rs` (POSIX PTY `fprintd-enroll` & `passwd` + `pkexec tee` greetd autologin), `cache_cleaner.rs`, `wallpaper_helper.rs`, `weather.rs` (BeaconDB + Open-Meteo), `notif_focus.rs`, `agy_notify.rs`.
 
 ## 4. Quickshell Metro Layer (`config/quickshell/metro/`)
@@ -60,6 +60,6 @@ Single LTO-stripped multi-call binary (**`1.2 MB`**, **21 subcommands**, **zero 
 - **Productivity & Modals**: `StartScreenView`, `SettingsView`, `ActionCenter`, `ClipboardFlyout`, `MetroSnipFreeze`, `MetroScreenshotEditor`, `MetroScrollCapture`, `MetroPartyMode`, `PortsFlyout`, `KdeConnectFlyout`, `FileShareFlyout`, `CacheCleanerModal`, `SecurityModal`, `MetroLockscreen`, `MetroPolkitAgent`.
 
 ### Shell Wrapper Scripts (`scripts/`)
-All runtime QML flyouts, services, and modals call `metro-core` directly (**zero Python runtime calls**). Thin Bash wrappers handle systemd/Hyprland/CLI glue:
-- **Remote & Networking**: `remote-control.sh` (systemd user units `metro-screen` / `metro-cam` with `ExecStopPost=`, Tailscale HTTPS cert setup & monthly auto-renew timer), `bt-connect.sh` (delegates to `metro-core bt-helper`), `hotspot.sh`, `mirror-phone.sh`.
-- **Capture & Tuning**: `gpu-gamemode.sh`, `keep-awake.sh`, `step-level.sh`, `screenshot.sh`, `screenrecord.sh`, `ocr-screen.sh`, `color-picker.sh`, plus one-time `setup-*.sh` and `fix-system-polish.sh`. (Legacy `.py` reference scripts are retained in `scripts/` as offline archives and are no longer invoked by Metro Shell.)
+All runtime QML flyouts, services, and modals call `metro-core` directly (**zero `.py` scripts, zero Python runtime calls**). Thin Bash wrappers handle systemd/Hyprland/CLI glue:
+- **Remote & Networking**: `remote-control.sh` (systemd user units `metro-screen` / `metro-cam` with `ExecStopPost=`, Tailscale HTTPS cert setup & monthly auto-renew timer), `bt-connect.sh` (delegates to `metro-core bt-helper`), `hotspot.sh` (delegates `info`/`qr` to `metro-core hotspot-helper`), `mirror-phone.sh`.
+- **Capture & Tuning**: `gpu-gamemode.sh`, `keep-awake.sh`, `step-level.sh`, `screenshot.sh`, `screenrecord.sh`, `ocr-screen.sh`, `color-picker.sh`, plus optional one-time root tuning scripts (`setup-*.sh`, `fix-system-polish.sh`).

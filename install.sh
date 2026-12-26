@@ -96,7 +96,7 @@ if [ "$DRY_RUN" -eq 0 ]; then
             "$HOME/.config/quickshell/metro/scripts/"*.sh 2>/dev/null || true
     fi
 
-    chmod +x "$HOME/.config/quickshell/metro/scripts/"*.sh "$HOME/.config/quickshell/metro/scripts/"*.py 2>/dev/null || true
+    chmod +x "$HOME/.config/quickshell/metro/scripts/"*.sh 2>/dev/null || true
 
     # Build and install native Rust metro-core engine if Cargo is available
     CARGO_BIN="$(command -v cargo 2>/dev/null || true)"

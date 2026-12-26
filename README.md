@@ -1,7 +1,7 @@
 # Desktop Metro UI — Hyprland 0.57+ Lua, Quickshell & Rust (`metro-core`)
 
-> **Windows Phone / Metro-inspired Wayland desktop shell** built on **CachyOS**, **Hyprland 0.57+ (native Lua config)**, **Quickshell (QtQuick / QML)**, and a **zero-dependency native Rust engine (`metro-core v1.0.0`)**.  
-> Pure `0px` flat geometry, zero blur/shadow overhead, **100% Zero-Python runtime** (all 21 daemons, utilities & streaming servers in one 1.2 MB Rust binary), silent boot, and Tailscale HTTPS remote control.
+> **Windows Phone / Metro-inspired Wayland desktop shell** built on **CachyOS**, **Hyprland 0.57+ (native Lua config)**, **Quickshell (QtQuick / QML)**, and a **zero-dependency native Rust engine (`metro-core v1.1.0`)**.  
+> Pure `0px` flat geometry, zero blur/shadow overhead, **100% Zero-Python runtime** (all 22 daemons, utilities & streaming servers in one 1.3 MB Rust binary), silent boot, and Tailscale HTTPS remote control.
 
 ![Hyprland](https://img.shields.io/badge/Hyprland-0.57%2B%20Lua-00aba9?style=flat-square)
 ![Quickshell](https://img.shields.io/badge/Shell-Quickshell%20QML-1e1e1e?style=flat-square)
@@ -22,16 +22,16 @@
 
 ---
 
-## Native Rust Engine (`metro-core v1.0.0`)
+## Native Rust Engine (`metro-core v1.1.0`)
 
-Every always-on daemon, UI helper, flyout backend, capture stitcher, and remote streaming server in Desktop Metro is compiled into **one `1.2 MB` zero-crate Rust binary** (`~/.local/bin/metro-core`) covering **21 subcommands** — **0 Python runtime calls** across the entire Quickshell UI:
+Every always-on daemon, UI helper, flyout backend, capture stitcher, hotspot helper, and remote streaming server in Desktop Metro is compiled into **one `1.3 MB` zero-crate Rust binary** (`~/.local/bin/metro-core`) covering **22 subcommands** — **0 `.py` files and 0 Python runtime calls** across the entire desktop shell:
 
 | Category | Subcommands | Highlights & Verified Benchmarks (ThinkPad T490) |
 | :--- | :--- | :--- |
 | **Always-On Daemons** | `touch-gestures`, `hw-watch`, `audio-spectrum` | Raw evdev MT Protocol B (**19.6×** faster, ~1–2 MB RSS), parallel PipeWire/USB scanner (**7.5×** faster), 512-pt radix-2 FFT visualizer |
 | **Clipboard & Capture** | `clip-store`, `album-colors`, `scroll-stitch` | `clip-store` (**30–51×** faster, 1.4–7 ms), `album-colors` (**56.3×** faster, **6 ms** vs 338 ms), raw PPM MAD+NCC scroll stitcher (zero Pillow/NumPy) |
 | **Tailscale Remote Suite** | `screen-stream`, `cam-stream`, `file-share` | Zero-copy `Arc<Vec<u8>>` 30 FPS H.264 fMP4 PiP + Prompt Bar + Stealth Lock + `CLIP`/`UPLOAD`, 720p MJPEG + 2-way PipeWire Intercom, 4 GB streaming File Drop QR |
-| **Connectivity & Audio** | `wifi-connect`, `bt-helper`, `kdeconnect-helper`, `audio-helper`, `ports-helper` | `audio-helper` (**4.4×** faster, 51 ms), `ports-helper` (**5.3–6.8×** faster, 18–22 ms), POSIX PTY Bluetooth agent (`auto-connect` + `--repair`), safe stdin Wi-Fi connect |
+| **Connectivity & Audio** | `wifi-connect`, `bt-helper`, `hotspot-helper`, `kdeconnect-helper`, `audio-helper`, `ports-helper` | `audio-helper` (**4.4×** faster, 51 ms), `ports-helper` (**5.3–6.8×** faster, 18–22 ms), POSIX PTY Bluetooth agent (`auto-connect` + `--repair`), Wi-Fi Hotspot client telemetry & QR, safe stdin Wi-Fi connect |
 | **System & Desktop** | `display-helper`, `security-helper`, `cache-cleaner`, `wallpaper-helper`, `weather`, `notif-focus`, `agy-notify` | `wallpaper-helper` (**25.6×** faster, **5 ms**), `security-helper` (**7.1×** faster, **22 ms**), `display-helper` (**2.8×** faster), fprintd PTY enrollment, Open-Meteo + BeaconDB weather |
 
 > **Rolling-Release Resilient:** `metro-core` links **only** against `libc`, `libm`, and `libgcc_s` (**0 external crates**). OpenSSL (`libssl.so`) is loaded dynamically at runtime via `dlopen` only when TLS is active, so Arch/CachyOS OpenSSL soname bumps never break the binary.
@@ -76,10 +76,10 @@ Every always-on daemon, UI helper, flyout backend, capture stitcher, and remote 
 ├── .gitignore
 ├── install.sh                       # Safe installer (backups, $HOME adaptation, auto-builds metro-core)
 ├── sync.sh                          # Pull live ~/.config changes back into this repo cleanly
-├── metro-core/                      # Zero-dependency native Rust engine v1.0.0 (21 subcommands, 1.2 MB)
+├── metro-core/                      # Zero-dependency native Rust engine v1.1.0 (22 subcommands, 1.3 MB)
 │   ├── Cargo.toml
 │   └── src/
-│       ├── main.rs                  # Multi-call CLI dispatcher (21 subcommands)
+│       ├── main.rs                  # Multi-call CLI dispatcher (22 subcommands)
 │       ├── touch_gestures.rs        # Raw evdev MT Protocol B gesture daemon
 │       ├── hw_watch.rs              # Mic/cam privacy + USB drive manager
 │       ├── audio_spectrum.rs        # 512-pt radix-2 FFT PipeWire visualizer
@@ -89,7 +89,7 @@ Every always-on daemon, UI helper, flyout backend, capture stitcher, and remote 
 │       ├── file_share.rs            # 4 GB streaming LAN File Drop QR server
 │       ├── album_colors.rs          # ImageMagick + HLS dominant palette extractor
 │       ├── scroll_stitch.rs         # Raw PPM MAD + NCC scrolling screenshot stitcher
-│       ├── wifi_connect.rs / bt_helper.rs / kdeconnect_helper.rs / audio_helper.rs / ports_helper.rs
+│       ├── wifi_connect.rs / bt_helper.rs / hotspot_helper.rs / kdeconnect_helper.rs / audio_helper.rs / ports_helper.rs
 │       ├── display_helper.rs / security_helper.rs / cache_cleaner.rs / wallpaper_helper.rs / weather.rs / notif_focus.rs / agy_notify.rs
 │       ├── http_tls.rs / json.rs / sha256.rs / sys.rs
 │       └── assets/                  # Embedded screen.html & cam.html web UIs
@@ -127,7 +127,7 @@ sudo pacman -S hyprland quickshell hypridle hyprlock hyprsunset hyprpicker \
 ```bash
 sudo pacman -S brightnessctl wireplumber pipewire-pulse playerctl networkmanager \
   power-profiles-daemon wl-clipboard grim slurp wf-recorder ffmpeg tesseract \
-  kdeconnect udiskie iw python tailscale qrencode
+  kdeconnect udiskie iw imagemagick tailscale qrencode
 ```
 
 ### Fonts

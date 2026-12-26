@@ -124,9 +124,9 @@
 
     <!-- Metric 1 -->
     <rect x="0" y="0" width="225" height="92" fill="none"/>
-    <text x="20" y="34" class="mono" font-size="22" font-weight="700" fill="#00aba9">1.2 MB</text>
+    <text x="20" y="34" class="mono" font-size="22" font-weight="700" fill="#00aba9">1.3 MB</text>
     <text x="20" y="56" class="sans" font-size="12" font-weight="600" fill="#ffffff">metro-core Rust Binary</text>
-    <text x="20" y="74" class="sans" font-size="11" fill="#888888">21 native engines • 0 crates</text>
+    <text x="20" y="74" class="sans" font-size="11" fill="#888888">22 native engines • 0 crates</text>
     <line x1="225" y1="16" x2="225" y2="76" stroke="#242424" stroke-width="1"/>
 
     <!-- Metric 2 -->

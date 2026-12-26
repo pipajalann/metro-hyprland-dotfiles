@@ -8,6 +8,7 @@ mod cam_stream;
 mod clip_store;
 mod display_helper;
 mod file_share;
+mod hotspot_helper;
 mod http_tls;
 mod hw_watch;
 mod json;
@@ -36,7 +37,7 @@ fn print_usage() {
            notif-focus      cache-cleaner     wallpaper-helper  agy-notify\n  \
            wifi-connect     bt-helper         kdeconnect-helper display-helper\n  \
            security-helper  weather           file-share        album-colors\n  \
-           scroll-stitch",
+           scroll-stitch    hotspot-helper",
         env!("CARGO_PKG_VERSION")
     );
 }
@@ -73,6 +74,7 @@ fn main() {
         "file-share" => file_share::run(),
         "album-colors" => album_colors::run(rest),
         "scroll-stitch" => scroll_stitch::run(rest),
+        "hotspot-helper" => hotspot_helper::run(rest),
         "--version" | "-V" => println!("metro-core {}", env!("CARGO_PKG_VERSION")),
         "--help" | "-h" => print_usage(),
         _ => {

@@ -7,8 +7,6 @@ TARGET="${1:-sync}"
 ACTION="${2:-status}"
 
 METRO_CORE="$HOME/.local/bin/metro-core"
-CAM_SCRIPT="$HOME/.config/quickshell/metro/scripts/cam-stream.py"
-SCREEN_SCRIPT="$HOME/.config/quickshell/metro/scripts/screen-stream.py"
 CERT_DIR="$HOME/.config/quickshell/metro/certs"
 
 cam_url_for_ip() {
@@ -38,84 +36,17 @@ screen_url_for_ip() {
 }
 
 is_screen_on() {
-    pgrep -f "metro-core screen-stream$|^(/usr/bin/)?python3 .*quickshell/metro/scripts/screen-stream\.py$" >/dev/null 2>&1
+    pgrep -f "metro-core screen-stream$" >/dev/null 2>&1
 }
 
 is_cam_on() {
-    pgrep -f "metro-core cam-stream$|^(/usr/bin/)?python3 .*quickshell/metro/scripts/cam-stream\.py$" >/dev/null 2>&1
+    pgrep -f "metro-core cam-stream$" >/dev/null 2>&1
 }
 
 unlock_builtin_input() {
     if [ -x "$METRO_CORE" ]; then
         "$METRO_CORE" screen-stream --unlock-input >/dev/null 2>&1 || true
-        return 0
     fi
-    python3 - <<'PY' >/dev/null 2>&1 || true
-import json, os, subprocess
-lock_file = "/tmp/metro-locked-devices.json"
-state_file = os.path.expanduser("~/.config/quickshell/metro/state.json")
-allow_touch = True
-try:
-    with open(state_file, "r", encoding="utf-8") as f:
-        st = json.load(f)
-    if isinstance(st, dict) and isinstance(st.get("touchscreenEnabled"), bool):
-        allow_touch = st["touchscreenEnabled"]
-except Exception:
-    pass
-devices = []
-if os.path.isfile(lock_file):
-    try:
-        with open(lock_file, "r", encoding="utf-8") as f:
-            saved = json.load(f)
-        if isinstance(saved, dict) and isinstance(saved.get("devices"), list):
-            devices.extend(saved["devices"])
-        elif isinstance(saved, list):
-            devices.extend(saved)
-    except Exception:
-        pass
-try:
-    r = subprocess.run(["hyprctl", "devices", "-j"], capture_output=True, text=True, timeout=2)
-    if r.returncode == 0:
-        data = json.loads(r.stdout)
-        for kb in data.get("keyboards", []):
-            n = str(kb.get("name") or "")
-            if "at-translated-set-2-keyboard" in n.lower():
-                devices.append(n)
-        for m in data.get("mice", []):
-            n = str(m.get("name") or "")
-            if any(k in n.lower() for k in ("synaptics", "trackpoint", "elan")):
-                devices.append(n)
-        for t in data.get("touch", []):
-            n = str(t.get("name") or "")
-            if n:
-                devices.append(n)
-except Exception:
-    pass
-if not devices:
-    devices = ["at-translated-set-2-keyboard", "synaptics-tm3471-020", "tpps/2-ibm-trackpoint", "elan-touchscreen"]
-for name in dict.fromkeys(devices):
-    if not allow_touch and "touchscreen" in str(name).lower():
-        continue
-    safe = str(name).replace("\\", "\\\\").replace('"', '\\"')
-    subprocess.run(["hyprctl", "eval", f'hl.device({{ name = "{safe}", enabled = true }})'], capture_output=True, timeout=2)
-try:
-    if os.path.isfile(lock_file):
-        os.remove(lock_file)
-except Exception:
-    pass
-bf = "/tmp/metro-saved-brightness"
-if os.path.isfile(bf):
-    pct = 45
-    try:
-        pct = max(10, min(100, int(open(bf, "r", encoding="utf-8").read().strip())))
-    except Exception:
-        pct = 45
-    subprocess.run(["brightnessctl", "set", f"{pct}%"], capture_output=True, timeout=2)
-    try:
-        os.remove(bf)
-    except Exception:
-        pass
-PY
 }
 
 sync_metro() {
@@ -144,19 +75,11 @@ share_url_to_phone() {
 start_cam_server() {
     if ! is_cam_on; then
         systemctl --user reset-failed metro-cam.service >/dev/null 2>&1 || true
-        if [ -x "$METRO_CORE" ]; then
-            systemd-run --user --quiet --collect --unit=metro-cam \
-                -p StandardOutput=truncate:/tmp/metro-cam.log \
-                -p StandardError=inherit \
-                -p "ExecStopPost=$HOME/.config/quickshell/metro/scripts/remote-control.sh sync" \
-                "$METRO_CORE" cam-stream >/dev/null 2>&1
-        else
-            systemd-run --user --quiet --collect --unit=metro-cam \
-                -p StandardOutput=truncate:/tmp/metro-cam.log \
-                -p StandardError=inherit \
-                -p "ExecStopPost=$HOME/.config/quickshell/metro/scripts/remote-control.sh sync" \
-                /usr/bin/python3 "$CAM_SCRIPT" >/dev/null 2>&1
-        fi
+        systemd-run --user --quiet --collect --unit=metro-cam \
+            -p StandardOutput=truncate:/tmp/metro-cam.log \
+            -p StandardError=inherit \
+            -p "ExecStopPost=$HOME/.config/quickshell/metro/scripts/remote-control.sh sync" \
+            "$METRO_CORE" cam-stream >/dev/null 2>&1
         for _ in $(seq 1 20); do
             ss -tln 2>/dev/null | grep -q ":8765 " && break
             sleep 0.1
@@ -167,19 +90,11 @@ start_cam_server() {
 start_screen_server() {
     if ! is_screen_on; then
         systemctl --user reset-failed metro-screen.service >/dev/null 2>&1 || true
-        if [ -x "$METRO_CORE" ]; then
-            systemd-run --user --quiet --collect --unit=metro-screen \
-                -p StandardOutput=truncate:/tmp/metro-screen.log \
-                -p StandardError=inherit \
-                -p "ExecStopPost=$HOME/.config/quickshell/metro/scripts/remote-control.sh post-stop-screen" \
-                "$METRO_CORE" screen-stream >/dev/null 2>&1
-        else
-            systemd-run --user --quiet --collect --unit=metro-screen \
-                -p StandardOutput=truncate:/tmp/metro-screen.log \
-                -p StandardError=inherit \
-                -p "ExecStopPost=$HOME/.config/quickshell/metro/scripts/remote-control.sh post-stop-screen" \
-                /usr/bin/python3 "$SCREEN_SCRIPT" >/dev/null 2>&1
-        fi
+        systemd-run --user --quiet --collect --unit=metro-screen \
+            -p StandardOutput=truncate:/tmp/metro-screen.log \
+            -p StandardError=inherit \
+            -p "ExecStopPost=$HOME/.config/quickshell/metro/scripts/remote-control.sh post-stop-screen" \
+            "$METRO_CORE" screen-stream >/dev/null 2>&1
         for _ in $(seq 1 20); do
             ss -tln 2>/dev/null | grep -q ":8766 " && break
             sleep 0.1
@@ -209,7 +124,7 @@ case "$TARGET" in
         REAL_USER="${SUDO_USER:-pipa}"
         REAL_HOME=$(getent passwd "$REAL_USER" | cut -d: -f6)
         CDIR="$REAL_HOME/.config/quickshell/metro/certs"
-        FQDN=$(tailscale status --json 2>/dev/null | python3 -c "import json,sys; d=json.load(sys.stdin); print((d.get('Self',{}).get('DNSName') or '').rstrip('.'))" 2>/dev/null || true)
+        FQDN=$("$REAL_HOME/.local/bin/metro-core" hotspot-helper tailscale-fqdn 2>/dev/null || true)
         if [ -z "$FQDN" ]; then
             echo "Gagal deteksi nama MagicDNS Tailscale. Pastikan Tailscale aktif & MagicDNS ON di https://login.tailscale.com/admin/dns" >&2
             exit 1
@@ -241,7 +156,7 @@ case "$TARGET" in
         if ! tailscale ip -4 >/dev/null 2>&1; then
             exit 0
         fi
-        FQDN=$(tailscale status --json 2>/dev/null | python3 -c "import json,sys; d=json.load(sys.stdin); print((d.get('Self',{}).get('DNSName') or '').rstrip('.'))" 2>/dev/null || true)
+        FQDN=$("$REAL_HOME/.local/bin/metro-core" hotspot-helper tailscale-fqdn 2>/dev/null || true)
         [ -z "$FQDN" ] && exit 0
         mkdir -p "$CDIR"
         if tailscale cert --cert-file "$CDIR/tailscale.crt" --key-file "$CDIR/tailscale.key" "$FQDN" >/dev/null 2>&1; then
@@ -326,13 +241,13 @@ EOF
                 ;;
             stop)
                 systemctl --user stop metro-screen.service >/dev/null 2>&1 || true
-                pkill -f "metro-core screen-stream$|^(/usr/bin/)?python3 .*quickshell/metro/scripts/screen-stream\.py$" 2>/dev/null || true
+                pkill -f "metro-core screen-stream$" 2>/dev/null || true
                 for _ in $(seq 1 15); do
                     is_screen_on || break
                     sleep 0.1
                 done
                 if is_screen_on; then
-                    pkill -9 -f "metro-core screen-stream$|^(/usr/bin/)?python3 .*quickshell/metro/scripts/screen-stream\.py$" 2>/dev/null || true
+                    pkill -9 -f "metro-core screen-stream$" 2>/dev/null || true
                     sleep 0.1
                 fi
                 unlock_builtin_input
@@ -395,7 +310,7 @@ EOF
                 ;;
             stop)
                 systemctl --user stop metro-cam.service >/dev/null 2>&1 || true
-                pkill -f "metro-core cam-stream$|^(/usr/bin/)?python3 .*quickshell/metro/scripts/cam-stream\.py$" 2>/dev/null || true
+                pkill -f "metro-core cam-stream$" 2>/dev/null || true
                 pkill -f "ffmpeg.*${DEVICE:-/dev/video0}" 2>/dev/null || true
                 pkill -f "pw-cat --playback --raw --rate 16000" 2>/dev/null || true
                 for _ in $(seq 1 15); do
@@ -403,7 +318,7 @@ EOF
                     sleep 0.1
                 done
                 if is_cam_on; then
-                    pkill -9 -f "metro-core cam-stream$|^(/usr/bin/)?python3 .*quickshell/metro/scripts/cam-stream\.py$" 2>/dev/null || true
+                    pkill -9 -f "metro-core cam-stream$" 2>/dev/null || true
                     pkill -9 -f "ffmpeg.*${DEVICE:-/dev/video0}" 2>/dev/null || true
                     pkill -9 -f "pw-cat --playback --raw --rate 16000" 2>/dev/null || true
                     sleep 0.1
@@ -415,11 +330,7 @@ EOF
                 is_cam_on && echo "on" || echo "off"
                 ;;
             ensure-auth)
-                if [ -x "$METRO_CORE" ]; then
-                    "$METRO_CORE" cam-stream --ensure-auth
-                else
-                    python3 "$CAM_SCRIPT" --ensure-auth
-                fi
+                "$METRO_CORE" cam-stream --ensure-auth
                 ;;
             *)
                 exit 1
