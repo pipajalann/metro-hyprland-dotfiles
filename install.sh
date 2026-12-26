@@ -187,6 +187,7 @@ backup_if_exists "$HOME/.config/alacritty/alacritty.toml"
 backup_if_exists "$HOME/.config/btop/btop.conf"
 backup_if_exists "$HOME/.config/fastfetch/config.jsonc"
 backup_if_exists "$HOME/.config/fish/config.fish"
+backup_if_exists "$HOME/.config/pipewire/pipewire-pulse.conf.d/50-metro-mic-guard.conf"
 
 # 2. Preserve existing runtime state.json / cam-auth.json / kdeconnect-device.txt if present
 TMP_STATE=""
@@ -205,6 +206,7 @@ install_tree "$REPO_DIR/config/alacritty/alacritty.toml" "$HOME/.config/alacritt
 install_tree "$REPO_DIR/config/btop/btop.conf" "$HOME/.config/btop/btop.conf"
 install_tree "$REPO_DIR/config/fastfetch/config.jsonc" "$HOME/.config/fastfetch/config.jsonc"
 install_tree "$REPO_DIR/config/fish/config.fish" "$HOME/.config/fish/config.fish"
+install_tree "$REPO_DIR/config/pipewire/pipewire-pulse.conf.d/50-metro-mic-guard.conf" "$HOME/.config/pipewire/pipewire-pulse.conf.d/50-metro-mic-guard.conf"
 
 # 4. Adapt configs for detected user & hardware
 HYPR_LUA="$HOME/.config/hypr/hyprland.lua"

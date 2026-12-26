@@ -12,6 +12,7 @@ mkdir -p \
     "$REPO_DIR/config/btop" \
     "$REPO_DIR/config/fastfetch" \
     "$REPO_DIR/config/fish" \
+    "$REPO_DIR/config/pipewire/pipewire-pulse.conf.d" \
     "$REPO_DIR/system/greetd/metro-greeter"
 
 # Hyprland
@@ -46,6 +47,7 @@ find "$REPO_DIR" \( -name "*.pyc" -o -name "*.bak" -o -name "*.tmp" -o -name "*.
 [ -f "$HOME/.config/btop/btop.conf" ] && cp -a "$HOME/.config/btop/btop.conf" "$REPO_DIR/config/btop/"
 [ -f "$HOME/.config/fastfetch/config.jsonc" ] && cp -a "$HOME/.config/fastfetch/config.jsonc" "$REPO_DIR/config/fastfetch/"
 [ -f "$HOME/.config/fish/config.fish" ] && cp -a "$HOME/.config/fish/config.fish" "$REPO_DIR/config/fish/"
+[ -f "$HOME/.config/pipewire/pipewire-pulse.conf.d/50-metro-mic-guard.conf" ] && cp -a "$HOME/.config/pipewire/pipewire-pulse.conf.d/50-metro-mic-guard.conf" "$REPO_DIR/config/pipewire/pipewire-pulse.conf.d/"
 
 # Optional greetd Metro Greeter & Hotspot controller
 [ -r /etc/greetd/metro-greeter/shell.qml ] && cp -a /etc/greetd/metro-greeter/shell.qml "$REPO_DIR/system/greetd/metro-greeter/" || true
