@@ -13,6 +13,7 @@ mod http_tls;
 mod hw_watch;
 mod json;
 mod kdeconnect_helper;
+mod notes_store;
 mod notif_focus;
 mod ports_helper;
 mod screen_stream;
@@ -21,6 +22,7 @@ mod security_helper;
 mod sha256;
 mod sys;
 mod touch_gestures;
+mod translate;
 mod wallpaper_helper;
 mod weather;
 mod wifi_connect;
@@ -37,7 +39,7 @@ fn print_usage() {
            notif-focus      cache-cleaner     wallpaper-helper  agy-notify\n  \
            wifi-connect     bt-helper         kdeconnect-helper display-helper\n  \
            security-helper  weather           file-share        album-colors\n  \
-           scroll-stitch    hotspot-helper",
+           scroll-stitch    hotspot-helper    notes             translate",
         env!("CARGO_PKG_VERSION")
     );
 }
@@ -75,6 +77,8 @@ fn main() {
         "album-colors" => album_colors::run(rest),
         "scroll-stitch" => scroll_stitch::run(rest),
         "hotspot-helper" => hotspot_helper::run(rest),
+        "notes" => notes_store::run(rest),
+        "translate" => translate::run(rest),
         "--version" | "-V" => println!("metro-core {}", env!("CARGO_PKG_VERSION")),
         "--help" | "-h" => print_usage(),
         _ => {

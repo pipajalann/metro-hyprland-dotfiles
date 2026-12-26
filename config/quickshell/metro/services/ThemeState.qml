@@ -50,6 +50,11 @@ Singleton {
     property bool hotspotOpen: false
     property bool clipboardOpen: false
     property string clipboardTab: "clipboard" // "clipboard" | "emoji"
+    property bool notesOpen: false
+    property bool translateOpen: false
+    property string translateSource: ""
+    property string translateTarget: "auto"
+    property int translateBump: 0
     property bool kdeConnectOpen: false
     property bool audioOpen: false
     property bool actionCenterOpen: false
@@ -58,7 +63,7 @@ Singleton {
     property bool displayOpen: false
     property int activeDevPortCount: 0
     property bool trayOpen: false
-    readonly property bool rightFlyoutOpen: wifiOpen || bluetoothOpen || hotspotOpen || clipboardOpen || kdeConnectOpen || audioOpen || actionCenterOpen || notificationsOpen || portsOpen || displayOpen
+    readonly property bool rightFlyoutOpen: wifiOpen || bluetoothOpen || hotspotOpen || clipboardOpen || notesOpen || kdeConnectOpen || audioOpen || actionCenterOpen || notificationsOpen || portsOpen || displayOpen
     property var trayMenuItem: null
     property real trayMenuY: 800
     property bool flyoutSwitchGuard: false
@@ -308,6 +313,8 @@ Singleton {
         if (exceptKey !== "bluetooth") bluetoothOpen = false;
         if (exceptKey !== "hotspot") hotspotOpen = false;
         if (exceptKey !== "clipboard") clipboardOpen = false;
+        if (exceptKey !== "notes") notesOpen = false;
+        if (exceptKey !== "translate") translateOpen = false;
         if (exceptKey !== "kdeconnect") kdeConnectOpen = false;
         if (exceptKey !== "audio") audioOpen = false;
         if (exceptKey !== "actioncenter") actionCenterOpen = false;
@@ -985,6 +992,34 @@ Singleton {
 
     function closeClipboard() {
         clipboardOpen = false;
+    }
+
+    function toggleNotes() {
+        if (notesOpen) {
+            notesOpen = false;
+        } else {
+            armFlyoutGuard();
+            closeStart();
+            closeAllFlyouts("notes");
+            notesOpen = true;
+        }
+    }
+
+    function closeNotes() {
+        notesOpen = false;
+    }
+
+    function openTranslate(srcText, targetLang) {
+        closeStart();
+        closeAllFlyouts("translate");
+        translateSource = String(srcText || "");
+        translateTarget = String(targetLang || "auto");
+        translateOpen = true;
+        translateBump = translateBump + 1;
+    }
+
+    function closeTranslate() {
+        translateOpen = false;
     }
 
     function toggleKdeConnect() {

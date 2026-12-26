@@ -26,11 +26,13 @@ if [ "$MODE" = "record" ]; then
 fi
 
 case "$MODE" in
-    area|ocr|record|scroll)
+    area|ocr|translate|record|scroll)
         TMP_FULL="/tmp/metro-ss-$$-$(date +%s%N).png"
         grim "$TMP_FULL"
         if [ "$MODE" = "ocr" ]; then
             IPC_FN="openFreezeOcr"
+        elif [ "$MODE" = "translate" ]; then
+            IPC_FN="openFreezeTranslate"
         elif [ "$MODE" = "record" ]; then
             IPC_FN="openFreezeRecord"
         elif [ "$MODE" = "scroll" ]; then

@@ -7,7 +7,7 @@ Press **`Super + /`** anytime on the desktop to open the searchable interactive 
 | Shortcut | Action |
 | :--- | :--- |
 | `Super` (tap) / `Super + Space` | Toggle Start Screen |
-| `Super + K` / `Super + S` | Open Start Screen Search (Apps + Calculator + Unit/Base Converter) |
+| `Super + K` / `Super + S` | Open Start Screen Search (Apps + Calculator + Converter + `tr:` Translate) |
 | `Super + I` | Open Metro Settings |
 | `Super + /` | Toggle Keybinds Cheat-Sheet |
 | `Super + Enter` | Open Alacritty Terminal (on fresh empty workspace) |
@@ -24,14 +24,16 @@ Press **`Super + /`** anytime on the desktop to open the searchable interactive 
 
 | Shortcut | Action |
 | :--- | :--- |
-| `Super + Shift + S` / `Print` / `Ctrl + Print` | Freeze Snip (Area / Scroll / OCR / Record) |
+| `Super + Shift + S` / `Print` / `Ctrl + Print` | Freeze Snip (Area / Scroll / OCR / Translate / Record) |
 | `Shift + Print` | Full Screen Capture |
 | `Super + Shift + T` | Text Scanner (OCR) |
+| `Super + Alt + T` | Instant Screen Translate (OCR + EN ↔ ID Popup) |
+| `Super + N` | Quick Notes & Interactive Checklist Flyout |
 | `Super + Shift + R` | Screen Recorder |
 | `Super + Shift + C` | Color Picker (Hex) |
 | `Super + C` | Safe Cache Cleaner |
 | `Super + Shift + F` | File Drop QR (Laptop ↔ Phone LAN Share) |
-| `Super + V` | Clipboard History (Pin, QR, Send to Phone) |
+| `Super + V` | Smart Clipboard (Color Swatch, Clean URL, Translate, Notes, QR, Phone) |
 | `Super + .` | Emoji Picker |
 
 ## Modes & Session

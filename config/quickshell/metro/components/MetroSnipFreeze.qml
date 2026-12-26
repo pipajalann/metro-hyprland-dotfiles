@@ -25,7 +25,7 @@ PanelWindow {
     readonly property string colorScriptPath: Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/color-picker.sh"
     readonly property string recScriptPath: Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/screenrecord.sh"
 
-    property string activeMode: "area" // "area" | "full" | "scroll" | "ocr" | "record"
+    property string activeMode: "area" // "area" | "full" | "scroll" | "ocr" | "translate" | "record"
     property bool dragging: false
     property bool hasLockedSelection: false
     property real startX: 0
@@ -46,7 +46,7 @@ PanelWindow {
 
     function initFromState() {
         const raw = ThemeState.snipFreezeMode || "area";
-        if (raw === "ocr" || raw === "record" || raw === "full" || raw === "scroll") {
+        if (raw === "ocr" || raw === "translate" || raw === "record" || raw === "full" || raw === "scroll") {
             activeMode = raw;
         } else {
             activeMode = "area";
@@ -190,6 +190,23 @@ PanelWindow {
                 "rm -f \"$1\" && " +
                 "\"$HOME/.config/quickshell/metro/scripts/ocr-screen.sh\" file \"$CROP\" --delete"
             );
+        Quickshell.execDetached(["sh", "-c", cmd, "sh", src, String(r.pw), String(r.ph), String(r.px), String(r.py)]);
+    }
+
+    function runTranslate() {
+        if (!hasSelection) return;
+        const r = computePixelRect();
+        const src = closeAndCleanup(false);
+        const isFull = (activeMode === "full");
+        const cmd = isFull
+            ? "\"$HOME/.config/quickshell/metro/scripts/ocr-screen.sh\" file \"$1\" --delete --translate"
+            : (
+                "CROP=\"/tmp/metro-ocr-crop-$$-$(date +%s%N).png\"; " +
+                "magick \"$1\" -crop \"${2}x${3}+${4}+${5}\" +repage \"$CROP\" && " +
+                "rm -f \"$1\" && " +
+                "\"$HOME/.config/quickshell/metro/scripts/ocr-screen.sh\" file \"$CROP\" --delete --translate"
+            );
+        ThemeState.showToast("Scanning & translating...");
         Quickshell.execDetached(["sh", "-c", cmd, "sh", src, String(r.pw), String(r.ph), String(r.px), String(r.py)]);
     }
 
@@ -407,6 +424,11 @@ PanelWindow {
                 if (win.activeMode === "ocr") {
                     win.hasLockedSelection = true;
                     win.runOcr();
+                    return;
+                }
+                if (win.activeMode === "translate") {
+                    win.hasLockedSelection = true;
+                    win.runTranslate();
                     return;
                 }
                 win.hasLockedSelection = true;
@@ -904,6 +926,32 @@ PanelWindow {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: win.runOcr()
+                    }
+                }
+
+                Rectangle {
+                    visible: win.activeMode !== "record" && win.activeMode !== "scroll"
+                    width: trActTxt.implicitWidth + 18
+                    height: 30
+                    radius: 0
+                    color: trActM.containsMouse ? ThemeState.accentColor : ThemeState.flyoutCardBg
+
+                    Text {
+                        id: trActTxt
+                        anchors.centerIn: parent
+                        text: "Translate"
+                        color: trActM.containsMouse ? "#ffffff" : ThemeState.text
+                        font.family: ThemeState.fontFamily
+                        font.pixelSize: 12
+                        font.weight: Font.Medium
+                    }
+
+                    MouseArea {
+                        id: trActM
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: win.runTranslate()
                     }
                 }
 

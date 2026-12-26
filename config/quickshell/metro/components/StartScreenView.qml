@@ -83,6 +83,83 @@ Rectangle {
     // === Instant Search Calculator & Unit Converter (Pure JS, 0 MB RAM) ===
     readonly property var calcResult: evaluateCalc(ThemeState.searchQuery)
 
+    // Instant Search Translate (`tr: text`, `tr:en text`, `tr:id text`)
+    readonly property var trQuerySpec: {
+        const raw = (ThemeState.searchQuery || "").trim();
+        const mLang = /^tr:([a-zA-Z-]{2,5})\s+(.+)$/.exec(raw);
+        if (mLang) return { to: mLang[1].toLowerCase(), text: mLang[2].trim() };
+        const mPlain = /^tr:\s*(.+)$/.exec(raw);
+        if (mPlain) return { to: "auto", text: mPlain[1].trim() };
+        return null;
+    }
+    property bool trLoading: false
+    property string trResultText: ""
+    property string trLangLabel: ""
+    property string trErrorText: ""
+    property string _trPendingStdin: ""
+
+    onTrQuerySpecChanged: {
+        if (!trQuerySpec || trQuerySpec.text.length < 2) {
+            trDebounce.stop();
+            trLoading = false;
+            trResultText = "";
+            trLangLabel = "";
+            trErrorText = "";
+            return;
+        }
+        trLoading = true;
+        trErrorText = "";
+        trDebounce.restart();
+    }
+
+    Timer {
+        id: trDebounce
+        interval: 380
+        repeat: false
+        onTriggered: {
+            if (!root.trQuerySpec || root.trQuerySpec.text.length < 2) return;
+            root._trPendingStdin = root.trQuerySpec.text;
+            trSearchProc.running = false;
+            trSearchProc.command = [ThemeState.metroCoreBin, "translate", "--to", root.trQuerySpec.to || "auto"];
+            trSearchProc.running = true;
+        }
+    }
+
+    Process {
+        id: trSearchProc
+        stdinEnabled: true
+        onStarted: {
+            trSearchProc.write(root._trPendingStdin);
+            trSearchProc.stdinEnabled = false;
+            trSearchProc.stdinEnabled = true;
+        }
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.trLoading = false;
+                try {
+                    const res = JSON.parse(text.trim() || "{}");
+                    if (res.ok && res.translated) {
+                        root.trResultText = String(res.translated);
+                        root.trLangLabel = String(res.srcLang || "auto").toUpperCase() + " → " + String(res.targetLang || "").toUpperCase();
+                        root.trErrorText = "";
+                    } else {
+                        root.trResultText = "";
+                        root.trErrorText = String(res.error || "Translate failed");
+                    }
+                } catch (e) {
+                    root.trErrorText = "Translate failed";
+                }
+            }
+        }
+    }
+
+    function copyTranslateResult() {
+        if (!trResultText) return;
+        Quickshell.execDetached(["sh", "-c", "printf '%s' \"$1\" | wl-copy", "sh", trResultText]);
+        ThemeState.showToast("Translation copied");
+        if (root.isOverlay) ThemeState.closeStart();
+    }
+
     function formatCalcNumber(num) {
         if (!isFinite(num)) return "";
         const rounded = Math.abs(num) < 1e-12 ? 0 : Number(num.toPrecision(12));
@@ -556,6 +633,10 @@ Rectangle {
 
     function launchSelectedOrFirst() {
         const flat = searchModel.flat;
+        if (trQuerySpec !== null && trResultText.length > 0 && flat.length === 0) {
+            copyTranslateResult();
+            return;
+        }
         if (calcResult !== null && flat.length === 0) {
             copyCalcResult();
             return;
@@ -1615,7 +1696,7 @@ Rectangle {
                             implicitHeight: 50
                             visible: ThemeState.searchOpen
                             text: ThemeState.searchQuery
-                            placeholderText: "Search apps, calculate, or convert (e.g. 120 km to mi, 0xff to dec)..."
+                            placeholderText: "Search apps, calc (120 km to mi), or translate (tr: hello)..."
                             placeholderTextColor: ThemeState.textMuted
                             color: ThemeState.text
                             font.family: ThemeState.fontLight
@@ -1759,6 +1840,81 @@ Rectangle {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: root.copyCalcResult()
+                        }
+                    }
+
+                    // Instant Translate Hero Card (`tr: text`, `tr:en text`, `tr:id text`)
+                    Rectangle {
+                        id: trCard
+                        visible: root.trQuerySpec !== null
+                        Layout.fillWidth: true
+                        implicitHeight: Math.max(76, trOutLbl.implicitHeight + 42)
+                        radius: 0
+                        color: ThemeState.hiAccent
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 20
+                            anchors.rightMargin: 20
+                            spacing: 14
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 3
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: root.trLoading
+                                        ? "TRANSLATING..."
+                                        : (root.trErrorText ? "TRANSLATE ERROR" : ("TRANSLATE • " + (root.trLangLabel || "EN ↔ ID")))
+                                    color: ThemeState.hiAccentSubText
+                                    font.family: ThemeState.fontMono
+                                    font.pixelSize: 11
+                                    font.weight: Font.Bold
+                                    font.letterSpacing: 0.7
+                                }
+
+                                Text {
+                                    id: trOutLbl
+                                    Layout.fillWidth: true
+                                    text: root.trLoading
+                                        ? (root.trQuerySpec ? root.trQuerySpec.text : "")
+                                        : (root.trErrorText || root.trResultText || "...")
+                                    textFormat: Text.PlainText
+                                    color: ThemeState.hiAccentText
+                                    font.family: ThemeState.fontFamily
+                                    font.pixelSize: 21
+                                    font.weight: Font.DemiBold
+                                    wrapMode: Text.Wrap
+                                    maximumLineCount: 3
+                                    elide: Text.ElideRight
+                                }
+                            }
+
+                            Rectangle {
+                                visible: root.trResultText.length > 0 && !root.trLoading
+                                implicitWidth: trCopyLbl.implicitWidth + 18
+                                implicitHeight: 28
+                                radius: 0
+                                color: ThemeState.monochromeMode && ThemeState.darkTheme ? Qt.rgba(0, 0, 0, 0.14) : Qt.rgba(0, 0, 0, 0.24)
+
+                                Text {
+                                    id: trCopyLbl
+                                    anchors.centerIn: parent
+                                    text: "ENTER TO COPY"
+                                    color: ThemeState.hiAccentText
+                                    font.family: ThemeState.fontFamily
+                                    font.pixelSize: 11
+                                    font.weight: Font.DemiBold
+                                    font.letterSpacing: 0.8
+                                }
+                            }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.copyTranslateResult()
                         }
                     }
 
@@ -1919,7 +2075,7 @@ Rectangle {
                         }
 
                         Text {
-                            visible: root.searchModel.count === 0 && root.calcResult === null
+                            visible: root.searchModel.count === 0 && root.calcResult === null && root.trQuerySpec === null
                             anchors.centerIn: parent
                             text: "No matching apps"
                             color: ThemeState.textMuted

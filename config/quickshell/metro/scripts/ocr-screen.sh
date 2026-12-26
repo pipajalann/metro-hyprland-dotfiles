@@ -4,6 +4,7 @@ set -euo pipefail
 MODE="${1:-area}"
 ARG2="${2:-}"
 ARG3="${3:-}"
+ARG4="${4:-}"
 
 METRO_CORE="$HOME/.local/bin/metro-core"
 TMP_FULL=""
@@ -20,6 +21,7 @@ trap cleanup EXIT
 run_ocr_on_file() {
     local SRC="$1"
     local DEL_SRC="${2:-0}"
+    local DO_TRANSLATE="${3:-0}"
 
     if [ ! -f "$SRC" ]; then
         qs ipc -c metro call metro showToast "OCR failed: image not found" >/dev/null 2>&1 || true
@@ -51,9 +53,13 @@ run_ocr_on_file() {
     if [ -n "$TEXT" ]; then
         printf '%s' "$TEXT" | wl-copy
         printf '%s' "$TEXT" | "$METRO_CORE" clip-store store 2>/dev/null || true
-        local CHARS="${#TEXT}"
-        qs ipc -c metro call metro showToast "Text copied (${CHARS} chars)" >/dev/null 2>&1 || \
-            notify-send -a "OCR" -t 4000 "Text copied" "${CHARS} characters copied to clipboard"
+        if [ "$DO_TRANSLATE" = "1" ]; then
+            qs ipc -c metro call metro openTranslate "$TEXT" >/dev/null 2>&1 || true
+        else
+            local CHARS="${#TEXT}"
+            qs ipc -c metro call metro showToast "Text copied (${CHARS} chars)" >/dev/null 2>&1 || \
+                notify-send -a "OCR" -t 4000 "Text copied" "${CHARS} characters copied to clipboard"
+        fi
     else
         qs ipc -c metro call metro showToast "No text detected" >/dev/null 2>&1 || \
             notify-send -a "OCR" -t 3500 "OCR" "No text detected in selection"
@@ -77,11 +83,13 @@ case "$MODE" in
         run_ocr_on_file "$TMP_CROP" 0
         ;;
     file)
-        if [ "$ARG3" = "--delete" ]; then
-            run_ocr_on_file "$ARG2" 1
-        else
-            run_ocr_on_file "$ARG2" 0
-        fi
+        DEL_FLAG=0
+        TR_FLAG=0
+        for flag in "$ARG3" "$ARG4"; do
+            [ "$flag" = "--delete" ] && DEL_FLAG=1
+            [ "$flag" = "--translate" ] && TR_FLAG=1
+        done
+        run_ocr_on_file "$ARG2" "$DEL_FLAG" "$TR_FLAG"
         ;;
     *)
         exit 1

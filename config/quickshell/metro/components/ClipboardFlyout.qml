@@ -317,6 +317,100 @@ PanelWindow {
         Quickshell.execDetached([ocrScriptPath, "file", item.imagePath]);
     }
 
+    function extractColorHex(raw) {
+        const s = (raw || "").trim();
+        if (/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(s)) return s;
+        const m = /^rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})/.exec(s);
+        if (m) {
+            const r = Math.min(255, parseInt(m[1], 10));
+            const g = Math.min(255, parseInt(m[2], 10));
+            const b = Math.min(255, parseInt(m[3], 10));
+            const h = function(n) { return (n < 16 ? "0" : "") + n.toString(16); };
+            return "#" + h(r) + h(g) + h(b);
+        }
+        return "";
+    }
+
+    function isHttpUrl(raw) {
+        const s = (raw || "").trim();
+        return /^https?:\/\/\S+$/.test(s) && s.indexOf("\n") < 0;
+    }
+
+    function stripTrackingUrl(raw) {
+        const s = (raw || "").trim();
+        const qIdx = s.indexOf("?");
+        if (qIdx < 0) return s;
+        const hashIdx = s.indexOf("#", qIdx);
+        const base = s.substring(0, qIdx);
+        const query = hashIdx >= 0 ? s.substring(qIdx + 1, hashIdx) : s.substring(qIdx + 1);
+        const frag = hashIdx >= 0 ? s.substring(hashIdx) : "";
+        const dropRe = /^(utm_[a-z0-9_]+|fbclid|gclid|dclid|yclid|mc_cid|mc_eid|igshid|si|ref_src|ref_url|spm|_hsenc|_hsmi|mkt_tok)$/i;
+        const kept = [];
+        const pairs = query.split("&");
+        for (let i = 0; i < pairs.length; i++) {
+            const p = pairs[i];
+            if (!p) continue;
+            const eq = p.indexOf("=");
+            const k = eq >= 0 ? p.substring(0, eq) : p;
+            if (!dropRe.test(k)) kept.push(p);
+        }
+        return base + (kept.length > 0 ? ("?" + kept.join("&")) : "") + frag;
+    }
+
+    function openUrlItem(raw) {
+        const u = (raw || "").trim();
+        if (!u) return;
+        ThemeState.closeClipboard();
+        Quickshell.execDetached(["xdg-open", u]);
+        ThemeState.showToast("Opening link");
+    }
+
+    function copyCleanUrl(raw) {
+        const cleaned = stripTrackingUrl(raw);
+        Quickshell.execDetached(["sh", "-c", "printf '%s' \"$1\" | wl-copy", "sh", cleaned]);
+        ThemeState.closeClipboard();
+        ThemeState.showToast(cleaned === (raw || "").trim() ? "URL already clean (copied)" : "Copied clean URL");
+    }
+
+    function searchWebItem(raw) {
+        const q = (raw || "").trim().slice(0, 400);
+        if (!q) return;
+        ThemeState.closeClipboard();
+        Quickshell.execDetached(["xdg-open", "https://www.google.com/search?q=" + encodeURIComponent(q)]);
+        ThemeState.showToast("Searching web");
+    }
+
+    function translateClipItem(item) {
+        if (!item || item.type === "image") return;
+        const txt = (item.text || item.preview || "").trim();
+        if (!txt) return;
+        ThemeState.openTranslate(txt, "auto");
+    }
+
+    function saveClipToNotes(item) {
+        if (!item || item.type === "image") return;
+        const txt = (item.text || item.preview || "").trim();
+        if (!txt) return;
+        Quickshell.execDetached([
+            "sh", "-c",
+            "printf '%s' \"$1\" | \"$2\" notes append",
+            "sh", txt, coreBin
+        ]);
+        ThemeState.showToast("Saved to Quick Notes");
+    }
+
+    function saveClipAsTxt(item) {
+        if (!item || item.type === "image") return;
+        const txt = (item.text || item.preview || "");
+        if (!txt) return;
+        Quickshell.execDetached([
+            "sh", "-c",
+            "mkdir -p \"$HOME/Documents\" && F=\"$HOME/Documents/clip-$(date +%Y%m%d-%H%M%S).txt\" && printf '%s' \"$1\" > \"$F\"",
+            "sh", txt
+        ]);
+        ThemeState.showToast("Saved to ~/Documents");
+    }
+
     function pickEmoji(em) {
         Quickshell.execDetached(["wl-copy", "--", em]);
         const next = [em];
@@ -717,7 +811,9 @@ PanelWindow {
                             required property var modelData
                             readonly property bool isImage: modelData.type === "image" && !!(modelData.imagePath)
                             readonly property bool isPinned: !!modelData.pinned
-                            readonly property bool rowHovered: clipMouse.containsMouse || pinBtnM.containsMouse || qrBtnM.containsMouse || phoneBtnM.containsMouse
+                            readonly property string swatchColor: isImage ? "" : panel.extractColorHex(modelData.text || modelData.preview || "")
+                            readonly property bool isUrl: !isImage && panel.isHttpUrl(modelData.text || modelData.preview || "")
+                            readonly property bool rowHovered: clipMouse.containsMouse || pinBtnM.containsMouse || qrBtnM.containsMouse || phoneBtnM.containsMouse || urlBtnM.containsMouse
                             width: clipList.width
                             height: isImage ? 142 : 70
                             radius: 0
@@ -735,17 +831,33 @@ PanelWindow {
                                 anchors.bottomMargin: 8
                                 spacing: 4
 
-                                Text {
+                                RowLayout {
                                     Layout.fillWidth: true
-                                    Layout.rightMargin: 2
-                                    text: clipRow.modelData.preview || ""
-                                    textFormat: Text.PlainText
-                                    color: ThemeState.text
-                                    font.family: ThemeState.fontFamily
-                                    font.pixelSize: 13
-                                    maximumLineCount: 2
-                                    wrapMode: Text.WrapAnywhere
-                                    elide: Text.ElideRight
+                                    spacing: 8
+
+                                    Rectangle {
+                                        visible: clipRow.swatchColor.length > 0
+                                        width: 22
+                                        height: 22
+                                        radius: 0
+                                        color: clipRow.swatchColor || "transparent"
+                                        border.width: 1
+                                        border.color: ThemeState.flyoutBorder
+                                        Layout.alignment: Qt.AlignVCenter
+                                    }
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        Layout.rightMargin: 2
+                                        text: clipRow.modelData.preview || ""
+                                        textFormat: Text.PlainText
+                                        color: ThemeState.text
+                                        font.family: clipRow.swatchColor.length > 0 ? ThemeState.fontMono : ThemeState.fontFamily
+                                        font.pixelSize: 13
+                                        maximumLineCount: 2
+                                        wrapMode: Text.WrapAnywhere
+                                        elide: Text.ElideRight
+                                    }
                                 }
 
                                 RowLayout {
@@ -759,6 +871,24 @@ PanelWindow {
                                         font.family: ThemeState.fontFamily
                                         font.pixelSize: 10
                                         font.letterSpacing: 0.7
+                                        font.weight: Font.Bold
+                                    }
+
+                                    Text {
+                                        visible: clipRow.swatchColor.length > 0
+                                        text: "COLOR"
+                                        color: ThemeState.accentColor
+                                        font.family: ThemeState.fontMono
+                                        font.pixelSize: 10
+                                        font.weight: Font.Bold
+                                    }
+
+                                    Text {
+                                        visible: clipRow.isUrl
+                                        text: "LINK"
+                                        color: ThemeState.accentColor
+                                        font.family: ThemeState.fontMono
+                                        font.pixelSize: 10
                                         font.weight: Font.Bold
                                     }
 
@@ -863,6 +993,34 @@ PanelWindow {
                                                 action: function() { panel.ocrImageItem(clipRow.modelData); }
                                             });
                                         } else {
+                                            if (clipRow.isUrl) {
+                                                opts.push({
+                                                    label: "Open in browser",
+                                                    action: function() { panel.openUrlItem(clipRow.modelData.text || clipRow.modelData.preview); }
+                                                });
+                                                opts.push({
+                                                    label: "Copy clean link (no tracking)",
+                                                    action: function() { panel.copyCleanUrl(clipRow.modelData.text || clipRow.modelData.preview); }
+                                                });
+                                            }
+                                            opts.push({
+                                                label: "Translate (EN ↔ ID)",
+                                                action: function() { panel.translateClipItem(clipRow.modelData); }
+                                            });
+                                            opts.push({
+                                                label: "Save to Quick Notes",
+                                                action: function() { panel.saveClipToNotes(clipRow.modelData); }
+                                            });
+                                            if (!clipRow.isUrl) {
+                                                opts.push({
+                                                    label: "Search Web",
+                                                    action: function() { panel.searchWebItem(clipRow.modelData.text || clipRow.modelData.preview); }
+                                                });
+                                            }
+                                            opts.push({
+                                                label: "Save as .txt",
+                                                action: function() { panel.saveClipAsTxt(clipRow.modelData); }
+                                            });
                                             opts.push({
                                                 label: "Show QR Code",
                                                 action: function() { panel.showQrForItem(clipRow.modelData); }
@@ -897,6 +1055,35 @@ PanelWindow {
                                 anchors.bottomMargin: 6
                                 spacing: 4
                                 visible: clipRow.rowHovered || clipRow.isPinned
+
+                                // 0. Instant Open Link button (for URLs)
+                                Rectangle {
+                                    visible: clipRow.isUrl && clipRow.rowHovered
+                                    width: 24
+                                    height: 24
+                                    radius: 0
+                                    color: urlBtnM.containsMouse ? ThemeState.accentColor : ThemeState.flyoutCardBg
+
+                                    Image {
+                                        anchors.centerIn: parent
+                                        width: 12
+                                        height: 12
+                                        sourceSize: Qt.size(12, 12)
+                                        source: panel.svgUri(
+                                            '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
+                                            (urlBtnM.containsMouse ? '#ffffff' : ThemeState.text.toString()) +
+                                            '" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>'
+                                        )
+                                    }
+
+                                    MouseArea {
+                                        id: urlBtnM
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: panel.openUrlItem(clipRow.modelData.text || clipRow.modelData.preview)
+                                    }
+                                }
 
                                 // 1. Pin / Unpin button
                                 Rectangle {

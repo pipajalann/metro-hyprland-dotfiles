@@ -56,6 +56,14 @@ ShellRoot {
             ThemeState.toggleClipboard();
         }
 
+        function toggleNotes(): void {
+            ThemeState.toggleNotes();
+        }
+
+        function openTranslate(text: string): void {
+            ThemeState.openTranslate(text, "auto");
+        }
+
         function toggleEmoji(): void {
             ThemeState.toggleEmoji();
         }
@@ -151,6 +159,10 @@ ShellRoot {
 
         function openFreezeOcr(path: string): void {
             ThemeState.openSnipFreeze(path, "ocr");
+        }
+
+        function openFreezeTranslate(path: string): void {
+            ThemeState.openSnipFreeze(path, "translate");
         }
 
         function openFreezeRecord(path: string): void {
@@ -344,6 +356,18 @@ ShellRoot {
         source: "components/DisplayFlyout.qml"
     }
 
+    Loader {
+        id: notesLoader
+        active: ThemeState.notesOpen
+        source: "components/NotesFlyout.qml"
+    }
+
+    Loader {
+        id: translateLoader
+        active: ThemeState.translateOpen
+        source: "components/TranslateModal.qml"
+    }
+
     AltTabSwitcher {
         id: altTabSwitcher
     }
@@ -495,12 +519,13 @@ ShellRoot {
 
     // Close open flyouts cleanly when clicking outside (guarded during panel-to-panel transitions & Polkit hotspot auth)
     HyprlandFocusGrab {
-        active: !ThemeState.hotspotBusy && (ThemeState.wifiOpen || ThemeState.bluetoothOpen || ThemeState.hotspotOpen || ThemeState.clipboardOpen || ThemeState.kdeConnectOpen || ThemeState.audioOpen || ThemeState.actionCenterOpen || ThemeState.notificationsOpen || ThemeState.portsOpen || ThemeState.displayOpen || ThemeState.trayOpen || ThemeState.screenshotOpen)
+        active: !ThemeState.hotspotBusy && (ThemeState.wifiOpen || ThemeState.bluetoothOpen || ThemeState.hotspotOpen || ThemeState.clipboardOpen || ThemeState.notesOpen || ThemeState.kdeConnectOpen || ThemeState.audioOpen || ThemeState.actionCenterOpen || ThemeState.notificationsOpen || ThemeState.portsOpen || ThemeState.displayOpen || ThemeState.trayOpen || ThemeState.screenshotOpen)
         windows: [
             wifiLoader.item,
             btLoader.item,
             hotspotLoader.item,
             clipLoader.item,
+            notesLoader.item,
             kdeConnectLoader.item,
             audioLoader.item,
             actionCenterLoader.item,

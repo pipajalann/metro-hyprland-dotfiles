@@ -20,9 +20,9 @@
 - **`hypridle.conf`** — 5m dim → 10m lock (`remote-control.sh lock`) → 11m DPMS off → 30m suspend.
 - **`hyprlock.conf`** — Metro-styled fallback lockscreen if Quickshell's `WlSessionLock` is unavailable.
 
-## 3. Native Rust Engine (`metro-core/` → `~/.local/bin/metro-core`, v1.1.0)
+## 3. Native Rust Engine (`metro-core/` → `~/.local/bin/metro-core`, v1.2.0)
 
-Single LTO-stripped multi-call binary (**`1.3 MB`**, **22 subcommands**, **zero external crates**, **zero static OpenSSL linkage**, **0 `.py` files and 0 Python runtime calls** across the entire desktop shell):
+Single LTO-stripped multi-call binary (**`1.3 MB`**, **24 subcommands**, **zero external crates**, **zero static OpenSSL linkage**, **0 `.py` files and 0 Python runtime calls** across the entire desktop shell):
 
 - **Daemons & Realtime**:
   - `touch_gestures.rs` — Raw Linux `input_event` MT Protocol B frames from `/dev/input/event*` (ELAN touchscreen), edge & anti-pinch 2-finger swipes, auto-suppressed during Stealth Lock.
@@ -33,8 +33,10 @@ Single LTO-stripped multi-call binary (**`1.3 MB`**, **22 subcommands**, **zero 
   - `cam_stream.rs` — Tailscale-only HTTP/HTTPS 720p MJPEG webcam streamer + 2-way PipeWire Intercom (`pw-cat` talk-chunk + `ffmpeg -f pulse` listen).
   - `file_share.rs` — Multi-threaded LAN File Drop QR server (`ports 1755..1764`) streaming downloads and multipart uploads up to 4 GB directly to/from disk.
   - `http_tls.rs` — HTTP/1.1 keep-alive parser with strict `413` protection, constant-time Basic Auth, and runtime `dlopen` OpenSSL TLS 1.3 (`libssl.so` → `.4` → `.3` → `.1.1`).
-- **Capture, Clipboard & Visuals**:
+- **Capture, Clipboard, Notes & Visuals**:
   - `clip_store.rs` — Exclusive `flock` + atomic `0o600` JSON history, SHA-256 PNG deduplication, 12 secret/token matchers, QR generation, and KDE Connect sharing.
+  - `notes_store.rs` — Exclusive `flock` + atomic `0o600` multi-note store (`~/.local/share/metro-notes/notes.json`) for Quick Notes (`Super + N`) with pinning and instant snippet append.
+  - `translate.rs` — Bidirectional EN ↔ ID translator (`--to auto|id|en|...`) powering Screen Translate (`Super + Alt + T`), Clipboard Translate, and Start Screen `tr:` search.
   - `album_colors.rs` — Dominant palette extraction (`magick` + pure Rust RGB↔HLS) for Party Mode Chill palette (**6 ms**, 56× faster than Python).
   - `scroll_stitch.rs` — Raw PPM (`grim -t ppm`) scrolling screenshot stitcher using coarse+fine MAD, NCC verification, sticky header/footer detection, and `magick` PNG output.
 - **Connectivity, Audio & System Helpers**:
@@ -57,7 +59,7 @@ Single LTO-stripped multi-call binary (**`1.3 MB`**, **22 subcommands**, **zero 
 ### Key UI Components (`components/`)
 - **`RightTaskbar.qml`**: 52px auto-hide bar with uniform `38×24` active status badges (`CAM`, `REM`, `REC`, `MIC`), app switcher, workspace bars, USB tray, and clock.
 - **`WifiFlyout.qml` & `BluetoothFlyout.qml`**: Auto-rescanning Wi-Fi panel (pauses during password entry) and Bluetooth panel with quiet known-device A2DP auto-connect before scanning.
-- **Productivity & Modals**: `StartScreenView`, `SettingsView`, `ActionCenter`, `ClipboardFlyout`, `MetroSnipFreeze`, `MetroScreenshotEditor`, `MetroScrollCapture`, `MetroPartyMode`, `PortsFlyout`, `KdeConnectFlyout`, `FileShareFlyout`, `CacheCleanerModal`, `SecurityModal`, `MetroLockscreen`, `MetroPolkitAgent`.
+- **Productivity & Modals**: `StartScreenView`, `SettingsView`, `ActionCenter`, `ClipboardFlyout` (smart color swatches, URL cleaner, web search, notes/translate), `NotesFlyout` (`Super + N`), `TranslateModal` (`Super + Alt + T`), `MetroSnipFreeze`, `MetroScreenshotEditor`, `MetroScrollCapture`, `MetroPartyMode`, `PortsFlyout`, `KdeConnectFlyout`, `FileShareModal`, `CacheCleanerModal`, `SecurityModal`, `MetroLockscreen`, `MetroPolkitAgent`.
 
 ### Shell Wrapper Scripts (`scripts/`)
 All runtime QML flyouts, services, and modals call `metro-core` directly (**zero `.py` scripts, zero Python runtime calls**). Thin Bash wrappers handle systemd/Hyprland/CLI glue:

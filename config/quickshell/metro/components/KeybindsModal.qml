@@ -51,11 +51,13 @@ PanelWindow {
                 { keys: ["Print"],                   desc: "Freeze Snip (or Ctrl + Print)",          kw: "ss screenshot panjang" },
                 { keys: ["Shift", "Print"],          desc: "Full Screen Capture",                    kw: "ss penuh layar" },
                 { keys: ["Super", "Shift", "T"],     desc: "Text Scanner (OCR)",                     kw: "scan teks baca gambar" },
+                { keys: ["Super", "Alt", "T"],       desc: "Instant Screen Translate (EN ↔ ID)",     kw: "terjemah translate layar inggris indonesia" },
+                { keys: ["Super", "N"],              desc: "Quick Notes & Checklist",                kw: "catatan note todo checklist sticky" },
                 { keys: ["Super", "Shift", "R"],     desc: "Screen Recorder",                        kw: "rekam video layar" },
                 { keys: ["Super", "Shift", "C"],     desc: "Color Picker (Hex)",                     kw: "warna eyedropper" },
                 { keys: ["Super", "C"],              desc: "Safe Cache Cleaner",                     kw: "bersih cache sampah pacman storage" },
                 { keys: ["Super", "Shift", "F"],     desc: "File Drop QR (Laptop ↔ HP)",             kw: "kirim file hp qr share transfer lan" },
-                { keys: ["Super", "V"],              desc: "Clipboard (Pin, QR, Send to HP)",        kw: "salin copy paste share hp" },
+                { keys: ["Super", "V"],              desc: "Clipboard (Smart Color/URL/Translate/QR)", kw: "salin copy paste share hp warna link" },
                 { keys: ["Super", "."],              desc: "Emoji Picker",                           kw: "emoticon stiker" }
             ]
         },
