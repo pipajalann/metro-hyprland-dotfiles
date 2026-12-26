@@ -1,10 +1,9 @@
-use crate::http_tls::{self, ConnStream, TlsContext};
+use crate::http_tls::{self, ConnStream};
 use crate::json::{self, Json};
 use crate::sys;
 use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::os::unix::io::AsRawFd;
-use std::path::PathBuf;
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
@@ -16,21 +15,6 @@ const AUTO_OFF_SECONDS: u64 = 1800;
 const DEVICE: &str = "/dev/video0";
 
 const CAM_HTML_TMPL: &str = include_str!("assets/cam.html");
-
-fn load_tls_context() -> Option<Arc<TlsContext>> {
-    let cert_dir: PathBuf = sys::home_dir().join(".config/quickshell/metro/certs");
-    let cert_file = cert_dir.join("tailscale.crt");
-    let key_file = cert_dir.join("tailscale.key");
-    if cert_file.is_file() && key_file.is_file() {
-        match TlsContext::from_pem_files(&cert_file, &key_file) {
-            Ok(ctx) => return Some(Arc::new(ctx)),
-            Err(e) => {
-                eprintln!("[cam-stream] TLS cert load failed (falling back to HTTP): {}", e);
-            }
-        }
-    }
-    None
-}
 
 struct FrameState {
     frame: Option<Arc<Vec<u8>>>,
@@ -625,7 +609,7 @@ pub fn run(args: &[String]) {
     let expected_token = Arc::new(http_tls::base64_encode(
         format!("{}:{}", username, password).as_bytes(),
     ));
-    let tls_ctx = load_tls_context();
+    let tls_ctx = http_tls::load_tailscale_tls_context("cam-stream");
     let is_https = tls_ctx.is_some();
 
     let bind_addr = format!("{}:{}", ts_ip, PORT);

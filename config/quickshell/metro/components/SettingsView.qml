@@ -42,7 +42,7 @@ Item {
         const k = activeKey;
         if (k === "look") return 4;
         if (k === "wallpaper") return (wallpaperGallery && wallpaperGallery.length > 0) ? 6 : 5;
-        if (k === "shell") return 7;
+        if (k === "shell") return 8;
         if (k === "security") return 3;
         if (k === "keybinds") return 1;
         return 0;
@@ -101,8 +101,9 @@ Item {
             if (row === 2) return { count: 1, immediate: false, current: 0 };
             if (row === 3) return { count: 3, immediate: false, current: 0 };
             if (row === 4) return { count: 2, immediate: true, current: SystemState.batteryCare85 ? 0 : 1 };
-            if (row === 5) return { count: 2, immediate: true, current: ThemeState.touchscreenEnabled ? 0 : 1 };
-            if (row === 6) return { count: 1, immediate: false, current: 0 };
+            if (row === 5) return { count: 2, immediate: true, current: ThemeState.autoPowerSwitch ? 0 : 1 };
+            if (row === 6) return { count: 2, immediate: true, current: ThemeState.touchscreenEnabled ? 0 : 1 };
+            if (row === 7) return { count: 1, immediate: false, current: 0 };
         } else if (k === "security") {
             return { count: 1, immediate: false, current: 0 };
         } else if (k === "keybinds") {
@@ -156,8 +157,10 @@ Item {
             } else if (row === 4) {
                 SystemState.setBatteryCare(col === 0);
             } else if (row === 5) {
+                ThemeState.setAutoPowerSwitch(col === 0);
+            } else if (row === 6) {
                 ThemeState.setTouchscreenEnabled(col === 0);
-            } else if (row === 6 && fromEnter) {
+            } else if (row === 7 && fromEnter) {
                 ThemeState.toggleCacheCleaner();
             }
         } else if (k === "security" && fromEnter) {
@@ -1228,29 +1231,45 @@ Item {
                         }
 
                         SettingRow {
-                            label: "touchscreen"
+                            label: "auto power (ac/bat)"
                             focused: view.isRowFocused(5)
 
                             SegButton {
                                 text: "ON"
+                                active: ThemeState.autoPowerSwitch
+                                onClicked: { view.focusInContent = true; view.focusedRow = 5; view.focusedCol = 0; ThemeState.setAutoPowerSwitch(true); }
+                            }
+                            SegButton {
+                                text: "OFF"
+                                active: !ThemeState.autoPowerSwitch
+                                onClicked: { view.focusInContent = true; view.focusedRow = 5; view.focusedCol = 1; ThemeState.setAutoPowerSwitch(false); }
+                            }
+                        }
+
+                        SettingRow {
+                            label: "touchscreen"
+                            focused: view.isRowFocused(6)
+
+                            SegButton {
+                                text: "ON"
                                 active: ThemeState.touchscreenEnabled
-                                onClicked: { view.focusInContent = true; view.focusedRow = 5; view.focusedCol = 0; ThemeState.setTouchscreenEnabled(true); }
+                                onClicked: { view.focusInContent = true; view.focusedRow = 6; view.focusedCol = 0; ThemeState.setTouchscreenEnabled(true); }
                             }
                             SegButton {
                                 text: "OFF"
                                 active: !ThemeState.touchscreenEnabled
-                                onClicked: { view.focusInContent = true; view.focusedRow = 5; view.focusedCol = 1; ThemeState.setTouchscreenEnabled(false); }
+                                onClicked: { view.focusInContent = true; view.focusedRow = 6; view.focusedCol = 1; ThemeState.setTouchscreenEnabled(false); }
                             }
                         }
 
                         SettingRow {
                             label: "cache cleaner"
-                            focused: view.isRowFocused(6)
+                            focused: view.isRowFocused(7)
 
                             SegButton {
                                 text: "OPEN (SUPER+C)"
-                                keyFocused: view.isCellFocused(6, 0)
-                                onClicked: { view.focusInContent = true; view.focusedRow = 6; view.focusedCol = 0; ThemeState.toggleCacheCleaner(); }
+                                keyFocused: view.isCellFocused(7, 0)
+                                onClicked: { view.focusInContent = true; view.focusedRow = 7; view.focusedCol = 0; ThemeState.toggleCacheCleaner(); }
                             }
                         }
                     }

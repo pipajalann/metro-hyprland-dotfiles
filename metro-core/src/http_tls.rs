@@ -365,6 +365,21 @@ pub fn remote_ctl_path() -> PathBuf {
     sys::home_dir().join(".config/quickshell/metro/scripts/remote-control.sh")
 }
 
+pub fn load_tailscale_tls_context(tag: &str) -> Option<Arc<TlsContext>> {
+    let cert_dir: PathBuf = sys::home_dir().join(".config/quickshell/metro/certs");
+    let cert_file = cert_dir.join("tailscale.crt");
+    let key_file = cert_dir.join("tailscale.key");
+    if cert_file.is_file() && key_file.is_file() {
+        match TlsContext::from_pem_files(&cert_file, &key_file) {
+            Ok(ctx) => return Some(Arc::new(ctx)),
+            Err(e) => {
+                eprintln!("[{}] TLS cert load failed (falling back to HTTP): {}", tag, e);
+            }
+        }
+    }
+    None
+}
+
 pub fn ensure_auth() -> (String, String) {
     let path = auth_file_path();
     if let Some(parent) = path.parent() {
@@ -501,6 +516,17 @@ pub fn read_http_request(
     read_buf: &mut Vec<u8>,
     max_body_bytes: usize,
 ) -> io::Result<HttpReadResult> {
+    read_http_request_with_limit(stream, read_buf, |_| max_body_bytes)
+}
+
+pub fn read_http_request_with_limit<F>(
+    stream: &mut ConnStream,
+    read_buf: &mut Vec<u8>,
+    limit_for_path: F,
+) -> io::Result<HttpReadResult>
+where
+    F: Fn(&str) -> usize,
+{
     stream.set_read_timeout(Some(Duration::from_secs(15)));
 
     // 1) Read until "\r\n\r\n"
@@ -551,22 +577,28 @@ pub fn read_http_request(
         .and_then(|v| v.parse::<usize>().ok())
         .unwrap_or(0);
 
+    let max_body_bytes = limit_for_path(&path);
+
     // Reject oversized bodies strictly so keep-alive streams can never desync
     if content_len > max_body_bytes {
         stream.set_read_timeout(None);
         return Ok(HttpReadResult::PayloadTooLarge);
     }
 
-    let mut body = Vec::with_capacity(content_len);
+    if content_len > 262144 {
+        stream.set_read_timeout(Some(Duration::from_secs(60)));
+    }
+
+    let mut body = Vec::with_capacity(content_len.min(1024 * 1024));
     if content_len > 0 {
         let take_now = read_buf.len().min(content_len);
         body.extend_from_slice(&read_buf[..take_now]);
         read_buf.drain(..take_now);
 
+        let mut tmp = vec![0u8; 65536];
         while body.len() < content_len {
-            let need = content_len - body.len();
-            let mut tmp = vec![0u8; need.min(16384)];
-            match stream.read(&mut tmp) {
+            let need = (content_len - body.len()).min(tmp.len());
+            match stream.read(&mut tmp[..need]) {
                 Ok(0) => break,
                 Ok(n) => body.extend_from_slice(&tmp[..n]),
                 Err(e) => return Err(e),

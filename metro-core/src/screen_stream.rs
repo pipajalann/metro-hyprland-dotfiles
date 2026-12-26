@@ -15,6 +15,7 @@ use std::time::{Duration, Instant};
 
 const PORT: u16 = 8766;
 const AUTO_OFF_SECONDS: u64 = 1800;
+const MAX_UPLOAD_BYTES: usize = 50 * 1024 * 1024;
 const LOCK_STATE_FILE: &str = "/tmp/metro-locked-devices.json";
 const BRIGHTNESS_STATE_FILE: &str = "/tmp/metro-saved-brightness";
 const INPUT_IDLE_UNLOCK_SECONDS: u64 = 60;
@@ -330,6 +331,96 @@ fn paste_remote_text(text: &str, send_enter: bool) -> Result<(), String> {
         dispatch_hypr_key("", "Return")?;
     }
     Ok(())
+}
+
+fn read_laptop_clipboard() -> String {
+    let res = sys::run_cmd("wl-paste", &["--no-newline"], None, 2000);
+    if res.code == 0 {
+        let mut s = res.stdout;
+        if s.chars().count() > 32768 {
+            s = s.chars().take(32768).collect();
+        }
+        s
+    } else {
+        String::new()
+    }
+}
+
+fn write_laptop_clipboard(text: &str) -> Result<(), String> {
+    let mut child = Command::new("wl-copy")
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map_err(|e| format!("wl-copy failed: {}", e))?;
+    if let Some(mut cin) = child.stdin.take() {
+        let _ = cin.write_all(text.as_bytes());
+    }
+    let deadline = Instant::now() + Duration::from_secs(2);
+    loop {
+        match child.try_wait() {
+            Ok(Some(_)) => break,
+            Ok(None) if Instant::now() < deadline => thread::sleep(Duration::from_millis(5)),
+            _ => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err("wl-copy timeout".into());
+            }
+        }
+    }
+    metro_toast("Clipboard received from phone");
+    Ok(())
+}
+
+fn sanitize_upload_name(raw: &str) -> String {
+    let base = raw
+        .rsplit(|c| c == '/' || c == '\\')
+        .next()
+        .unwrap_or("")
+        .trim();
+    let mut clean: String = base
+        .chars()
+        .filter(|&c| !c.is_control() && c != '/' && c != '\\' && c != '\0')
+        .take(180)
+        .collect();
+    while clean.starts_with('.') {
+        clean.remove(0);
+    }
+    let clean = clean.trim().to_string();
+    if clean.is_empty() {
+        format!("phone-upload-{}.bin", sys::unix_millis())
+    } else {
+        clean
+    }
+}
+
+fn save_uploaded_file(raw_name: &str, data: &[u8]) -> Result<(String, String), String> {
+    let dir = sys::home_dir().join("Downloads/From-Phone");
+    fs::create_dir_all(&dir).map_err(|e| format!("mkdir failed: {}", e))?;
+
+    let safe = sanitize_upload_name(raw_name);
+    let mut final_name = safe.clone();
+    let mut dest = dir.join(&final_name);
+
+    if dest.exists() {
+        let (stem, ext) = match safe.rfind('.') {
+            Some(idx) if idx > 0 => (&safe[..idx], &safe[idx..]),
+            _ => (safe.as_str(), ""),
+        };
+        for n in 1..1000 {
+            let cand = format!("{} ({}){}", stem, n, ext);
+            let p = dir.join(&cand);
+            if !p.exists() {
+                final_name = cand;
+                dest = p;
+                break;
+            }
+        }
+    }
+
+    fs::write(&dest, data).map_err(|e| format!("write failed: {}", e))?;
+    metro_toast(&format!("Uploaded from phone: {}", final_name));
+    Ok((final_name, dest.to_string_lossy().into_owned()))
 }
 
 fn get_active_monitor() -> (String, u32, u32) {
@@ -1054,7 +1145,7 @@ fn spawn_detached_screen_stop() {
     );
 }
 
-fn render_screen_html(hub: &ScreenHub, start_instant: Instant) -> String {
+fn render_screen_html(hub: &ScreenHub, start_instant: Instant, is_https: bool) -> String {
     let elapsed_s = start_instant.elapsed().as_secs();
     let rem_s = AUTO_OFF_SECONDS.saturating_sub(elapsed_s);
     let rem_min = ((rem_s / 60) + 1).max(1);
@@ -1071,6 +1162,8 @@ fn render_screen_html(hub: &ScreenHub, start_instant: Instant) -> String {
     }
 
     SCREEN_HTML_TMPL
+        .replace("{{TLS_CLS}}", if is_https { "tls" } else { "" })
+        .replace("{{TLS_BADGE}}", if is_https { "HTTPS" } else { "HTTP" })
         .replace("{{REM_MIN}}", &rem_min.to_string())
         .replace("{{BTNS_HTML}}", &btns)
         .replace("{{LOCK_CLS}}", if is_locked { " locked" } else { "" })
@@ -1193,6 +1286,7 @@ fn handle_client(
     hub: Arc<ScreenHub>,
     expected_token: Arc<String>,
     start_instant: Instant,
+    is_https: bool,
     shutdown_flag: Arc<AtomicBool>,
 ) {
     let mut read_buf = Vec::new();
@@ -1200,7 +1294,13 @@ fn handle_client(
         if shutdown_flag.load(Ordering::SeqCst) {
             break;
         }
-        let req = match http_tls::read_http_request(&mut stream, &mut read_buf, 65536) {
+        let req = match http_tls::read_http_request_with_limit(&mut stream, &mut read_buf, |p| {
+            if p == "/upload" {
+                MAX_UPLOAD_BYTES
+            } else {
+                65536
+            }
+        }) {
             Ok(http_tls::HttpReadResult::Request(r)) => r,
             Ok(http_tls::HttpReadResult::PayloadTooLarge) => {
                 let _ = http_tls::write_413(&mut stream);
@@ -1221,7 +1321,7 @@ fn handle_client(
                 break;
             }
             ("GET", "/") => {
-                let html = render_screen_html(&hub, start_instant);
+                let html = render_screen_html(&hub, start_instant, is_https);
                 if http_tls::write_response(
                     &mut stream,
                     200,
@@ -1229,6 +1329,99 @@ fn handle_client(
                     Some("text/html; charset=utf-8"),
                     &[("Cache-Control", "no-store")],
                     html.as_bytes(),
+                    close,
+                )
+                .is_err()
+                {
+                    break;
+                }
+            }
+            ("GET", "/clip") => {
+                let txt = read_laptop_clipboard();
+                let body = Json::obj(vec![
+                    ("ok", Json::Bool(true)),
+                    ("text", Json::Str(txt)),
+                ])
+                .to_string_compact();
+                if http_tls::write_response(
+                    &mut stream,
+                    200,
+                    "OK",
+                    Some("application/json"),
+                    &[("Cache-Control", "no-store")],
+                    body.as_bytes(),
+                    close,
+                )
+                .is_err()
+                {
+                    break;
+                }
+            }
+            ("POST", "/clip") => {
+                let raw = String::from_utf8_lossy(&req.body);
+                let parsed = json::parse(&raw).unwrap_or(Json::Null);
+                let mut text = parsed
+                    .get("text")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string();
+                if text.chars().count() > 32768 {
+                    text = text.chars().take(32768).collect();
+                }
+                let (status, reason, ok, err) = match write_laptop_clipboard(&text) {
+                    Ok(()) => (200, "OK", true, String::new()),
+                    Err(e) => (500, "Internal Server Error", false, e),
+                };
+                let body = Json::obj(vec![
+                    ("ok", Json::Bool(ok)),
+                    ("error", Json::Str(err)),
+                ])
+                .to_string_compact();
+                if http_tls::write_response(
+                    &mut stream,
+                    status,
+                    reason,
+                    Some("application/json"),
+                    &[],
+                    body.as_bytes(),
+                    close,
+                )
+                .is_err()
+                {
+                    break;
+                }
+            }
+            ("POST", "/upload") => {
+                let raw_name = req.query_param("name").unwrap_or_default();
+                let (status, reason, body) = match save_uploaded_file(&raw_name, &req.body) {
+                    Ok((fname, path)) => (
+                        200,
+                        "OK",
+                        Json::obj(vec![
+                            ("ok", Json::Bool(true)),
+                            ("filename", Json::Str(fname)),
+                            ("size", Json::Int(req.body.len() as i64)),
+                            ("path", Json::Str(path)),
+                        ])
+                        .to_string_compact(),
+                    ),
+                    Err(e) => (
+                        500,
+                        "Internal Server Error",
+                        Json::obj(vec![
+                            ("ok", Json::Bool(false)),
+                            ("error", Json::Str(e)),
+                        ])
+                        .to_string_compact(),
+                    ),
+                };
+                if http_tls::write_response(
+                    &mut stream,
+                    status,
+                    reason,
+                    Some("application/json"),
+                    &[],
+                    body.as_bytes(),
                     close,
                 )
                 .is_err()
@@ -1472,6 +1665,8 @@ pub fn run(args: &[String]) {
     let expected_token = Arc::new(http_tls::base64_encode(
         format!("{}:{}", username, password).as_bytes(),
     ));
+    let tls_ctx = http_tls::load_tailscale_tls_context("screen-stream");
+    let is_https = tls_ctx.is_some();
 
     let bind_addr = format!("{}:{}", ts_ip, PORT);
     let listener = match TcpListener::bind(&bind_addr) {
@@ -1514,11 +1709,19 @@ pub fn run(args: &[String]) {
         match listener.accept() {
             Ok((tcp, _)) => {
                 let _ = tcp.set_nonblocking(false);
+                let tls_c = tls_ctx.clone();
                 let hub_c = Arc::clone(&hub);
                 let tok_c = Arc::clone(&expected_token);
                 let flag_c = Arc::clone(&shutdown_flag);
                 thread::spawn(move || {
-                    handle_client(ConnStream::Plain(tcp), hub_c, tok_c, start_instant, flag_c);
+                    let conn = match tls_c {
+                        Some(ctx) => match ctx.accept(tcp) {
+                            Ok(ts) => ConnStream::Tls(ts),
+                            Err(_) => return,
+                        },
+                        None => ConnStream::Plain(tcp),
+                    };
+                    handle_client(conn, hub_c, tok_c, start_instant, is_https, flag_c);
                 });
             }
             Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => continue,

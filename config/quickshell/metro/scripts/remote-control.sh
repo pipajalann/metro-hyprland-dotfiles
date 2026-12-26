@@ -24,6 +24,19 @@ cam_url_for_ip() {
     printf 'http://%s:8765\n' "$IP"
 }
 
+screen_url_for_ip() {
+    local IP="$1"
+    if [ -r "$CERT_DIR/tailscale.crt" ] && [ -r "$CERT_DIR/tailscale.key" ] && [ -r "$CERT_DIR/fqdn.txt" ]; then
+        local FQDN
+        FQDN=$(tr -d '[:space:]' < "$CERT_DIR/fqdn.txt" 2>/dev/null || true)
+        if [ -n "$FQDN" ]; then
+            printf 'https://%s:8766\n' "$FQDN"
+            return 0
+        fi
+    fi
+    printf 'http://%s:8766\n' "$IP"
+}
+
 is_screen_on() {
     pgrep -f "metro-core screen-stream$|^(/usr/bin/)?python3 .*quickshell/metro/scripts/screen-stream\.py$" >/dev/null 2>&1
 }
@@ -286,8 +299,9 @@ EOF
                 start_screen_server
                 sync_metro
                 if is_screen_on; then
-                    share_url_to_phone "http://${TS_IP}:8766"
-                    toast "Screen view ON: http://${TS_IP}:8766 (30m)"
+                    SCREEN_URL=$(screen_url_for_ip "$TS_IP")
+                    share_url_to_phone "$SCREEN_URL"
+                    toast "Screen view ON: ${SCREEN_URL} (30m)"
                 else
                     toast "Failed to start screen view"
                 fi
@@ -302,8 +316,9 @@ EOF
                 start_screen_server
                 sync_metro
                 if is_screen_on; then
-                    share_url_to_phone "http://${TS_IP}:8766"
-                    toast "Opened screen on phone: http://${TS_IP}:8766"
+                    SCREEN_URL=$(screen_url_for_ip "$TS_IP")
+                    share_url_to_phone "$SCREEN_URL"
+                    toast "Opened screen on phone: ${SCREEN_URL}"
                 else
                     toast "Failed to start screen view"
                 fi

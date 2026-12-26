@@ -40,6 +40,45 @@ PanelWindow {
     property var activeAudioMacs: ({}) // { "41:42:E4:1A:1B:FE": true }
     property bool audioCheckReady: false
     property int selectedIndex: 0
+    property double lastManualDisconnectMs: 0
+
+    function hasAnyConnectedDevice() {
+        const list = sortedDevices;
+        for (let i = 0; i < list.length; i++) {
+            if (list[i] && list[i].connected && hasVerifiedAudio(list[i])) return true;
+        }
+        return false;
+    }
+
+    function hasAnyPairedDevice() {
+        const list = sortedDevices;
+        for (let i = 0; i < list.length; i++) {
+            if (list[i] && list[i].paired) return true;
+        }
+        return false;
+    }
+
+    function triggerOpenAutoActions() {
+        if (!panel.visible || !panel.btEnabled || !panel.adapter) return;
+        const alreadyConn = hasAnyConnectedDevice();
+        const shouldAutoConnect = !alreadyConn
+            && hasAnyPairedDevice()
+            && !btConnectProc.running
+            && !btAutoConnectProc.running
+            && (Date.now() - panel.lastManualDisconnectMs) > 20000;
+
+        if (shouldAutoConnect) {
+            // Probe known paired devices BEFORE starting discovery to avoid Intel BT radio paging conflicts
+            if (panel.adapter.discovering) panel.adapter.discovering = false;
+            autoConnectDelayTimer.restart();
+            return;
+        }
+        // Auto-start fresh scan when opening Bluetooth panel (shorter scan if audio is already connected)
+        if (!panel.adapter.discovering && !btConnectProc.running) {
+            scanAutoStopTimer.interval = alreadyConn ? 8000 : 18000;
+            panel.adapter.discovering = true;
+        }
+    }
 
     function activateSelectedDevice() {
         const list = sortedDevices;
@@ -53,6 +92,7 @@ PanelWindow {
         if (!dev.connected || !audioOk) {
             connectDevice(dev.address, devName, false);
         } else {
+            panel.lastManualDisconnectMs = Date.now();
             dev.connected = false;
             ThemeState.showToast("Disconnected " + devName);
         }
@@ -103,6 +143,71 @@ PanelWindow {
     onBtDiscoveringChanged: {
         if (btDiscovering) scanAutoStopTimer.restart();
         else scanAutoStopTimer.stop();
+    }
+
+    onBtEnabledChanged: {
+        if (btEnabled && panel.visible) {
+            openAutoTimer.restart();
+        }
+    }
+
+    Timer {
+        id: openAutoTimer
+        interval: 250
+        repeat: false
+        onTriggered: panel.triggerOpenAutoActions()
+    }
+
+    Timer {
+        id: autoConnectDelayTimer
+        interval: 250
+        repeat: false
+        onTriggered: {
+            if (!panel.visible || !panel.btEnabled || btConnectProc.running || btAutoConnectProc.running) return;
+            if (panel.hasAnyConnectedDevice() || !panel.hasAnyPairedDevice()) return;
+            if ((Date.now() - panel.lastManualDisconnectMs) <= 20000) return;
+            panel.statusIsError = false;
+            panel.statusMsg = "Checking known devices...";
+            btAutoConnectProc.outJson = "";
+            btAutoConnectProc.running = true;
+        }
+    }
+
+    Process {
+        id: btAutoConnectProc
+        command: ["python3", panel.helperScript, "auto-connect"]
+        property string outJson: ""
+        stdout: StdioCollector {
+            onStreamFinished: {
+                btAutoConnectProc.outJson = (text || "").trim();
+            }
+        }
+        onExited: function() {
+            let parsed = null;
+            try {
+                const lines = btAutoConnectProc.outJson.split("\n");
+                parsed = JSON.parse(lines[lines.length - 1] || "{}");
+            } catch (e) {}
+            btAutoConnectProc.outJson = "";
+            if (parsed && parsed.ok && !parsed.alreadyConnected && parsed.name) {
+                if (panel.adapter && panel.adapter.discovering) {
+                    panel.adapter.discovering = false;
+                }
+                panel.refreshAudioSinks();
+                const okMsg = "Connected to " + parsed.name;
+                panel.setTransientStatus(okMsg, false);
+                ThemeState.showToast(okMsg);
+            } else {
+                if (!btConnectProc.running && panel.statusMsg === "Checking known devices...") {
+                    panel.statusMsg = "";
+                }
+                // Nothing known responded -> immediately start scanning for nearby devices while flyout is open
+                if (panel.visible && panel.btEnabled && panel.adapter && !panel.adapter.discovering && !btConnectProc.running) {
+                    scanAutoStopTimer.interval = 18000;
+                    panel.adapter.discovering = true;
+                }
+            }
+        }
     }
 
     Timer {
@@ -207,6 +312,8 @@ PanelWindow {
 
     function connectDevice(addr, name, forceRepair) {
         if (btConnectProc.running) return;
+        autoConnectDelayTimer.stop();
+        if (btAutoConnectProc.running) btAutoConnectProc.running = false;
         if (adapter && adapter.discovering) adapter.discovering = false;
         busyAddress = addr;
         busyName = name;
@@ -238,6 +345,9 @@ PanelWindow {
             opts.push({
                 label: "Disconnect",
                 action: function() {
+                    panel.lastManualDisconnectMs = Date.now();
+                    autoConnectDelayTimer.stop();
+                    if (btAutoConnectProc.running) btAutoConnectProc.running = false;
                     dev.disconnect();
                     ThemeState.showToast("Disconnecting " + devName);
                 }
@@ -320,9 +430,13 @@ PanelWindow {
                 statusMsg = "";
                 statusIsError = false;
             }
-        }
-        if (!visible && adapter && adapter.discovering) {
-            adapter.discovering = false;
+            openAutoTimer.restart();
+        } else {
+            openAutoTimer.stop();
+            autoConnectDelayTimer.stop();
+            if (adapter && adapter.discovering) {
+                adapter.discovering = false;
+            }
         }
     }
 

@@ -287,6 +287,7 @@ Singleton {
     property int chargeStopThreshold: 100
     readonly property bool batteryCare85: chargeStopThreshold <= 85
     property int _lastAcMode: -1 // -1 = uninitialized, 0 = battery, 1 = AC
+    property int _preBatteryBrightness: -1
     property bool _warned15: false
     property bool _warned10: false
     property bool _warned5: false
@@ -343,11 +344,34 @@ Singleton {
         if (_lastAcMode !== acNow) {
             const wasInit = (_lastAcMode !== -1);
             _lastAcMode = acNow;
-            // Only auto-switch power profile on real physical AC plug/unplug events (never override manual choice on startup/reload)
-            if (wasInit) {
-                const targetProfile = (acNow === 1) ? "performance" : "balanced";
-                if (powerProfile !== targetProfile) {
-                    setPowerProfile(targetProfile, _osdArmed);
+            // Only auto-switch on real physical AC plug/unplug events (never override startup/Game Mode)
+            if (wasInit && ThemeState.autoPowerSwitch && !ThemeState.gameModeActive) {
+                if (acNow === 0) {
+                    // Unplugged -> Power Saver + gentle LCD dim (if currently brighter than 46%)
+                    setPowerProfile("power-saver", false);
+                    let dimmed = false;
+                    if (brightnessPercent > 46) {
+                        _preBatteryBrightness = brightnessPercent;
+                        setBrightness(44);
+                        dimmed = true;
+                    }
+                    if (_osdArmed) {
+                        ThemeState.showToast(dimmed ? "On Battery: Power Saver • 44%" : "On Battery: Power Saver");
+                    }
+                } else {
+                    // Plugged in -> Balanced + restore pre-battery brightness if it was auto-dimmed
+                    setPowerProfile("balanced", false);
+                    let restoredPct = -1;
+                    if (_preBatteryBrightness > 0) {
+                        if (brightnessPercent > 0 && brightnessPercent < _preBatteryBrightness) {
+                            restoredPct = _preBatteryBrightness;
+                            setBrightness(restoredPct);
+                        }
+                        _preBatteryBrightness = -1;
+                    }
+                    if (_osdArmed) {
+                        ThemeState.showToast(restoredPct > 0 ? ("AC Power: Balanced • " + restoredPct + "%") : "AC Power: Balanced");
+                    }
                 }
             }
         }

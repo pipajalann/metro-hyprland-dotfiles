@@ -19,6 +19,7 @@ Singleton {
     property bool liveFlipEnabled: true
     property bool autoHideTaskbar: true
     property bool touchscreenEnabled: true
+    property bool autoPowerSwitch: true
     property bool nightLightEnabled: false
     property int nightLightTemp: 4000
     property bool hotspotAutoOff: true
@@ -386,6 +387,7 @@ Singleton {
                     if (typeof parsed.liveFlipEnabled === "boolean") root.liveFlipEnabled = parsed.liveFlipEnabled;
                     if (typeof parsed.autoHideTaskbar === "boolean") root.autoHideTaskbar = parsed.autoHideTaskbar;
                     if (typeof parsed.touchscreenEnabled === "boolean") root.touchscreenEnabled = parsed.touchscreenEnabled;
+                    if (typeof parsed.autoPowerSwitch === "boolean") root.autoPowerSwitch = parsed.autoPowerSwitch;
                     if (typeof parsed.nightLightEnabled === "boolean") root.nightLightEnabled = parsed.nightLightEnabled;
                     if (typeof parsed.nightLightTemp === "number" && parsed.nightLightTemp >= 2500 && parsed.nightLightTemp <= 6000) root.nightLightTemp = Math.round(parsed.nightLightTemp);
                     if (typeof parsed.hotspotAutoOff === "boolean") root.hotspotAutoOff = parsed.hotspotAutoOff;
@@ -435,6 +437,7 @@ Singleton {
             liveFlipEnabled: root.liveFlipEnabled,
             autoHideTaskbar: root.autoHideTaskbar,
             touchscreenEnabled: root.touchscreenEnabled,
+            autoPowerSwitch: root.autoPowerSwitch,
             nightLightEnabled: root.nightLightEnabled,
             nightLightTemp: root.nightLightTemp,
             hotspotAutoOff: root.hotspotAutoOff,
@@ -616,6 +619,14 @@ Singleton {
         autoHideTaskbar = next;
         saveState();
         showToast(next ? "Taskbar: Auto-hide" : "Taskbar: Always visible");
+    }
+
+    function setAutoPowerSwitch(enabled) {
+        const next = !!enabled;
+        if (autoPowerSwitch === next) return;
+        autoPowerSwitch = next;
+        saveState();
+        showToast(next ? "Auto AC/Battery power ON" : "Auto AC/Battery power OFF");
     }
 
     function setIconMode(mode) {

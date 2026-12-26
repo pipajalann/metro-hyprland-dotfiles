@@ -395,9 +395,76 @@ def connect_or_pair(mac, force_repair=False):
         bt.close()
 
 
+def auto_connect_known():
+    """
+    Quietly probe paired devices and auto-connect the first reachable one (preferring audio devices).
+    Never emits noisy errors if all devices are turned off / in their case.
+    """
+    rc, out = run_cmd(["bluetoothctl", "devices", "Paired"], timeout=4)
+    if rc != 0 or not out.strip():
+        emit(False, "", noneReachable=True)
+        return 0
+
+    candidates = []
+    for ln in out.splitlines():
+        ln = ln.strip()
+        if not ln.startswith("Device "):
+            continue
+        parts = ln.split(None, 2)
+        if len(parts) < 2:
+            continue
+        mac = parts[1].strip()
+        if not MAC_RE.match(mac):
+            continue
+        name = parts[2].strip() if len(parts) >= 3 else mac
+        info = get_bt_info(mac)
+        if not info.get("available") or not info.get("paired"):
+            continue
+        if info.get("connected"):
+            if not info.get("is_audio") or find_pipewire_bt_audio(mac):
+                emit(True, "", alreadyConnected=True, mac=mac, name=name)
+                return 0
+        candidates.append((0 if info.get("is_audio") else 1, mac, name, info))
+
+    if not candidates:
+        emit(False, "", noneReachable=True)
+        return 0
+
+    candidates.sort(key=lambda x: x[0])
+
+    for _prio, mac, name, info in candidates[:4]:
+        # Fast direct probe via bluetoothctl connect (returns quickly if device is off/in case)
+        rc_c, _out_c = run_cmd(["bluetoothctl", "connect", mac], timeout=4)
+        cur = get_bt_info(mac)
+        if not cur.get("connected") and info.get("is_audio") and info.get("has_a2dp_sink"):
+            run_cmd(["bluetoothctl", "connect", mac, A2DP_SINK_UUID], timeout=4)
+            cur = get_bt_info(mac)
+
+        if cur.get("connected"):
+            if not cur.get("is_audio"):
+                emit(True, f"Connected to {name}", mac=mac, name=name)
+                return 0
+            if wait_for_pipewire_audio(mac, timeout_sec=3.0):
+                emit(True, f"Connected to {name}", mac=mac, name=name)
+                return 0
+            # Try A2DP sink UUID directly before giving up on zombie ACL
+            if cur.get("has_a2dp_sink"):
+                run_cmd(["bluetoothctl", "connect", mac, A2DP_SINK_UUID], timeout=4)
+                if wait_for_pipewire_audio(mac, timeout_sec=2.0):
+                    emit(True, f"Connected to {name}", mac=mac, name=name)
+                    return 0
+            # Tear down zombie ACL if audio profile never came up
+            run_cmd(["bluetoothctl", "disconnect", mac], timeout=3)
+
+    emit(False, "", noneReachable=True)
+    return 0
+
+
 def main():
+    if len(sys.argv) >= 2 and sys.argv[1] == "auto-connect":
+        sys.exit(auto_connect_known())
     if len(sys.argv) < 3 or sys.argv[1] != "connect":
-        emit(False, "Usage: bt-helper.py connect <MAC> [--repair]")
+        emit(False, "Usage: bt-helper.py connect <MAC> [--repair] | auto-connect")
         sys.exit(1)
     mac = sys.argv[2].strip()
     if not MAC_RE.match(mac):

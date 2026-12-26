@@ -98,7 +98,7 @@ PanelWindow {
     }
 
     Component.onCompleted: {
-        if (visible) refreshAll(false);
+        if (visible) refreshAll(true);
     }
 
     onVisibleChanged: {
@@ -109,7 +109,42 @@ PanelWindow {
             selectedIndex = 0;
             statusMsg = "";
             statusIsError = false;
+            // Show cached networks instantly while kicking off a fresh live rescan
             refreshAll(false);
+            openRescanTimer.restart();
+        } else {
+            openRescanTimer.stop();
+            radioOnRescanTimer.stop();
+        }
+    }
+
+    Timer {
+        id: openRescanTimer
+        interval: 180
+        repeat: false
+        onTriggered: {
+            if (panel.visible && panel.wifiEnabled && !panel.busy) {
+                panel.refreshAll(true);
+            }
+        }
+    }
+
+    Timer {
+        id: autoRescanTimer
+        interval: 12000
+        running: panel.visible && panel.wifiEnabled && !panel.busy && !panel.scanning && !panel.manualOpen && panel.expandedSsid.length === 0
+        repeat: true
+        onTriggered: panel.refreshAll(true)
+    }
+
+    Timer {
+        id: radioOnRescanTimer
+        interval: 900
+        repeat: false
+        onTriggered: {
+            if (panel.visible && panel.wifiEnabled && !panel.busy) {
+                panel.refreshAll(true);
+            }
         }
     }
 
@@ -277,6 +312,7 @@ PanelWindow {
         manualOpen = false;
         statusIsError = false;
         statusMsg = next === "on" ? "Turning Wi-Fi on..." : "Turning Wi-Fi off...";
+        radioToggleProc.turningOn = (next === "on");
         radioToggleProc.command = ["nmcli", "radio", "wifi", next];
         radioToggleProc.running = true;
     }
@@ -501,9 +537,13 @@ PanelWindow {
 
     Process {
         id: radioToggleProc
+        property bool turningOn: false
         onExited: function() {
             panel.busy = false;
             panel.refreshAll(false);
+            if (turningOn) {
+                radioOnRescanTimer.restart();
+            }
         }
     }
 
