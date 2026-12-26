@@ -215,6 +215,65 @@ case "$TARGET" in
         echo "Berhasil! Sertifikat HTTPS tersimpan di $CDIR"
         echo "URL Kamera HTTPS kamu: https://${FQDN}:8765"
         ;;
+    https-renew)
+        if [ "${EUID:-$(id -u)}" -ne 0 ]; then
+            echo "Jalankan pakai sudo: sudo $0 https-renew" >&2
+            exit 1
+        fi
+        REAL_USER="${SUDO_USER:-pipa}"
+        REAL_HOME=$(getent passwd "$REAL_USER" | cut -d: -f6)
+        CDIR="$REAL_HOME/.config/quickshell/metro/certs"
+        # Skip cleanly (exit 0) if Tailscale is currently offline or certs not set up yet
+        if ! tailscale ip -4 >/dev/null 2>&1; then
+            exit 0
+        fi
+        FQDN=$(tailscale status --json 2>/dev/null | python3 -c "import json,sys; d=json.load(sys.stdin); print((d.get('Self',{}).get('DNSName') or '').rstrip('.'))" 2>/dev/null || true)
+        [ -z "$FQDN" ] && exit 0
+        mkdir -p "$CDIR"
+        if tailscale cert --cert-file "$CDIR/tailscale.crt" --key-file "$CDIR/tailscale.key" "$FQDN" >/dev/null 2>&1; then
+            printf '%s\n' "$FQDN" > "$CDIR/fqdn.txt"
+            chown -R "$REAL_USER:$REAL_USER" "$CDIR"
+            chmod 700 "$CDIR"
+            chmod 644 "$CDIR/tailscale.crt" "$CDIR/fqdn.txt"
+            chmod 600 "$CDIR/tailscale.key"
+        fi
+        ;;
+    https-timer)
+        if [ "${EUID:-$(id -u)}" -ne 0 ]; then
+            echo "Jalankan pakai sudo: sudo $0 https-timer" >&2
+            exit 1
+        fi
+        REAL_USER="${SUDO_USER:-pipa}"
+        REAL_HOME=$(getent passwd "$REAL_USER" | cut -d: -f6)
+        SCRIPT_PATH="$REAL_HOME/.config/quickshell/metro/scripts/remote-control.sh"
+        cat > /etc/systemd/system/metro-tailscale-cert.service <<EOF
+[Unit]
+Description=Renew Metro Tailscale HTTPS certificate for camera intercom
+After=network-online.target tailscaled.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+Environment=SUDO_USER=${REAL_USER}
+ExecStart=/usr/bin/bash ${SCRIPT_PATH} https-renew
+EOF
+        cat > /etc/systemd/system/metro-tailscale-cert.timer <<'EOF'
+[Unit]
+Description=Monthly auto-renewal for Metro Tailscale HTTPS certificate
+
+[Timer]
+OnCalendar=monthly
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+        chmod 644 /etc/systemd/system/metro-tailscale-cert.service /etc/systemd/system/metro-tailscale-cert.timer
+        systemctl daemon-reload
+        systemctl enable --now metro-tailscale-cert.timer
+        echo "Timer auto-renew aktif! Sertifikat Tailscale HTTPS akan diperbarui otomatis tiap bulan."
+        ;;
     screen)
         case "$ACTION" in
             start)

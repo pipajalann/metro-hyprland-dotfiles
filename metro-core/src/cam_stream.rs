@@ -389,7 +389,11 @@ fn handle_client(
             break;
         }
         let req = match http_tls::read_http_request(&mut stream, &mut read_buf, 131072) {
-            Ok(Some(r)) => r,
+            Ok(http_tls::HttpReadResult::Request(r)) => r,
+            Ok(http_tls::HttpReadResult::PayloadTooLarge) => {
+                let _ = http_tls::write_413(&mut stream);
+                break;
+            }
             _ => break,
         };
 

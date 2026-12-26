@@ -8,27 +8,108 @@ use std::net::TcpStream;
 use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
 use std::os::unix::io::AsRawFd;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, OnceLock};
 use std::time::Duration;
 
 const SSL_FILETYPE_PEM: c_int = 1;
+const RTLD_LAZY: c_int = 0x00001;
+const RTLD_LOCAL: c_int = 0x00000;
 
 unsafe extern "C" {
-    fn TLS_server_method() -> *const c_void;
-    fn SSL_CTX_new(meth: *const c_void) -> *mut c_void;
-    fn SSL_CTX_free(ctx: *mut c_void);
-    fn SSL_CTX_use_certificate_chain_file(ctx: *mut c_void, file: *const c_char) -> c_int;
-    fn SSL_CTX_use_PrivateKey_file(ctx: *mut c_void, file: *const c_char, typ: c_int) -> c_int;
-    fn SSL_CTX_check_private_key(ctx: *const c_void) -> c_int;
-    fn SSL_new(ctx: *mut c_void) -> *mut c_void;
-    fn SSL_free(ssl: *mut c_void);
-    fn SSL_set_fd(ssl: *mut c_void, fd: c_int) -> c_int;
-    fn SSL_accept(ssl: *mut c_void) -> c_int;
-    fn SSL_read(ssl: *mut c_void, buf: *mut c_void, num: c_int) -> c_int;
-    fn SSL_write(ssl: *mut c_void, buf: *const c_void, num: c_int) -> c_int;
-    fn SSL_shutdown(ssl: *mut c_void) -> c_int;
+    fn dlopen(filename: *const c_char, flags: c_int) -> *mut c_void;
+    fn dlsym(handle: *mut c_void, symbol: *const c_char) -> *mut c_void;
+}
+
+type FnTlsServerMethod = unsafe extern "C" fn() -> *const c_void;
+type FnSslCtxNew = unsafe extern "C" fn(*const c_void) -> *mut c_void;
+type FnSslCtxFree = unsafe extern "C" fn(*mut c_void);
+type FnSslCtxUseCertChain = unsafe extern "C" fn(*mut c_void, *const c_char) -> c_int;
+type FnSslCtxUsePrivKey = unsafe extern "C" fn(*mut c_void, *const c_char, c_int) -> c_int;
+type FnSslCtxCheckPrivKey = unsafe extern "C" fn(*mut c_void) -> c_int;
+type FnSslNew = unsafe extern "C" fn(*mut c_void) -> *mut c_void;
+type FnSslFree = unsafe extern "C" fn(*mut c_void);
+type FnSslSetFd = unsafe extern "C" fn(*mut c_void, c_int) -> c_int;
+type FnSslAccept = unsafe extern "C" fn(*mut c_void) -> c_int;
+type FnSslRead = unsafe extern "C" fn(*mut c_void, *mut c_void, c_int) -> c_int;
+type FnSslWrite = unsafe extern "C" fn(*mut c_void, *const c_void, c_int) -> c_int;
+type FnSslShutdown = unsafe extern "C" fn(*mut c_void) -> c_int;
+
+struct SslApi {
+    _handle: *mut c_void,
+    tls_server_method: FnTlsServerMethod,
+    ssl_ctx_new: FnSslCtxNew,
+    ssl_ctx_free: FnSslCtxFree,
+    ssl_ctx_use_certificate_chain_file: FnSslCtxUseCertChain,
+    ssl_ctx_use_private_key_file: FnSslCtxUsePrivKey,
+    ssl_ctx_check_private_key: FnSslCtxCheckPrivKey,
+    ssl_new: FnSslNew,
+    ssl_free: FnSslFree,
+    ssl_set_fd: FnSslSetFd,
+    ssl_accept: FnSslAccept,
+    ssl_read: FnSslRead,
+    ssl_write: FnSslWrite,
+    ssl_shutdown: FnSslShutdown,
+}
+
+unsafe impl Send for SslApi {}
+unsafe impl Sync for SslApi {}
+
+static SSL_API: OnceLock<Result<Arc<SslApi>, String>> = OnceLock::new();
+
+unsafe fn load_sym<T: Copy>(handle: *mut c_void, name: &[u8]) -> Result<T, String> {
+    let ptr = dlsym(handle, name.as_ptr() as *const c_char);
+    if ptr.is_null() {
+        let s = String::from_utf8_lossy(name);
+        return Err(format!("missing OpenSSL symbol: {}", s.trim_end_matches('\0')));
+    }
+    Ok(std::mem::transmute_copy(&ptr))
+}
+
+fn load_ssl_api() -> Result<Arc<SslApi>, String> {
+    SSL_API
+        .get_or_init(|| unsafe {
+            let candidates = [
+                b"libssl.so\0".as_slice(),
+                b"libssl.so.4\0".as_slice(),
+                b"libssl.so.3\0".as_slice(),
+                b"libssl.so.1.1\0".as_slice(),
+            ];
+            let mut handle: *mut c_void = std::ptr::null_mut();
+            for lib in candidates {
+                handle = dlopen(lib.as_ptr() as *const c_char, RTLD_LAZY | RTLD_LOCAL);
+                if !handle.is_null() {
+                    break;
+                }
+            }
+            if handle.is_null() {
+                return Err("could not dlopen libssl.so (tried libssl.so, .4, .3, .1.1)".into());
+            }
+
+            Ok(Arc::new(SslApi {
+                _handle: handle,
+                tls_server_method: load_sym(handle, b"TLS_server_method\0")?,
+                ssl_ctx_new: load_sym(handle, b"SSL_CTX_new\0")?,
+                ssl_ctx_free: load_sym(handle, b"SSL_CTX_free\0")?,
+                ssl_ctx_use_certificate_chain_file: load_sym(
+                    handle,
+                    b"SSL_CTX_use_certificate_chain_file\0",
+                )?,
+                ssl_ctx_use_private_key_file: load_sym(handle, b"SSL_CTX_use_PrivateKey_file\0")?,
+                ssl_ctx_check_private_key: load_sym(handle, b"SSL_CTX_check_private_key\0")?,
+                ssl_new: load_sym(handle, b"SSL_new\0")?,
+                ssl_free: load_sym(handle, b"SSL_free\0")?,
+                ssl_set_fd: load_sym(handle, b"SSL_set_fd\0")?,
+                ssl_accept: load_sym(handle, b"SSL_accept\0")?,
+                ssl_read: load_sym(handle, b"SSL_read\0")?,
+                ssl_write: load_sym(handle, b"SSL_write\0")?,
+                ssl_shutdown: load_sym(handle, b"SSL_shutdown\0")?,
+            }))
+        })
+        .clone()
 }
 
 pub struct TlsContext {
+    api: Arc<SslApi>,
     ctx: *mut c_void,
 }
 
@@ -37,33 +118,34 @@ unsafe impl Sync for TlsContext {}
 
 impl TlsContext {
     pub fn from_pem_files(cert_path: &Path, key_path: &Path) -> Result<Self, String> {
+        let api = load_ssl_api()?;
         let cert_c = CString::new(cert_path.to_string_lossy().as_bytes())
             .map_err(|_| "invalid cert path")?;
         let key_c = CString::new(key_path.to_string_lossy().as_bytes())
             .map_err(|_| "invalid key path")?;
 
         unsafe {
-            let method = TLS_server_method();
+            let method = (api.tls_server_method)();
             if method.is_null() {
                 return Err("TLS_server_method returned null".into());
             }
-            let ctx = SSL_CTX_new(method);
+            let ctx = (api.ssl_ctx_new)(method);
             if ctx.is_null() {
                 return Err("SSL_CTX_new failed".into());
             }
-            if SSL_CTX_use_certificate_chain_file(ctx, cert_c.as_ptr()) != 1 {
-                SSL_CTX_free(ctx);
+            if (api.ssl_ctx_use_certificate_chain_file)(ctx, cert_c.as_ptr()) != 1 {
+                (api.ssl_ctx_free)(ctx);
                 return Err("failed to load TLS certificate chain".into());
             }
-            if SSL_CTX_use_PrivateKey_file(ctx, key_c.as_ptr(), SSL_FILETYPE_PEM) != 1 {
-                SSL_CTX_free(ctx);
+            if (api.ssl_ctx_use_private_key_file)(ctx, key_c.as_ptr(), SSL_FILETYPE_PEM) != 1 {
+                (api.ssl_ctx_free)(ctx);
                 return Err("failed to load TLS private key".into());
             }
-            if SSL_CTX_check_private_key(ctx) != 1 {
-                SSL_CTX_free(ctx);
+            if (api.ssl_ctx_check_private_key)(ctx) != 1 {
+                (api.ssl_ctx_free)(ctx);
                 return Err("TLS private key does not match certificate".into());
             }
-            Ok(Self { ctx })
+            Ok(Self { api, ctx })
         }
     }
 
@@ -72,21 +154,22 @@ impl TlsContext {
         let _ = stream.set_write_timeout(Some(Duration::from_secs(5)));
         let fd = stream.as_raw_fd();
         unsafe {
-            let ssl = SSL_new(self.ctx);
+            let ssl = (self.api.ssl_new)(self.ctx);
             if ssl.is_null() {
                 return Err(io::Error::new(io::ErrorKind::Other, "SSL_new failed"));
             }
-            if SSL_set_fd(ssl, fd) != 1 {
-                SSL_free(ssl);
+            if (self.api.ssl_set_fd)(ssl, fd) != 1 {
+                (self.api.ssl_free)(ssl);
                 return Err(io::Error::new(io::ErrorKind::Other, "SSL_set_fd failed"));
             }
-            if SSL_accept(ssl) != 1 {
-                SSL_free(ssl);
+            if (self.api.ssl_accept)(ssl) != 1 {
+                (self.api.ssl_free)(ssl);
                 return Err(io::Error::new(io::ErrorKind::Other, "TLS handshake failed"));
             }
             let _ = stream.set_read_timeout(None);
             let _ = stream.set_write_timeout(None);
             Ok(TlsStream {
+                api: Arc::clone(&self.api),
                 ssl,
                 _stream: stream,
             })
@@ -98,13 +181,14 @@ impl Drop for TlsContext {
     fn drop(&mut self) {
         unsafe {
             if !self.ctx.is_null() {
-                SSL_CTX_free(self.ctx);
+                (self.api.ssl_ctx_free)(self.ctx);
             }
         }
     }
 }
 
 pub struct TlsStream {
+    api: Arc<SslApi>,
     ssl: *mut c_void,
     _stream: TcpStream,
 }
@@ -127,7 +211,7 @@ impl Read for TlsStream {
             return Ok(0);
         }
         let len = buf.len().min(c_int::MAX as usize) as c_int;
-        let rc = unsafe { SSL_read(self.ssl, buf.as_mut_ptr() as *mut c_void, len) };
+        let rc = unsafe { (self.api.ssl_read)(self.ssl, buf.as_mut_ptr() as *mut c_void, len) };
         if rc > 0 {
             Ok(rc as usize)
         } else if rc == 0 {
@@ -144,7 +228,7 @@ impl Write for TlsStream {
             return Ok(0);
         }
         let len = buf.len().min(c_int::MAX as usize) as c_int;
-        let rc = unsafe { SSL_write(self.ssl, buf.as_ptr() as *const c_void, len) };
+        let rc = unsafe { (self.api.ssl_write)(self.ssl, buf.as_ptr() as *const c_void, len) };
         if rc > 0 {
             Ok(rc as usize)
         } else {
@@ -161,8 +245,8 @@ impl Drop for TlsStream {
     fn drop(&mut self) {
         unsafe {
             if !self.ssl.is_null() {
-                let _ = SSL_shutdown(self.ssl);
-                SSL_free(self.ssl);
+                let _ = (self.api.ssl_shutdown)(self.ssl);
+                (self.api.ssl_free)(self.ssl);
             }
         }
     }
@@ -345,6 +429,12 @@ pub struct HttpRequest {
     pub body: Vec<u8>,
 }
 
+pub enum HttpReadResult {
+    Request(HttpRequest),
+    Eof,
+    PayloadTooLarge,
+}
+
 impl HttpRequest {
     pub fn header(&self, name: &str) -> &str {
         self.headers
@@ -410,7 +500,7 @@ pub fn read_http_request(
     stream: &mut ConnStream,
     read_buf: &mut Vec<u8>,
     max_body_bytes: usize,
-) -> io::Result<Option<HttpRequest>> {
+) -> io::Result<HttpReadResult> {
     stream.set_read_timeout(Some(Duration::from_secs(15)));
 
     // 1) Read until "\r\n\r\n"
@@ -426,7 +516,7 @@ pub fn read_http_request(
         }
         let mut tmp = [0u8; 4096];
         match stream.read(&mut tmp) {
-            Ok(0) => return Ok(None),
+            Ok(0) => return Ok(HttpReadResult::Eof),
             Ok(n) => read_buf.extend_from_slice(&tmp[..n]),
             Err(e) => return Err(e),
         }
@@ -439,7 +529,7 @@ pub fn read_http_request(
     let mut lines = header_str.split("\r\n");
     let req_line = match lines.next() {
         Some(l) if !l.trim().is_empty() => l,
-        _ => return Ok(None),
+        _ => return Ok(HttpReadResult::Eof),
     };
     let mut parts = req_line.split_whitespace();
     let method = parts.next().unwrap_or("GET").to_uppercase();
@@ -459,8 +549,13 @@ pub fn read_http_request(
     let content_len: usize = headers
         .get("content-length")
         .and_then(|v| v.parse::<usize>().ok())
-        .unwrap_or(0)
-        .min(max_body_bytes);
+        .unwrap_or(0);
+
+    // Reject oversized bodies strictly so keep-alive streams can never desync
+    if content_len > max_body_bytes {
+        stream.set_read_timeout(None);
+        return Ok(HttpReadResult::PayloadTooLarge);
+    }
 
     let mut body = Vec::with_capacity(content_len);
     if content_len > 0 {
@@ -480,7 +575,7 @@ pub fn read_http_request(
     }
 
     stream.set_read_timeout(None);
-    Ok(Some(HttpRequest {
+    Ok(HttpReadResult::Request(HttpRequest {
         method,
         path,
         query,
@@ -530,6 +625,18 @@ pub fn write_401(stream: &mut ConnStream, realm: &str) -> io::Result<()> {
     )
 }
 
+pub fn write_413(stream: &mut ConnStream) -> io::Result<()> {
+    write_response(
+        stream,
+        413,
+        "Payload Too Large",
+        Some("text/plain; charset=utf-8"),
+        &[],
+        b"Payload too large",
+        true,
+    )
+}
+
 pub fn write_chunk(stream: &mut ConnStream, data: &[u8]) -> io::Result<()> {
     if data.is_empty() {
         return Ok(());
@@ -551,5 +658,12 @@ mod tests {
         assert!(ct_eq(b"abc123", b"abc123"));
         assert!(!ct_eq(b"abc123", b"abc124"));
         assert_eq!(url_decode("hello%20world+ok"), "hello world ok");
+    }
+
+    #[test]
+    fn test_dlopen_openssl_symbols() {
+        let api = load_ssl_api().expect("system libssl.so should load via dlopen");
+        let meth = unsafe { (api.tls_server_method)() };
+        assert!(!meth.is_null(), "TLS_server_method should return non-null");
     }
 }
