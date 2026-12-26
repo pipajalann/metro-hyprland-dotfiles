@@ -26,7 +26,7 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
-    readonly property string scriptPath: Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/clip-store.py"
+    readonly property string coreBin: Quickshell.env("HOME") + "/.local/bin/metro-core"
     readonly property string ocrScriptPath: Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/ocr-screen.sh"
     property var allItems: []
     property bool recordingPaused: false
@@ -272,13 +272,13 @@ PanelWindow {
 
     function togglePinItem(itemId) {
         if (pinProc.running) return;
-        pinProc.command = ["python3", scriptPath, "toggle-pin", String(itemId)];
+        pinProc.command = [coreBin, "clip-store", "toggle-pin", String(itemId)];
         pinProc.running = true;
     }
 
     function showQrForItemId(itemId) {
         if (!itemId || qrProc.running) return;
-        qrProc.command = ["python3", scriptPath, "qr", String(itemId)];
+        qrProc.command = [coreBin, "clip-store", "qr", String(itemId)];
         qrProc.running = true;
     }
 
@@ -289,7 +289,7 @@ PanelWindow {
 
     function shareItemToPhone(itemId) {
         if (!itemId || sharePhoneProc.running) return;
-        sharePhoneProc.command = ["python3", scriptPath, "share-phone", String(itemId)];
+        sharePhoneProc.command = [coreBin, "clip-store", "share-phone", String(itemId)];
         sharePhoneProc.running = true;
     }
 
@@ -305,7 +305,7 @@ PanelWindow {
     }
 
     function copyItem(item) {
-        Quickshell.execDetached(["python3", scriptPath, "copy", String(item.id)]);
+        Quickshell.execDetached([coreBin, "clip-store", "copy", String(item.id)]);
         ThemeState.closeClipboard();
         ThemeState.showToast(item.type === "image" ? "Image copied to clipboard" : "Copied to clipboard");
     }
@@ -330,7 +330,7 @@ PanelWindow {
     }
 
     function deleteItem(itemId) {
-        delProc.command = ["python3", scriptPath, "delete", String(itemId)];
+        delProc.command = [coreBin, "clip-store", "delete", String(itemId)];
         delProc.running = true;
     }
 
@@ -340,7 +340,7 @@ PanelWindow {
 
     Process {
         id: listProc
-        command: ["python3", panel.scriptPath, "list"]
+        command: [panel.coreBin, "clip-store", "list"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
@@ -355,7 +355,7 @@ PanelWindow {
 
     Process {
         id: statusProc
-        command: ["python3", panel.scriptPath, "status"]
+        command: [panel.coreBin, "clip-store", "status"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
@@ -368,7 +368,7 @@ PanelWindow {
 
     Process {
         id: pauseProc
-        command: ["python3", panel.scriptPath, "toggle-pause"]
+        command: [panel.coreBin, "clip-store", "toggle-pause"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
@@ -442,7 +442,7 @@ PanelWindow {
 
     Process {
         id: clearProc
-        command: ["python3", panel.scriptPath, "clear"]
+        command: [panel.coreBin, "clip-store", "clear"]
         stdout: StdioCollector {
             onStreamFinished: {
                 let kept = 0;

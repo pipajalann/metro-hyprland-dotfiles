@@ -118,10 +118,10 @@ def derive_label(proc, cmdline, cwd, port):
     low_cmd = cmdline.lower()
     low_proc = proc.lower()
 
-    if "cam-stream.py" in low_cmd:
-        return "Metro Camera", "cam-stream.py"
-    if "screen-stream.py" in low_cmd:
-        return "Metro Screen View", "screen-stream.py"
+    if "cam-stream" in low_cmd:
+        return "Metro Camera", "metro-core" if "metro-core" in low_cmd else "cam-stream.py"
+    if "screen-stream" in low_cmd:
+        return "Metro Screen View", "metro-core" if "metro-core" in low_cmd else "screen-stream.py"
     if low_proc in KNOWN_SERVICES:
         sub = os.path.basename(cwd) if cwd and cwd not in ("/", os.path.expanduser("~")) else proc
         return KNOWN_SERVICES[low_proc], sub
@@ -171,7 +171,7 @@ def is_dev_port(proc, cmdline, port, scope, can_kill):
     low_proc = proc.lower()
     if low_proc in SYSTEM_PROCS:
         return False
-    if "cam-stream.py" in cmdline.lower() or "screen-stream.py" in cmdline.lower():
+    if "cam-stream" in cmdline.lower() or "screen-stream" in cmdline.lower():
         return True
     if port in (53, 5353, 5355, 1716, 46381) and not can_kill:
         return False

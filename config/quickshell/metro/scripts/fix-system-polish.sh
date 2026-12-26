@@ -12,10 +12,10 @@ if [ "${EUID:-$(id -u)}" -ne 0 ]; then
     exit 1
 fi
 
-echo "[1/4] Disabling unused thermald.service (throttled is active)..."
+echo "[1/6] Disabling unused thermald.service (throttled is active)..."
 systemctl disable --now thermald.service 2>/dev/null || true
 
-echo "[2/4] Resolving mDNS conflict (systemd-resolved MulticastDNS=no, keeping avahi-daemon)..."
+echo "[2/6] Resolving mDNS conflict (systemd-resolved MulticastDNS=no, keeping avahi-daemon)..."
 mkdir -p /etc/systemd/resolved.conf.d
 cat > /etc/systemd/resolved.conf.d/no-mdns.conf << 'EOF'
 [Resolve]
@@ -25,7 +25,7 @@ chmod 644 /etc/systemd/resolved.conf.d/no-mdns.conf
 systemctl restart systemd-resolved.service 2>/dev/null || true
 systemctl restart avahi-daemon.service 2>/dev/null || true
 
-echo "[3/4] Fixing BAT0 Battery Care udev race condition..."
+echo "[3/6] Fixing BAT0 Battery Care udev race condition..."
 cat > /etc/udev/rules.d/99-thinkpad-battery-care.rules << 'EOF'
 # ThinkPad T490 Battery Care: only run once thinkpad_acpi exposes charge_control_* attributes
 ACTION=="add|change", SUBSYSTEM=="power_supply", KERNEL=="BAT0", ATTR{charge_control_end_threshold}=="*", \
@@ -34,7 +34,7 @@ EOF
 chmod 644 /etc/udev/rules.d/99-thinkpad-battery-care.rules
 udevadm control --reload-rules
 
-echo "[4/5] Tidying /etc/greetd/start-session.sh..."
+echo "[4/6] Tidying /etc/greetd/start-session.sh..."
 cat > /etc/greetd/start-session.sh << 'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -47,7 +47,7 @@ exec /usr/bin/start-hyprland >"$HOME/.cache/hyprland-session.log" 2>&1
 EOF
 chmod 755 /etc/greetd/start-session.sh
 
-echo "[5/5] Hardening /usr/local/bin/metro-hotspot-ctl (iwlwifi power_save off + KDE Connect / Tailscale direct on ap0)..."
+echo "[5/6] Hardening /usr/local/bin/metro-hotspot-ctl (iwlwifi power_save off + KDE Connect / Tailscale direct on ap0)..."
 HOTSPOT_CTL="/usr/local/bin/metro-hotspot-ctl"
 if [ -f "$HOTSPOT_CTL" ]; then
     python3 - "$HOTSPOT_CTL" << 'PYEOF'
@@ -105,5 +105,20 @@ PYEOF
     bash -n "$HOTSPOT_CTL"
 fi
 
+echo "[6/6] Trimming Btrfs Snapper snapshot limit (50 -> 10) & pruning old excess snapshots..."
+SNAPPER_ROOT="/etc/snapper/configs/root"
+if [ -f "$SNAPPER_ROOT" ]; then
+    [ ! -f "${SNAPPER_ROOT}.bak-metro" ] && cp -a "$SNAPPER_ROOT" "${SNAPPER_ROOT}.bak-metro"
+    sed -i \
+        -e 's/^NUMBER_LIMIT=".*"/NUMBER_LIMIT="10"/' \
+        -e 's/^NUMBER_LIMIT_IMPORTANT=".*"/NUMBER_LIMIT_IMPORTANT="5"/' \
+        "$SNAPPER_ROOT"
+    if command -v snapper >/dev/null 2>&1; then
+        snapper -c root cleanup number || true
+        snapper -c root cleanup empty-pre-post || true
+    fi
+fi
+
 echo ""
-echo "Done! Boot log polish, start-session.sh, and Hotspot controller hardening are applied."
+echo "Done! System polish, Hotspot hardening, and Btrfs Snapper trim (10 latest snapshots) are applied."
+df -h / | awk 'NR==1 || NR==2 {print "      " $0}'

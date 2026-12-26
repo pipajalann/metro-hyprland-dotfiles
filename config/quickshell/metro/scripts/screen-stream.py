@@ -37,7 +37,20 @@ AUTO_OFF_SECONDS = 1800
 AUTH_FILE = os.path.expanduser("~/.config/quickshell/metro/cam-auth.json")
 REMOTE_CTL = os.path.expanduser("~/.config/quickshell/metro/scripts/remote-control.sh")
 LOCK_STATE_FILE = "/tmp/metro-locked-devices.json"
+BRIGHTNESS_STATE_FILE = "/tmp/metro-saved-brightness"
 INPUT_IDLE_UNLOCK_SECONDS = 60.0
+
+QUICK_KEYS = {
+    "enter":     ("",     "Return"),
+    "backspace": ("",     "BackSpace"),
+    "esc":       ("",     "Escape"),
+    "tab":       ("",     "Tab"),
+    "up":        ("",     "Up"),
+    "down":      ("",     "Down"),
+    "left":      ("",     "Left"),
+    "right":     ("",     "Right"),
+    "ctrl_c":    ("CTRL", "c"),
+}
 
 PRESETS = {
     "fast": {
@@ -177,6 +190,125 @@ def _metro_toast(msg):
         pass
 
 
+def _read_brightness_pct():
+    try:
+        r = subprocess.run(["brightnessctl", "-m"], capture_output=True, text=True, timeout=2)
+        if r.returncode == 0 and r.stdout.strip():
+            parts = r.stdout.strip().split(",")
+            if len(parts) >= 5:
+                cur = int(parts[2])
+                mx = int(parts[4])
+                if mx > 0:
+                    return max(0, min(100, int(round((cur * 100.0) / mx))))
+            if len(parts) >= 4:
+                return max(0, min(100, int(parts[3].replace("%", "").strip())))
+    except Exception:
+        pass
+    return -1
+
+
+def _blackout_lcd():
+    """Save current brightness (if >=10%, else fallback 45%) and turn physical laptop LCD backlight to 0."""
+    if not os.path.isfile(BRIGHTNESS_STATE_FILE):
+        cur = _read_brightness_pct()
+        safe_pct = cur if cur >= 10 else 45
+        try:
+            with open(BRIGHTNESS_STATE_FILE, "w", encoding="utf-8") as f:
+                f.write(str(safe_pct))
+        except Exception:
+            pass
+    try:
+        subprocess.run(["brightnessctl", "set", "0"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=2)
+    except Exception:
+        pass
+
+
+def _restore_lcd():
+    """Restore physical laptop LCD backlight from saved percentage (clamped >=10% so never left dark)."""
+    pct = 45
+    had_file = os.path.isfile(BRIGHTNESS_STATE_FILE)
+    if had_file:
+        try:
+            raw = open(BRIGHTNESS_STATE_FILE, "r", encoding="utf-8").read().strip()
+            pct = max(10, min(100, int(raw)))
+        except Exception:
+            pct = 45
+    if had_file or _read_brightness_pct() == 0:
+        try:
+            subprocess.run(
+                ["brightnessctl", "set", f"{pct}%"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=2,
+            )
+        except Exception:
+            pass
+    if had_file:
+        try:
+            os.remove(BRIGHTNESS_STATE_FILE)
+        except Exception:
+            pass
+
+
+def dispatch_hypr_key(mods, key):
+    safe_mods = str(mods).replace("\\", "\\\\").replace('"', '\\"')
+    safe_key = str(key).replace("\\", "\\\\").replace('"', '\\"')
+    lua = f'hl.dispatch(hl.dsp.send_shortcut({{ mods = "{safe_mods}", key = "{safe_key}" }}))'
+    r = subprocess.run(["hyprctl", "eval", lua], capture_output=True, text=True, timeout=2)
+    out = (r.stdout or "").strip()
+    if r.returncode != 0 or (out and out != "ok"):
+        return False, (r.stderr or out or "hyprctl eval failed").strip()
+    return True, ""
+
+
+def paste_remote_text(text, send_enter=True):
+    """Copy text via wl-copy (non-blocking DEVNULL fds!) and paste into active Hyprland window."""
+    if text:
+        p = subprocess.Popen(
+            ["wl-copy"],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        try:
+            p.stdin.write(text.encode("utf-8"))
+            p.stdin.close()
+            p.wait(timeout=2.0)
+        except Exception as e:
+            try:
+                p.kill()
+            except Exception:
+                pass
+            return False, f"wl-copy failed: {e}"
+
+        time.sleep(0.035)
+        paste_lua = (
+            'local w = hl.get_active_window(); '
+            'local cls = w and tostring(w.class or ""):lower() or ""; '
+            'local terms = { '
+            '["alacritty"]=true, ["metro-scratchpad"]=true, ["kitty"]=true, ["foot"]=true, '
+            '["wezterm"]=true, ["org.wezfurlong.wezterm"]=true, ["konsole"]=true, '
+            '["org.kde.konsole"]=true, ["ghostty"]=true, ["com.mitchellh.ghostty"]=true, '
+            '["xfce4-terminal"]=true, ["gnome-terminal"]=true '
+            '}; '
+            'local m = terms[cls] and "CTRL SHIFT" or "CTRL"; '
+            'hl.dispatch(hl.dsp.send_shortcut({ mods = m, key = "v" }))'
+        )
+        r = subprocess.run(["hyprctl", "eval", paste_lua], capture_output=True, text=True, timeout=2)
+        out = (r.stdout or "").strip()
+        if r.returncode != 0 or (out and out != "ok"):
+            return False, (r.stderr or out or "paste failed").strip()
+
+    if send_enter:
+        if text:
+            time.sleep(0.065)
+        ok, err = dispatch_hypr_key("", "Return")
+        if not ok:
+            return False, err
+
+    return True, ""
+
+
 def get_active_monitor():
     """Return (name, width, height) of focused Hyprland monitor."""
     try:
@@ -295,7 +427,8 @@ class ScreenHub:
                         json.dump({"pid": os.getpid(), "devices": self._locked_devices}, f)
                 except Exception:
                     pass
-                _metro_toast("Laptop input LOCKED (remote only)")
+                _blackout_lcd()
+                _metro_toast("Stealth Lock ON (input + LCD off)")
                 return True, applied
             else:
                 devices = list(self._locked_devices)
@@ -311,8 +444,9 @@ class ScreenHub:
                         pass
                 if not devices:
                     devices = get_builtin_input_devices()
-                was_locked = self.input_locked or os.path.isfile(LOCK_STATE_FILE)
+                was_locked = self.input_locked or os.path.isfile(LOCK_STATE_FILE) or os.path.isfile(BRIGHTNESS_STATE_FILE)
                 applied = _apply_hypr_device_enabled(devices, True)
+                _restore_lcd()
                 self._locked_devices = []
                 self.input_locked = False
                 try:
@@ -321,7 +455,7 @@ class ScreenHub:
                 except Exception:
                     pass
                 if was_locked:
-                    msg = f"Laptop input UNLOCKED ({reason})" if reason else "Laptop input UNLOCKED"
+                    msg = f"Laptop input & LCD UNLOCKED ({reason})" if reason else "Laptop input & LCD UNLOCKED"
                     _metro_toast(msg)
                 return False, applied
 
@@ -865,11 +999,20 @@ def make_handler(hub, username, password, start_ts, stop_callback):
   .stat{{font-family:ui-monospace,monospace;font-size:11px;color:#ccc}}
   .controls{{display:flex;align-items:center;gap:6px;flex-wrap:wrap}}
   button{{border:1px solid #333;background:#1a1a1a;color:#ddd;padding:6px 10px;font-size:11px;font-weight:600;border-radius:0;cursor:pointer;letter-spacing:.3px}}
-  button.mode.active,button.pip.active{{background:#fff;color:#000;border-color:#fff}}
+  button.mode.active,button.pip.active,button.typebtn.active,button.ent.active{{background:#fff;color:#000;border-color:#fff}}
   button.lockbtn.locked{{background:#f0a30a;color:#000;border-color:#f0a30a}}
   button.stop{{background:#e51400;color:#fff;border-color:#e51400}}
-  main{{flex:1;display:flex;align-items:center;justify-content:center;overflow:auto;background:#000;touch-action:pinch-zoom;position:relative}}
+  button.send{{background:#00aba9;color:#fff;border-color:#00aba9;padding:8px 14px;font-size:12px}}
+  main{{flex:1;display:flex;align-items:center;justify-content:center;overflow:auto;background:#000;touch-action:pinch-zoom;position:relative;min-height:0}}
   video{{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;display:block;user-select:none;background:#000}}
+  #typeDock{{display:none;flex-direction:column;gap:6px;padding:8px 10px;background:#0d0d0d;border-top:1px solid #2a2a2a}}
+  #typeDock.open{{display:flex}}
+  .qkeys{{display:flex;gap:5px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}}
+  .qkeys::-webkit-scrollbar{{display:none}}
+  .qkeys button{{flex:0 0 auto;padding:6px 9px;font-family:ui-monospace,monospace;font-size:11px}}
+  .prow{{display:flex;align-items:flex-end;gap:6px}}
+  #promptInput{{flex:1;min-height:36px;max-height:88px;resize:none;background:#161616;color:#fff;border:1px solid #3a3a3a;border-radius:0;padding:8px 10px;font-family:system-ui,-apple-system,sans-serif;font-size:14px;line-height:1.3;outline:none}}
+  #promptInput:focus{{border-color:#fff}}
   #pipHint{{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#111;color:#fff;border:1px solid #fff;padding:8px 14px;font-size:12px;z-index:9999;display:none;max-width:92vw;text-align:center}}
 </style>
 </head>
@@ -882,26 +1025,131 @@ def make_handler(hub, username, password, start_ts, stop_callback):
     </div>
     <div class="controls">
       {btns_html}
+      <button type="button" id="typeBtn" class="typebtn">TYPE</button>
       <button type="button" id="lockBtn" class="lockbtn{lock_cls}">{lock_txt}</button>
       <button type="button" id="pipBtn" class="pip">PIP</button>
       <button type="button" id="fsBtn">FULL</button>
-      <form method="POST" action="/stop" style="margin:0"><button type="submit" class="stop">STOP</button></form>
+      <form id="stopForm" method="POST" action="/stop" style="margin:0"><button type="submit" id="stopBtn" class="stop">STOP</button></form>
     </div>
   </header>
   <main id="stage">
     <video id="vid" autoplay muted playsinline></video>
   </main>
+  <section id="typeDock">
+    <div class="qkeys">
+      <button type="button" data-k="esc">ESC</button>
+      <button type="button" data-k="tab">TAB</button>
+      <button type="button" data-k="up">↑</button>
+      <button type="button" data-k="down">↓</button>
+      <button type="button" data-k="left">←</button>
+      <button type="button" data-k="right">→</button>
+      <button type="button" data-k="ctrl_c">CTRL+C</button>
+      <button type="button" data-k="backspace">BKSP</button>
+      <button type="button" data-k="enter">ENTER</button>
+    </div>
+    <div class="prow">
+      <textarea id="promptInput" rows="1" placeholder="Ketik prompt / teks di sini (anti double-type)..."></textarea>
+      <button type="button" id="entToggle" class="ent active" title="Otomatis tekan Enter">+ENT</button>
+      <button type="button" id="sendBtn" class="send">SEND</button>
+    </div>
+  </section>
   <div id="pipHint"></div>
   <script>
     const hdr = document.getElementById('hdr');
     const stage = document.getElementById('stage');
     const pipBtn = document.getElementById('pipBtn');
+    const typeBtn = document.getElementById('typeBtn');
+    const typeDock = document.getElementById('typeDock');
+    const promptInput = document.getElementById('promptInput');
+    const entToggle = document.getElementById('entToggle');
+    const sendBtn = document.getElementById('sendBtn');
     const lockBtn = document.getElementById('lockBtn');
     const fsBtn = document.getElementById('fsBtn');
+    const stopForm = document.getElementById('stopForm');
+    const stopBtn = document.getElementById('stopBtn');
     const statEl = document.getElementById('stat');
     const vid = document.getElementById('vid');
     const pipHint = document.getElementById('pipHint');
     let inputLocked = {json.dumps(is_locked)};
+    let autoEnter = true;
+    let isStopping = false;
+
+    stopForm.addEventListener('submit', async (e) => {{
+      e.preventDefault();
+      e.stopPropagation();
+      if (isStopping) return;
+      isStopping = true;
+      stopBtn.disabled = true;
+      stopBtn.textContent = '...';
+      if (document.pictureInPictureElement) {{
+        try {{ await document.exitPictureInPicture(); }} catch (_) {{}}
+      }}
+      cleanupStream();
+      try {{ vid.pause(); vid.removeAttribute('src'); vid.load(); }} catch (_) {{}}
+      try {{
+        await fetch('/stop', {{ method: 'POST', keepalive: true }});
+      }} catch (_) {{}}
+      document.body.innerHTML = '<div style="padding:28px;font-family:system-ui,sans-serif"><h2>Screen view stopped</h2><p style="color:#9a9a9a">Server & indikator taskbar laptop sudah dimatikan.</p></div>';
+    }});
+
+    typeBtn.addEventListener('click', (e) => {{
+      e.stopPropagation();
+      const open = typeDock.classList.toggle('open');
+      typeBtn.classList.toggle('active', open);
+      if (open) setTimeout(() => promptInput.focus(), 40);
+    }});
+
+    typeDock.addEventListener('click', (e) => e.stopPropagation());
+
+    entToggle.addEventListener('click', () => {{
+      autoEnter = !autoEnter;
+      entToggle.classList.toggle('active', autoEnter);
+    }});
+
+    function syncTextareaHeight() {{
+      promptInput.style.height = 'auto';
+      promptInput.style.height = Math.min(88, Math.max(36, promptInput.scrollHeight)) + 'px';
+    }}
+    promptInput.addEventListener('input', syncTextareaHeight);
+
+    async function sendPromptText() {{
+      const txt = promptInput.value;
+      if (!txt && !autoEnter) return;
+      sendBtn.disabled = true;
+      try {{
+        const res = await fetch('/type', {{
+          method: 'POST',
+          headers: {{ 'Content-Type': 'application/json' }},
+          body: JSON.stringify({{ text: txt, enter: autoEnter }}),
+        }});
+        if (res.ok) {{
+          promptInput.value = '';
+          syncTextareaHeight();
+          promptInput.focus();
+        }} else {{
+          showHint('Gagal mengirim teks ke laptop', 2500);
+        }}
+      }} catch (_) {{
+        showHint('Koneksi putus saat kirim teks', 2500);
+      }} finally {{
+        sendBtn.disabled = false;
+      }}
+    }}
+
+    sendBtn.addEventListener('click', sendPromptText);
+
+    document.querySelectorAll('.qkeys button[data-k]').forEach((btn) => {{
+      btn.addEventListener('click', async () => {{
+        const k = btn.dataset.k;
+        try {{
+          await fetch('/key', {{
+            method: 'POST',
+            headers: {{ 'Content-Type': 'application/json' }},
+            body: JSON.stringify({{ key: k }}),
+          }});
+        }} catch (_) {{}}
+      }});
+    }});
 
     lockBtn.addEventListener('click', async (e) => {{
       e.stopPropagation();
@@ -915,9 +1163,9 @@ def make_handler(hub, username, password, start_ts, stop_callback):
           lockBtn.textContent = inputLocked ? 'UNLOCK INPUT' : 'LOCK INPUT';
           showHint(
             inputLocked
-              ? 'Keyboard, touchpad & touchscreen laptop DIKUNCI (auto-unlock saat STOP / HP putus 60d)'
-              : 'Input fisik laptop AKTIF kembali',
-            3600
+              ? 'Stealth Lock AKTIF: Input fisik dikunci & LCD laptop gelap 0% (auto-normal saat UNLOCK / STOP)'
+              : 'Input fisik & lampu LCD laptop AKTIF kembali',
+            3800
           );
         }}
       }} catch (_) {{}}
@@ -1198,6 +1446,51 @@ def make_handler(hub, username, password, start_ts, stop_callback):
                 return
 
             parsed = urllib.parse.urlparse(self.path)
+            if parsed.path == "/type":
+                cl = min(65536, int(self.headers.get("Content-Length") or "0"))
+                raw = self.rfile.read(cl).decode("utf-8", errors="replace") if cl > 0 else "{}"
+                try:
+                    payload = json.loads(raw)
+                except Exception:
+                    payload = {}
+                text = str(payload.get("text") or "")
+                send_enter = bool(payload.get("enter", True))
+                if len(text) > 16000:
+                    text = text[:16000]
+                ok, err = paste_remote_text(text, send_enter=send_enter)
+                status = 200 if ok else 500
+                body = json.dumps({"ok": ok, "error": err}).encode("utf-8")
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+
+            if parsed.path == "/key":
+                cl = min(1024, int(self.headers.get("Content-Length") or "0"))
+                raw = self.rfile.read(cl).decode("utf-8", errors="replace") if cl > 0 else "{}"
+                try:
+                    payload = json.loads(raw)
+                except Exception:
+                    payload = {}
+                kname = str(payload.get("key") or "").strip().lower()
+                if kname not in QUICK_KEYS:
+                    self.send_response(400)
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+                mods, keysym = QUICK_KEYS[kname]
+                ok, err = dispatch_hypr_key(mods, keysym)
+                status = 200 if ok else 500
+                body = json.dumps({"ok": ok, "error": err}).encode("utf-8")
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+
             if parsed.path == "/input-lock":
                 qs = urllib.parse.parse_qs(parsed.query)
                 want = (qs.get("locked") or ["0"])[0].strip().lower() in ("1", "true", "yes", "on")
@@ -1235,7 +1528,17 @@ def make_handler(hub, username, password, start_ts, stop_callback):
                 self.send_header("Connection", "close")
                 self.end_headers()
                 self.wfile.write(body)
+                self.wfile.flush()
                 self.close_connection = True
+                try:
+                    subprocess.Popen(
+                        ["systemd-run", "--user", "--quiet", "--collect", "/bin/bash", REMOTE_CTL, "screen", "stop"],
+                        stdout=subprocess.DEVNULL,
+                        stderr=subprocess.DEVNULL,
+                        start_new_session=True,
+                    )
+                except Exception:
+                    pass
                 threading.Thread(target=stop_callback, daemon=True).start()
                 return
 
@@ -1264,11 +1567,28 @@ def main():
     server_holder = {"srv": None}
     shutting_down = threading.Event()
 
+    def _spawn_detached_post_stop():
+        try:
+            subprocess.Popen(
+                ["systemd-run", "--user", "--quiet", "--collect", "/bin/bash", REMOTE_CTL, "post-stop-screen"],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
+        except Exception:
+            pass
+
     def shutdown_all(*_args):
         if shutting_down.is_set():
             return
         shutting_down.set()
         hub.stop()
+        # Hard-exit failsafe so stuck mobile streaming sockets can never keep Python alive
+        def _force_exit():
+            time.sleep(0.6)
+            _spawn_detached_post_stop()
+            os._exit(0)
+        threading.Thread(target=_force_exit, daemon=True).start()
         srv = server_holder.get("srv")
         if srv is not None:
             try:
@@ -1295,10 +1615,7 @@ def main():
         auto_off.cancel()
         hub.stop()
         srv.server_close()
-        try:
-            subprocess.Popen([REMOTE_CTL, "sync"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        except Exception:
-            pass
+        _spawn_detached_post_stop()
 
 
 if __name__ == "__main__":

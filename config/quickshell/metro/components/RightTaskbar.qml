@@ -61,9 +61,9 @@ PanelWindow {
         || SystemState.camInUse
         || SystemState.micInUse
     )
-    readonly property color urgentCueColor: (ThemeState.isRecording || ThemeState.cameraLiveActive || ThemeState.remoteScreenActive || SystemState.camInUse)
+    readonly property color urgentCueColor: (ThemeState.isRecording || ThemeState.cameraLiveActive || ThemeState.remoteScreenActive || SystemState.camInUse || (SystemState.micInUse && !SystemState.micSourceMuted))
         ? ThemeState.dangerColor
-        : ThemeState.warningColor
+        : ThemeState.textMuted
 
     function revealFromTouch() {
         if (ThemeState.screenLocked || fullOverlayActive) return;
@@ -666,86 +666,200 @@ PanelWindow {
         }
 
         // =========================================
-        // INDIKATOR KILL-SWITCH AKTIF (CAM / REM / REC — 1-KLIK STOP)
+        // INDIKATOR STATUS AKTIF SERAGAM (CAM / REM / REC / MIC)
         // =========================================
-        Rectangle {
-            id: camTray
+        Column {
+            id: activeBadgeCol
             visible: ThemeState.cameraLiveActive
+                || SystemState.camInUse
+                || ThemeState.remoteScreenActive
+                || ThemeState.isRecording
+                || SystemState.micInUse
             Layout.alignment: Qt.AlignHCenter
-            Layout.preferredWidth: 38
-            Layout.preferredHeight: 24
-            radius: 0
-            color: ThemeState.dangerColor
+            Layout.bottomMargin: 8
+            spacing: 4
 
-            Text {
-                anchors.centerIn: parent
-                text: "CAM"
-                color: "#ffffff"
-                font.family: ThemeState.fontFamily
-                font.pixelSize: 10
-                font.weight: Font.Bold
+            // Metro Camera Live Stream (1-klik stop)
+            Rectangle {
+                id: camTray
+                visible: ThemeState.cameraLiveActive
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: 38
+                height: 24
+                radius: 0
+                color: ThemeState.dangerColor
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "CAM"
+                    color: "#ffffff"
+                    font.family: ThemeState.fontFamily
+                    font.pixelSize: 10
+                    font.weight: Font.Bold
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    color: "#ffffff"
+                    opacity: camMouse.containsMouse ? 0.14 : 0
+                }
+
+                MouseArea {
+                    id: camMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onContainsMouseChanged: bar.tipFor(camTray, "Stop Camera Live Stream", containsMouse)
+                    onClicked: Quickshell.execDetached([Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/remote-control.sh", "cam", "stop"])
+                }
             }
 
-            MouseArea {
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onContainsMouseChanged: bar.tipFor(camTray, "Stop Camera Live Stream", containsMouse)
-                onClicked: Quickshell.execDetached([Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/remote-control.sh", "cam", "stop"])
-            }
-        }
+            // External App Webcam Active (sembunyi jika Metro Camera Live sudah aktif agar tidak dobel)
+            Rectangle {
+                id: hwCamTray
+                visible: SystemState.camInUse && !ThemeState.cameraLiveActive
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: 38
+                height: 24
+                radius: 0
+                color: ThemeState.dangerColor
 
-        Rectangle {
-            id: remTray
-            visible: ThemeState.remoteScreenActive
-            Layout.alignment: Qt.AlignHCenter
-            Layout.preferredWidth: 38
-            Layout.preferredHeight: 24
-            radius: 0
-            color: ThemeState.dangerColor
+                Text {
+                    anchors.centerIn: parent
+                    text: "CAM"
+                    color: "#ffffff"
+                    font.family: ThemeState.fontFamily
+                    font.pixelSize: 10
+                    font.weight: Font.Bold
+                }
 
-            Text {
-                anchors.centerIn: parent
-                text: "REM"
-                color: "#ffffff"
-                font.family: ThemeState.fontFamily
-                font.pixelSize: 10
-                font.weight: Font.Bold
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onContainsMouseChanged: bar.tipFor(remTray, "Stop Remote Screen View", containsMouse)
-                onClicked: Quickshell.execDetached([Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/remote-control.sh", "screen", "stop"])
-            }
-        }
-
-        Rectangle {
-            id: recTray
-            visible: ThemeState.isRecording
-            Layout.alignment: Qt.AlignHCenter
-            Layout.preferredWidth: 38
-            Layout.preferredHeight: 24
-            radius: 0
-            color: ThemeState.dangerColor
-
-            Text {
-                anchors.centerIn: parent
-                text: "REC"
-                color: "#ffffff"
-                font.family: ThemeState.fontFamily
-                font.pixelSize: 10
-                font.weight: Font.Bold
+                MouseArea {
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    onContainsMouseChanged: {
+                        const cApps = SystemState.camApps.length > 0 ? SystemState.camApps.join(", ") : "App";
+                        bar.tipFor(hwCamTray, "Camera: " + cApps, containsMouse);
+                    }
+                }
             }
 
-            MouseArea {
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onContainsMouseChanged: bar.tipFor(recTray, "Stop Screen Recording", containsMouse)
-                onClicked: Quickshell.execDetached([Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/screenrecord.sh", "stop"])
+            // Remote Screen View (1-klik stop)
+            Rectangle {
+                id: remTray
+                visible: ThemeState.remoteScreenActive
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: 38
+                height: 24
+                radius: 0
+                color: ThemeState.dangerColor
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "REM"
+                    color: "#ffffff"
+                    font.family: ThemeState.fontFamily
+                    font.pixelSize: 10
+                    font.weight: Font.Bold
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    color: "#ffffff"
+                    opacity: remMouse.containsMouse ? 0.14 : 0
+                }
+
+                MouseArea {
+                    id: remMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onContainsMouseChanged: bar.tipFor(remTray, "Stop Remote Screen View", containsMouse)
+                    onClicked: Quickshell.execDetached([Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/remote-control.sh", "screen", "stop"])
+                }
+            }
+
+            // Screen Recording (1-klik stop)
+            Rectangle {
+                id: recTray
+                visible: ThemeState.isRecording
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: 38
+                height: 24
+                radius: 0
+                color: ThemeState.dangerColor
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "REC"
+                    color: "#ffffff"
+                    font.family: ThemeState.fontFamily
+                    font.pixelSize: 10
+                    font.weight: Font.Bold
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    color: "#ffffff"
+                    opacity: recMouse.containsMouse ? 0.14 : 0
+                }
+
+                MouseArea {
+                    id: recMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onContainsMouseChanged: bar.tipFor(recTray, "Stop Screen Recording", containsMouse)
+                    onClicked: Quickshell.execDetached([Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/screenrecord.sh", "stop"])
+                }
+            }
+
+            // Microphone Active (Klik kiri: Mute/Unmute | Klik kanan: Audio)
+            Rectangle {
+                id: micTray
+                visible: SystemState.micInUse
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: 38
+                height: 24
+                radius: 0
+                color: SystemState.micSourceMuted ? ThemeState.surface2 : ThemeState.dangerColor
+                border.width: SystemState.micSourceMuted ? 1 : 0
+                border.color: ThemeState.dangerColor
+
+                Text {
+                    anchors.centerIn: parent
+                    text: "MIC"
+                    color: SystemState.micSourceMuted ? ThemeState.dangerColor : "#ffffff"
+                    font.family: ThemeState.fontFamily
+                    font.pixelSize: 10
+                    font.weight: Font.Bold
+                    font.strikeout: SystemState.micSourceMuted
+                }
+
+                Rectangle {
+                    anchors.fill: parent
+                    color: SystemState.micSourceMuted ? ThemeState.text : "#ffffff"
+                    opacity: micMouse.containsMouse ? 0.14 : 0
+                }
+
+                MouseArea {
+                    id: micMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    cursorShape: Qt.PointingHandCursor
+                    onContainsMouseChanged: {
+                        const mApps = SystemState.micApps.length > 0 ? SystemState.micApps.join(", ") : "App";
+                        const label = (SystemState.micSourceMuted ? "Mic (Muted): " : "Mic: ") + mApps + "\nClick: Mute/Unmute   Right-click: Audio";
+                        bar.tipFor(micTray, label, containsMouse);
+                    }
+                    onClicked: function(mouse) {
+                        if (mouse.button === Qt.RightButton) {
+                            ThemeState.toggleAudio();
+                        } else {
+                            SystemState.toggleMicPrivacyMute();
+                        }
+                    }
+                }
             }
         }
 
@@ -790,88 +904,6 @@ PanelWindow {
                     onClicked: {
                         const pt = sysTrayBtn.mapToItem(null, 0, sysTrayBtn.height / 2);
                         ThemeState.toggleTray(Math.round(pt.y));
-                    }
-                }
-            }
-
-            // Live Privacy Indicator (ONLY visible when an app actively captures Microphone or Webcam)
-            Rectangle {
-                id: privTray
-                visible: SystemState.micInUse || SystemState.camInUse
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: 44
-                height: (SystemState.micInUse && SystemState.camInUse) ? 46 : 30
-                radius: 0
-                color: SystemState.camInUse
-                    ? ThemeState.dangerColor
-                    : ((SystemState.micInUse && !SystemState.micSourceMuted) ? ThemeState.warningColor : ThemeState.surface2)
-                border.width: (!SystemState.camInUse && SystemState.micSourceMuted) ? 1 : 0
-                border.color: ThemeState.dangerColor
-
-                Column {
-                    anchors.centerIn: parent
-                    spacing: 4
-
-                    // Camera active icon
-                    Image {
-                        visible: SystemState.camInUse
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: 15
-                        height: 15
-                        sourceSize: Qt.size(15, 15)
-                        source: bar.svgUri(
-                            '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2.1">' +
-                            '<polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14"/></svg>'
-                        )
-                    }
-
-                    // Microphone active icon
-                    Image {
-                        visible: SystemState.micInUse
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: 15
-                        height: 15
-                        sourceSize: Qt.size(15, 15)
-                        source: {
-                            const fg = SystemState.camInUse
-                                ? "#ffffff"
-                                : (SystemState.micSourceMuted ? "#e51400" : "#000000");
-                            const slash = SystemState.micSourceMuted
-                                ? '<line x1="2" y1="2" x2="22" y2="22"/>'
-                                : '';
-                            return bar.svgUri(
-                                '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                                fg + '" stroke-width="2.1"><rect x="9" y="2" width="6" height="11"/><path d="M5 10a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/>' +
-                                slash + '</svg>'
-                            );
-                        }
-                    }
-                }
-
-                MouseArea {
-                    id: privMouse
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    acceptedButtons: Qt.LeftButton | Qt.RightButton
-                    cursorShape: Qt.PointingHandCursor
-                    onContainsMouseChanged: {
-                        const lines = [];
-                        if (SystemState.camInUse) {
-                            const cApps = SystemState.camApps.length > 0 ? SystemState.camApps.join(", ") : "App";
-                            lines.push("Camera: " + cApps);
-                        }
-                        if (SystemState.micInUse) {
-                            const mApps = SystemState.micApps.length > 0 ? SystemState.micApps.join(", ") : "App";
-                            lines.push((SystemState.micSourceMuted ? "Mic (Muted): " : "Microphone: ") + mApps);
-                        }
-                        bar.tipFor(privTray, lines.join("\n"), containsMouse);
-                    }
-                    onClicked: function(mouse) {
-                        if (mouse.button === Qt.RightButton) {
-                            ThemeState.toggleAudio();
-                        } else {
-                            SystemState.toggleMicPrivacyMute();
-                        }
                     }
                 }
             }

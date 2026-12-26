@@ -54,7 +54,7 @@ Rectangle {
     // Real-time PipeWire Audio Spectrum (hanya aktif saat Start Screen terbuka & musik diputar -> 0% CPU saat tutup)
     Process {
         id: spectrumProc
-        command: ["python3", Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/audio-spectrum.py"]
+        command: [Quickshell.env("HOME") + "/.local/bin/metro-core", "audio-spectrum"]
         running: root.visible && ThemeState.overlayOpen && ThemeState.activeTab === "start" && SystemState.isPlaying
         stdout: SplitParser {
             onRead: function(data) {

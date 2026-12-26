@@ -10,6 +10,6 @@ HEX=$(hyprpicker -f hex 2>/dev/null | tr -d '[:space:]' || true)
 [ -z "$HEX" ] && exit 0
 
 printf '%s' "$HEX" | wl-copy
-printf '%s' "$HEX" | python3 "$HOME/.config/quickshell/metro/scripts/clip-store.py" store 2>/dev/null || true
+printf '%s' "$HEX" | "$HOME/.local/bin/metro-core" clip-store store 2>/dev/null || true
 qs ipc -c metro call metro showToast "Color copied: $HEX" >/dev/null 2>&1 || \
     notify-send -a "Color Picker" -t 3500 "Color copied" "$HEX"

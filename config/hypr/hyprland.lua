@@ -53,8 +53,8 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("hypridle")
     hl.exec_cmd("/usr/bin/kdeconnectd")
     hl.exec_cmd("udiskie --no-tray")
-    hl.exec_cmd("wl-paste --type text --watch python3 /home/pipa/.config/quickshell/metro/scripts/clip-store.py store")
-    hl.exec_cmd("wl-paste --type image/png --watch python3 /home/pipa/.config/quickshell/metro/scripts/clip-store.py store-image-stdin")
+    hl.exec_cmd("wl-paste --type text --watch /home/pipa/.local/bin/metro-core clip-store store")
+    hl.exec_cmd("wl-paste --type image/png --watch /home/pipa/.local/bin/metro-core clip-store store-image-stdin")
 end)
 
 --------------------------------------

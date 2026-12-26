@@ -217,7 +217,7 @@ PanelWindow {
     // Real-time PipeWire FFT capture
     Process {
         id: partySpectrumProc
-        command: ["python3", Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/audio-spectrum.py"]
+        command: [Quickshell.env("HOME") + "/.local/bin/metro-core", "audio-spectrum"]
         running: partyWin.visible
         stdout: SplitParser {
             onRead: function(data) {

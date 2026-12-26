@@ -77,7 +77,7 @@ PanelWindow {
                 Quickshell.execDetached([
                     "sh", "-c",
                     "wl-copy --type image/png < \"$1\" && " +
-                    "python3 \"$HOME/.config/quickshell/metro/scripts/clip-store.py\" store-image \"$1\" >/dev/null 2>&1; " +
+                    "\"$HOME/.local/bin/metro-core\" clip-store store-image \"$1\" >/dev/null 2>&1; " +
                     "rm -f \"$1\"; " +
                     "case \"$2\" in /tmp/metro-edit-*) rm -f \"$2\" ;; esac",
                     "sh", tmpOut, srcPath
@@ -112,13 +112,13 @@ PanelWindow {
                         "mv \"$1\" \"$OUT\" && " +
                         "rm -f \"$2\" && " +
                         "wl-copy --type image/png < \"$OUT\" && " +
-                        "python3 \"$HOME/.config/quickshell/metro/scripts/clip-store.py\" store-image \"$OUT\" >/dev/null 2>&1",
+                        "\"$HOME/.local/bin/metro-core\" clip-store store-image \"$OUT\" >/dev/null 2>&1",
                         "sh", tmpOut, srcPath
                     ]);
                 } else {
                     Quickshell.execDetached([
                         "sh", "-c",
-                        "wl-copy --type image/png < \"$1\" && python3 \"$HOME/.config/quickshell/metro/scripts/clip-store.py\" store-image \"$1\" >/dev/null 2>&1",
+                        "wl-copy --type image/png < \"$1\" && \"$HOME/.local/bin/metro-core\" clip-store store-image \"$1\" >/dev/null 2>&1",
                         "sh", tmpOut
                     ]);
                 }

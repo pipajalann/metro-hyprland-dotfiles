@@ -50,7 +50,7 @@ case "$MODE" in
         TMP_FULL="/tmp/metro-ss-full-$$-$(date +%s%N).png"
         grim "$TMP_FULL"
         wl-copy --type image/png < "$TMP_FULL"
-        python3 "$HOME/.config/quickshell/metro/scripts/clip-store.py" store-image "$TMP_FULL" >/dev/null 2>&1 || true
+        "$HOME/.local/bin/metro-core" clip-store store-image "$TMP_FULL" >/dev/null 2>&1 || true
         qs ipc -c metro call metro showToast "Full screen copied to clipboard" >/dev/null 2>&1 || \
             notify-send "Screenshot" "Full screen copied to clipboard"
         ;;
@@ -59,7 +59,7 @@ case "$MODE" in
         OUT_FILE="$OUT_DIR/screenshot-$(date +%Y%m%d-%H%M%S).png"
         grim "$OUT_FILE"
         wl-copy --type image/png < "$OUT_FILE"
-        python3 "$HOME/.config/quickshell/metro/scripts/clip-store.py" store-image "$OUT_FILE" >/dev/null 2>&1 || true
+        "$HOME/.local/bin/metro-core" clip-store store-image "$OUT_FILE" >/dev/null 2>&1 || true
         qs ipc -c metro call metro showToast "Saved to Pictures/Screenshots" >/dev/null 2>&1 || \
             notify-send "Screenshot" "Saved to Pictures/Screenshots"
         ;;

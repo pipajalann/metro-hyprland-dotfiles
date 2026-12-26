@@ -288,10 +288,10 @@ def copy_to_clipboard(path):
     except Exception:
         pass
     try:
-        clip_script = os.path.expanduser("~/.config/quickshell/metro/scripts/clip-store.py")
-        if os.path.isfile(clip_script):
+        metro_core = os.path.expanduser("~/.local/bin/metro-core")
+        if os.path.isfile(metro_core):
             subprocess.run(
-                ["python3", clip_script, "store-image", path],
+                [metro_core, "clip-store", "store-image", path],
                 stdout=subprocess.DEVNULL,
                 stderr=subprocess.DEVNULL,
                 timeout=4,

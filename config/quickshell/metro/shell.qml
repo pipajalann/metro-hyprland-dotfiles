@@ -432,10 +432,10 @@ ShellRoot {
     MetroNotifications {}
     MetroPolkitAgent {}
 
-    // Ultra-lightweight touchscreen gesture daemon (0 MB RAM when Touchscreen: OFF, 0% idle CPU when ON)
+    // Native Rust touchscreen gesture daemon (~1 MB RSS, 0% idle CPU when ON)
     Process {
         id: touchGestureProc
-        command: ["python3", Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/touch-gestures.py"]
+        command: [Quickshell.env("HOME") + "/.local/bin/metro-core", "touch-gestures"]
         running: ThemeState.touchscreenEnabled
         stdout: SplitParser {
             onRead: function(line) {

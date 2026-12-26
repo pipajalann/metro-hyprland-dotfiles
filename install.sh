@@ -97,6 +97,19 @@ if [ "$DRY_RUN" -eq 0 ]; then
     fi
 
     chmod +x "$HOME/.config/quickshell/metro/scripts/"*.sh "$HOME/.config/quickshell/metro/scripts/"*.py 2>/dev/null || true
+
+    # Build and install native Rust metro-core engine if Cargo is available
+    CARGO_BIN="$(command -v cargo 2>/dev/null || true)"
+    [ -z "$CARGO_BIN" ] && [ -x "$HOME/.cargo/bin/cargo" ] && CARGO_BIN="$HOME/.cargo/bin/cargo"
+    if [ -n "$CARGO_BIN" ] && [ -f "$REPO_DIR/metro-core/Cargo.toml" ]; then
+        log "Building native Rust engine (metro-core)..."
+        if (cd "$REPO_DIR/metro-core" && "$CARGO_BIN" build --release); then
+            install -Dm755 "$REPO_DIR/metro-core/target/release/metro-core" "$HOME/.local/bin/metro-core"
+            log "Installed $HOME/.local/bin/metro-core"
+        else
+            log "Warning: metro-core build failed; check Rust toolchain."
+        fi
+    fi
 fi
 
 # 5. Dependency check (informational)

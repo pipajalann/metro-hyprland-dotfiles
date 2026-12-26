@@ -6,18 +6,37 @@ export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 TARGET="${1:-sync}"
 ACTION="${2:-status}"
 
+METRO_CORE="$HOME/.local/bin/metro-core"
 CAM_SCRIPT="$HOME/.config/quickshell/metro/scripts/cam-stream.py"
 SCREEN_SCRIPT="$HOME/.config/quickshell/metro/scripts/screen-stream.py"
+CERT_DIR="$HOME/.config/quickshell/metro/certs"
+
+cam_url_for_ip() {
+    local IP="$1"
+    if [ -r "$CERT_DIR/tailscale.crt" ] && [ -r "$CERT_DIR/tailscale.key" ] && [ -r "$CERT_DIR/fqdn.txt" ]; then
+        local FQDN
+        FQDN=$(tr -d '[:space:]' < "$CERT_DIR/fqdn.txt" 2>/dev/null || true)
+        if [ -n "$FQDN" ]; then
+            printf 'https://%s:8765\n' "$FQDN"
+            return 0
+        fi
+    fi
+    printf 'http://%s:8765\n' "$IP"
+}
 
 is_screen_on() {
-    pgrep -f "^(/usr/bin/)?python3 .*quickshell/metro/scripts/screen-stream\.py$" >/dev/null 2>&1
+    pgrep -f "metro-core screen-stream$|^(/usr/bin/)?python3 .*quickshell/metro/scripts/screen-stream\.py$" >/dev/null 2>&1
 }
 
 is_cam_on() {
-    pgrep -f "^(/usr/bin/)?python3 .*quickshell/metro/scripts/cam-stream\.py$" >/dev/null 2>&1
+    pgrep -f "metro-core cam-stream$|^(/usr/bin/)?python3 .*quickshell/metro/scripts/cam-stream\.py$" >/dev/null 2>&1
 }
 
 unlock_builtin_input() {
+    if [ -x "$METRO_CORE" ]; then
+        "$METRO_CORE" screen-stream --unlock-input >/dev/null 2>&1 || true
+        return 0
+    fi
     python3 - <<'PY' >/dev/null 2>&1 || true
 import json, os, subprocess
 lock_file = "/tmp/metro-locked-devices.json"
@@ -71,6 +90,18 @@ try:
         os.remove(lock_file)
 except Exception:
     pass
+bf = "/tmp/metro-saved-brightness"
+if os.path.isfile(bf):
+    pct = 45
+    try:
+        pct = max(10, min(100, int(open(bf, "r", encoding="utf-8").read().strip())))
+    except Exception:
+        pct = 45
+    subprocess.run(["brightnessctl", "set", f"{pct}%"], capture_output=True, timeout=2)
+    try:
+        os.remove(bf)
+    except Exception:
+        pass
 PY
 }
 
@@ -99,10 +130,19 @@ share_url_to_phone() {
 start_cam_server() {
     if ! is_cam_on; then
         systemctl --user reset-failed metro-cam.service >/dev/null 2>&1 || true
-        systemd-run --user --quiet --collect --unit=metro-cam \
-            -p StandardOutput=truncate:/tmp/metro-cam.log \
-            -p StandardError=inherit \
-            /usr/bin/python3 "$CAM_SCRIPT" >/dev/null 2>&1
+        if [ -x "$METRO_CORE" ]; then
+            systemd-run --user --quiet --collect --unit=metro-cam \
+                -p StandardOutput=truncate:/tmp/metro-cam.log \
+                -p StandardError=inherit \
+                -p "ExecStopPost=$HOME/.config/quickshell/metro/scripts/remote-control.sh sync" \
+                "$METRO_CORE" cam-stream >/dev/null 2>&1
+        else
+            systemd-run --user --quiet --collect --unit=metro-cam \
+                -p StandardOutput=truncate:/tmp/metro-cam.log \
+                -p StandardError=inherit \
+                -p "ExecStopPost=$HOME/.config/quickshell/metro/scripts/remote-control.sh sync" \
+                /usr/bin/python3 "$CAM_SCRIPT" >/dev/null 2>&1
+        fi
         for _ in $(seq 1 20); do
             ss -tln 2>/dev/null | grep -q ":8765 " && break
             sleep 0.1
@@ -113,10 +153,19 @@ start_cam_server() {
 start_screen_server() {
     if ! is_screen_on; then
         systemctl --user reset-failed metro-screen.service >/dev/null 2>&1 || true
-        systemd-run --user --quiet --collect --unit=metro-screen \
-            -p StandardOutput=truncate:/tmp/metro-screen.log \
-            -p StandardError=inherit \
-            /usr/bin/python3 "$SCREEN_SCRIPT" >/dev/null 2>&1
+        if [ -x "$METRO_CORE" ]; then
+            systemd-run --user --quiet --collect --unit=metro-screen \
+                -p StandardOutput=truncate:/tmp/metro-screen.log \
+                -p StandardError=inherit \
+                -p "ExecStopPost=$HOME/.config/quickshell/metro/scripts/remote-control.sh post-stop-screen" \
+                "$METRO_CORE" screen-stream >/dev/null 2>&1
+        else
+            systemd-run --user --quiet --collect --unit=metro-screen \
+                -p StandardOutput=truncate:/tmp/metro-screen.log \
+                -p StandardError=inherit \
+                -p "ExecStopPost=$HOME/.config/quickshell/metro/scripts/remote-control.sh post-stop-screen" \
+                /usr/bin/python3 "$SCREEN_SCRIPT" >/dev/null 2>&1
+        fi
         for _ in $(seq 1 20); do
             ss -tln 2>/dev/null | grep -q ":8766 " && break
             sleep 0.1
@@ -128,11 +177,43 @@ case "$TARGET" in
     sync)
         sync_metro
         ;;
+    post-stop-screen)
+        unlock_builtin_input
+        sync_metro
+        ;;
     lock)
         unlock_builtin_input
         if ! qs ipc -c metro call metro lockScreen >/dev/null 2>&1; then
             pidof hyprlock >/dev/null 2>&1 || hyprlock >/dev/null 2>&1 &
         fi
+        ;;
+    https-setup)
+        if [ "${EUID:-$(id -u)}" -ne 0 ]; then
+            echo "Jalankan pakai sudo: sudo $0 https-setup" >&2
+            exit 1
+        fi
+        REAL_USER="${SUDO_USER:-pipa}"
+        REAL_HOME=$(getent passwd "$REAL_USER" | cut -d: -f6)
+        CDIR="$REAL_HOME/.config/quickshell/metro/certs"
+        FQDN=$(tailscale status --json 2>/dev/null | python3 -c "import json,sys; d=json.load(sys.stdin); print((d.get('Self',{}).get('DNSName') or '').rstrip('.'))" 2>/dev/null || true)
+        if [ -z "$FQDN" ]; then
+            echo "Gagal deteksi nama MagicDNS Tailscale. Pastikan Tailscale aktif & MagicDNS ON di https://login.tailscale.com/admin/dns" >&2
+            exit 1
+        fi
+        mkdir -p "$CDIR"
+        echo "Mengambil sertifikat HTTPS resmi Tailscale untuk: $FQDN ..."
+        if ! tailscale cert --cert-file "$CDIR/tailscale.crt" --key-file "$CDIR/tailscale.key" "$FQDN"; then
+            echo "" >&2
+            echo "Belum aktif! Buka https://login.tailscale.com/admin/dns -> aktifkan 'MagicDNS' dan 'HTTPS Certificates', lalu jalankan command ini lagi." >&2
+            exit 1
+        fi
+        printf '%s\n' "$FQDN" > "$CDIR/fqdn.txt"
+        chown -R "$REAL_USER:$REAL_USER" "$CDIR"
+        chmod 700 "$CDIR"
+        chmod 644 "$CDIR/tailscale.crt" "$CDIR/fqdn.txt"
+        chmod 600 "$CDIR/tailscale.key"
+        echo "Berhasil! Sertifikat HTTPS tersimpan di $CDIR"
+        echo "URL Kamera HTTPS kamu: https://${FQDN}:8765"
         ;;
     screen)
         case "$ACTION" in
@@ -170,13 +251,13 @@ case "$TARGET" in
                 ;;
             stop)
                 systemctl --user stop metro-screen.service >/dev/null 2>&1 || true
-                pkill -f "^(/usr/bin/)?python3 .*quickshell/metro/scripts/screen-stream\.py$" 2>/dev/null || true
+                pkill -f "metro-core screen-stream$|^(/usr/bin/)?python3 .*quickshell/metro/scripts/screen-stream\.py$" 2>/dev/null || true
                 for _ in $(seq 1 15); do
                     is_screen_on || break
                     sleep 0.1
                 done
                 if is_screen_on; then
-                    pkill -9 -f "^(/usr/bin/)?python3 .*quickshell/metro/scripts/screen-stream\.py$" 2>/dev/null || true
+                    pkill -9 -f "metro-core screen-stream$|^(/usr/bin/)?python3 .*quickshell/metro/scripts/screen-stream\.py$" 2>/dev/null || true
                     sleep 0.1
                 fi
                 unlock_builtin_input
@@ -214,7 +295,8 @@ case "$TARGET" in
                 start_cam_server
                 sync_metro
                 if is_cam_on; then
-                    toast "Camera live: http://${TS_IP}:8765 (30m)"
+                    CAM_URL=$(cam_url_for_ip "$TS_IP")
+                    toast "Camera live: ${CAM_URL} (30m)"
                 else
                     toast "Failed to start camera stream"
                 fi
@@ -229,23 +311,26 @@ case "$TARGET" in
                 start_cam_server
                 sync_metro
                 if is_cam_on; then
-                    share_url_to_phone "http://${TS_IP}:8765"
-                    toast "Opened camera on phone: http://${TS_IP}:8765"
+                    CAM_URL=$(cam_url_for_ip "$TS_IP")
+                    share_url_to_phone "$CAM_URL"
+                    toast "Opened camera on phone: ${CAM_URL}"
                 else
                     toast "Failed to start camera stream"
                 fi
                 ;;
             stop)
                 systemctl --user stop metro-cam.service >/dev/null 2>&1 || true
-                pkill -f "^(/usr/bin/)?python3 .*quickshell/metro/scripts/cam-stream\.py$" 2>/dev/null || true
+                pkill -f "metro-core cam-stream$|^(/usr/bin/)?python3 .*quickshell/metro/scripts/cam-stream\.py$" 2>/dev/null || true
                 pkill -f "ffmpeg.*${DEVICE:-/dev/video0}" 2>/dev/null || true
+                pkill -f "pw-cat --playback --raw --rate 16000" 2>/dev/null || true
                 for _ in $(seq 1 15); do
                     is_cam_on || break
                     sleep 0.1
                 done
                 if is_cam_on; then
-                    pkill -9 -f "^(/usr/bin/)?python3 .*quickshell/metro/scripts/cam-stream\.py$" 2>/dev/null || true
+                    pkill -9 -f "metro-core cam-stream$|^(/usr/bin/)?python3 .*quickshell/metro/scripts/cam-stream\.py$" 2>/dev/null || true
                     pkill -9 -f "ffmpeg.*${DEVICE:-/dev/video0}" 2>/dev/null || true
+                    pkill -9 -f "pw-cat --playback --raw --rate 16000" 2>/dev/null || true
                     sleep 0.1
                 fi
                 sync_metro
@@ -255,7 +340,11 @@ case "$TARGET" in
                 is_cam_on && echo "on" || echo "off"
                 ;;
             ensure-auth)
-                python3 "$CAM_SCRIPT" --ensure-auth
+                if [ -x "$METRO_CORE" ]; then
+                    "$METRO_CORE" cam-stream --ensure-auth
+                else
+                    python3 "$CAM_SCRIPT" --ensure-auth
+                fi
                 ;;
             *)
                 exit 1

@@ -115,7 +115,7 @@ PanelWindow {
         const cmd = isFull
             ? (
                 "wl-copy --type image/png < \"$1\" && " +
-                "python3 \"$HOME/.config/quickshell/metro/scripts/clip-store.py\" store-image \"$1\" >/dev/null 2>&1; " +
+                "\"$HOME/.local/bin/metro-core\" clip-store store-image \"$1\" >/dev/null 2>&1; " +
                 "rm -f \"$1\"; " +
                 "qs ipc -c metro call metro showToast 'Copied to clipboard' >/dev/null 2>&1 || true"
             )
@@ -124,7 +124,7 @@ PanelWindow {
                 "magick \"$1\" -crop \"${2}x${3}+${4}+${5}\" +repage \"$CROP\" && " +
                 "rm -f \"$1\" && " +
                 "wl-copy --type image/png < \"$CROP\" && " +
-                "python3 \"$HOME/.config/quickshell/metro/scripts/clip-store.py\" store-image \"$CROP\" >/dev/null 2>&1; " +
+                "\"$HOME/.local/bin/metro-core\" clip-store store-image \"$CROP\" >/dev/null 2>&1; " +
                 "rm -f \"$CROP\"; " +
                 "qs ipc -c metro call metro showToast 'Copied to clipboard' >/dev/null 2>&1 || true"
             );
@@ -144,7 +144,7 @@ PanelWindow {
             "mkdir -p \"$HOME/Pictures/Screenshots\" && " +
             cropStep + " && " +
             "wl-copy --type image/png < \"$OUT\" && " +
-            "python3 \"$HOME/.config/quickshell/metro/scripts/clip-store.py\" store-image \"$OUT\" >/dev/null 2>&1; " +
+            "\"$HOME/.local/bin/metro-core\" clip-store store-image \"$OUT\" >/dev/null 2>&1; " +
             "qs ipc -c metro call metro showToast 'Saved to Pictures/Screenshots' >/dev/null 2>&1 || true";
         Quickshell.execDetached(["sh", "-c", cmd, "sh", src, String(r.pw), String(r.ph), String(r.px), String(r.py)]);
     }

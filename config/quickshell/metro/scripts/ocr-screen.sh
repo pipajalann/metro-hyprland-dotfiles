@@ -5,7 +5,7 @@ MODE="${1:-area}"
 ARG2="${2:-}"
 ARG3="${3:-}"
 
-CLIP_SCRIPT="$HOME/.config/quickshell/metro/scripts/clip-store.py"
+METRO_CORE="$HOME/.local/bin/metro-core"
 TMP_FULL=""
 TMP_CROP=""
 TMP_PREP=""
@@ -50,7 +50,7 @@ run_ocr_on_file() {
 
     if [ -n "$TEXT" ]; then
         printf '%s' "$TEXT" | wl-copy
-        printf '%s' "$TEXT" | python3 "$CLIP_SCRIPT" store 2>/dev/null || true
+        printf '%s' "$TEXT" | "$METRO_CORE" clip-store store 2>/dev/null || true
         local CHARS="${#TEXT}"
         qs ipc -c metro call metro showToast "Text copied (${CHARS} chars)" >/dev/null 2>&1 || \
             notify-send -a "OCR" -t 4000 "Text copied" "${CHARS} characters copied to clipboard"

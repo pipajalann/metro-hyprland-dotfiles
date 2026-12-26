@@ -34,11 +34,11 @@ cp -a \
     "$HOME/.config/quickshell/metro/scripts" \
     "$REPO_DIR/config/quickshell/metro/"
 
-rm -rf "$REPO_DIR/config/quickshell/metro/scripts/__pycache__"
+rm -rf "$REPO_DIR/config/quickshell/metro/scripts/__pycache__" "$REPO_DIR/config/quickshell/metro/certs"
 rm -f \
     "$REPO_DIR/config/quickshell/metro/state.json" \
     "$REPO_DIR/config/quickshell/metro/cam-auth.json"
-find "$REPO_DIR" \( -name "*.pyc" -o -name "*.bak" -o -name "*.tmp" \) -delete
+find "$REPO_DIR" \( -name "*.pyc" -o -name "*.bak" -o -name "*.tmp" -o -name "*.key" -o -name "*.crt" -o -name "*.pem" \) -delete
 
 # Terminal & CLI configs
 [ -f "$HOME/.config/alacritty/alacritty.toml" ] && cp -a "$HOME/.config/alacritty/alacritty.toml" "$REPO_DIR/config/alacritty/"

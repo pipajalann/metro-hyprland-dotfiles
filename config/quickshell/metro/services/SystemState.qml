@@ -768,7 +768,7 @@ Singleton {
     property var camApps: []
     property var usbDrives: []
     property bool usbBusy: false
-    readonly property string hwWatchScript: Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/hw-watch.py"
+    readonly property string hwWatchBin: Quickshell.env("HOME") + "/.local/bin/metro-core"
 
     function refreshHardwarePrivacy() {
         if (!hwWatchProc.running) hwWatchProc.running = true;
@@ -785,7 +785,7 @@ Singleton {
         usbActionProc.outJson = "";
         usbActionProc.streamDone = false;
         usbActionProc.exitDone = false;
-        usbActionProc.command = ["python3", root.hwWatchScript, "usb-open", dev];
+        usbActionProc.command = [root.hwWatchBin, "hw-watch", "usb-open", dev];
         usbActionProc.running = true;
     }
 
@@ -796,13 +796,13 @@ Singleton {
         usbActionProc.outJson = "";
         usbActionProc.streamDone = false;
         usbActionProc.exitDone = false;
-        usbActionProc.command = ["python3", root.hwWatchScript, "usb-eject", dev];
+        usbActionProc.command = [root.hwWatchBin, "hw-watch", "usb-eject", dev];
         usbActionProc.running = true;
     }
 
     Process {
         id: hwWatchProc
-        command: ["python3", root.hwWatchScript, "status"]
+        command: [root.hwWatchBin, "hw-watch", "status"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
@@ -820,7 +820,7 @@ Singleton {
 
     Process {
         id: micMuteProc
-        command: ["python3", root.hwWatchScript, "toggle-mic"]
+        command: [root.hwWatchBin, "hw-watch", "toggle-mic"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {

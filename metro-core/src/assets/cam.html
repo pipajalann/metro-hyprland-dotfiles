@@ -1,0 +1,286 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=4,user-scalable=yes">
+<title>Metro Camera</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:#000;color:#fff;font-family:system-ui,-apple-system,sans-serif;height:100%;display:flex;flex-direction:column;overflow:hidden}
+  header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;background:#0d0d0d;border-bottom:1px solid #2a2a2a}
+  .meta{font-size:12px;color:#9a9a9a;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .meta strong{color:#fff;font-weight:600}
+  .pill{font-family:ui-monospace,monospace;font-size:10px;padding:2px 6px;border:1px solid #333;color:#ccc}
+  .pill.tls{border-color:#00aba9;color:#00aba9}
+  button{border:1px solid #333;background:#1a1a1a;color:#ddd;padding:7px 12px;font-size:12px;font-weight:600;border-radius:0;cursor:pointer;letter-spacing:.3px;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+  button.stop{background:#e51400;color:#fff;border-color:#e51400}
+  main{flex:1;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#000;min-height:0;position:relative}
+  img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+  .dock{display:flex;flex-direction:column;gap:8px;padding:10px 12px;background:#0d0d0d;border-top:1px solid #2a2a2a}
+  .row{display:flex;align-items:center;gap:8px}
+  #pttBtn{flex:1;padding:14px 12px;font-size:13px;background:#1a1a1a;color:#fff;border:1px solid #444;position:relative;overflow:hidden}
+  #pttBtn.talking{background:#e51400;border-color:#e51400;color:#fff}
+  #lvlBar{position:absolute;left:0;bottom:0;height:3px;width:0%;background:#fff;transition:width 60ms linear}
+  #liveBtn.active{background:#e51400;border-color:#e51400;color:#fff}
+  #listenBtn.active{background:#fff;border-color:#fff;color:#000}
+  #statusLine{font-size:11px;color:#9a9a9a;min-height:14px;text-align:center}
+  #statusLine.warn{color:#f0a30a}
+</style>
+</head>
+<body>
+  <header>
+    <div class="meta">
+      <strong>PIPAJALAN</strong>
+      <span class="pill {{TLS_CLS}}">{{TLS_BADGE}}</span>
+      <span>720p (~{{REM_MIN}}m)</span>
+    </div>
+    <form id="stopForm" method="POST" action="/stop" style="margin:0"><button type="submit" id="stopBtn" class="stop">STOP</button></form>
+  </header>
+  <main><img id="feedImg" src="/stream" alt="Live Camera"></main>
+  <section class="dock">
+    <div class="row">
+      <button type="button" id="pttBtn">HOLD TO TALK<span id="lvlBar"></span></button>
+      <button type="button" id="liveBtn">LIVE MIC</button>
+      <button type="button" id="listenBtn">LISTEN</button>
+    </div>
+    <div id="statusLine">Interkom siap — tahan HOLD TO TALK untuk bicara ke speaker laptop</div>
+  </section>
+  <audio id="roomAudio" preload="none" style="display:none"></audio>
+  <script>
+    const stopForm = document.getElementById('stopForm');
+    const stopBtn = document.getElementById('stopBtn');
+    const feedImg = document.getElementById('feedImg');
+    const pttBtn = document.getElementById('pttBtn');
+    const liveBtn = document.getElementById('liveBtn');
+    const listenBtn = document.getElementById('listenBtn');
+    const lvlBar = document.getElementById('lvlBar');
+    const statusLine = document.getElementById('statusLine');
+    const roomAudio = document.getElementById('roomAudio');
+
+    let stopping = false;
+    let listening = false;
+    let liveMicOn = false;
+    let pttHeld = false;
+    let micStream = null;
+    let audioCtx = null;
+    let micSource = null;
+    let procNode = null;
+    let pcmAccum = [];
+    let pcmSamples = 0;
+    let sendChain = Promise.resolve();
+    let pendingPosts = 0;
+
+    function setStatus(msg, isWarn = false) {
+      statusLine.textContent = msg;
+      statusLine.classList.toggle('warn', isWarn);
+    }
+
+    function isTalking() {
+      return pttHeld || liveMicOn;
+    }
+
+    function downsampleTo16kInt16(float32, inRate) {
+      const outRate = 16000;
+      if (inRate === outRate) {
+        const out = new Int16Array(float32.length);
+        for (let i = 0; i < float32.length; i++) {
+          const s = Math.max(-1, Math.min(1, float32[i]));
+          out[i] = s < 0 ? s * 32768 : s * 32767;
+        }
+        return out;
+      }
+      const ratio = inRate / outRate;
+      const outLen = Math.max(1, Math.floor(float32.length / ratio));
+      const out = new Int16Array(outLen);
+      for (let i = 0; i < outLen; i++) {
+        const start = Math.floor(i * ratio);
+        const end = Math.min(float32.length, Math.floor((i + 1) * ratio));
+        let sum = 0, cnt = 0;
+        for (let j = start; j < end; j++) { sum += float32[j]; cnt++; }
+        const s = Math.max(-1, Math.min(1, cnt ? (sum / cnt) : 0));
+        out[i] = s < 0 ? s * 32768 : s * 32767;
+      }
+      return out;
+    }
+
+    function pushPcmChunk(int16Arr) {
+      if (pendingPosts > 3) return;
+      pendingPosts++;
+      const bytes = new Uint8Array(int16Arr.buffer, int16Arr.byteOffset, int16Arr.byteLength);
+      sendChain = sendChain.then(() =>
+        fetch('/talk-chunk', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/octet-stream' },
+          body: bytes,
+        }).catch(() => {}).finally(() => { pendingPosts = Math.max(0, pendingPosts - 1); })
+      );
+    }
+
+    async function ensureMicReady() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setStatus('Browser butuh HTTPS untuk izin Mic — jalankan setup Tailscale HTTPS di laptop', true);
+        return false;
+      }
+      if (micStream && audioCtx) {
+        if (audioCtx.state === 'suspended') await audioCtx.resume();
+        return true;
+      }
+      try {
+        micStream = await navigator.mediaDevices.getUserMedia({
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+            autoGainControl: true,
+            channelCount: 1,
+          },
+          video: false,
+        });
+        const AC = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AC();
+        if (audioCtx.state === 'suspended') await audioCtx.resume();
+        micSource = audioCtx.createMediaStreamSource(micStream);
+        procNode = audioCtx.createScriptProcessor(4096, 1, 1);
+        const zeroGain = audioCtx.createGain();
+        zeroGain.gain.value = 0;
+        procNode.onaudioprocess = (ev) => {
+          if (!isTalking()) {
+            lvlBar.style.width = '0%';
+            return;
+          }
+          const input = ev.inputBuffer.getChannelData(0);
+          let peak = 0;
+          for (let i = 0; i < input.length; i += 8) {
+            const a = Math.abs(input[i]);
+            if (a > peak) peak = a;
+          }
+          lvlBar.style.width = Math.min(100, Math.round(peak * 160)) + '%';
+          const down = downsampleTo16kInt16(input, audioCtx.sampleRate);
+          pcmAccum.push(down);
+          pcmSamples += down.length;
+          if (pcmSamples >= 3200) {
+            const merged = new Int16Array(pcmSamples);
+            let off = 0;
+            for (const part of pcmAccum) {
+              merged.set(part, off);
+              off += part.length;
+            }
+            pcmAccum = [];
+            pcmSamples = 0;
+            pushPcmChunk(merged);
+          }
+        };
+        micSource.connect(procNode);
+        procNode.connect(zeroGain);
+        zeroGain.connect(audioCtx.destination);
+        return true;
+      } catch (err) {
+        setStatus('Izin Mic ditolak/gagal: ' + (err && err.name ? err.name : err), true);
+        return false;
+      }
+    }
+
+    function flushTalkEnd() {
+      if (pcmSamples > 0) {
+        const merged = new Int16Array(pcmSamples);
+        let off = 0;
+        for (const part of pcmAccum) {
+          merged.set(part, off);
+          off += part.length;
+        }
+        pcmAccum = [];
+        pcmSamples = 0;
+        pushPcmChunk(merged);
+      }
+      lvlBar.style.width = '0%';
+      sendChain = sendChain.then(() => fetch('/talk-end', { method: 'POST' }).catch(() => {}));
+    }
+
+    function updateTalkUi() {
+      const talking = isTalking();
+      pttBtn.classList.toggle('talking', pttHeld);
+      liveBtn.classList.toggle('active', liveMicOn);
+      if (listening) roomAudio.muted = talking;
+      if (talking) {
+        setStatus(liveMicOn ? 'LIVE MIC ON — suara langsung keluar di speaker laptop' : 'BICARA... (lepas tombol untuk berhenti)');
+      } else {
+        setStatus(listening ? 'LISTEN ON — mendengarkan mic ruangan laptop' : 'Interkom siap — tahan HOLD TO TALK untuk bicara ke speaker laptop');
+      }
+    }
+
+    async function startPtt(e) {
+      e.preventDefault();
+      if (liveMicOn) return;
+      const ok = await ensureMicReady();
+      if (!ok) return;
+      pttHeld = true;
+      updateTalkUi();
+    }
+
+    function stopPtt(e) {
+      if (e) e.preventDefault();
+      if (!pttHeld) return;
+      pttHeld = false;
+      if (!isTalking()) flushTalkEnd();
+      updateTalkUi();
+    }
+
+    pttBtn.addEventListener('pointerdown', startPtt);
+    pttBtn.addEventListener('pointerup', stopPtt);
+    pttBtn.addEventListener('pointercancel', stopPtt);
+    pttBtn.addEventListener('pointerleave', stopPtt);
+    pttBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+
+    liveBtn.addEventListener('click', async () => {
+      if (liveMicOn) {
+        liveMicOn = false;
+        pttHeld = false;
+        flushTalkEnd();
+        updateTalkUi();
+      } else {
+        const ok = await ensureMicReady();
+        if (!ok) return;
+        pttHeld = false;
+        liveMicOn = true;
+        updateTalkUi();
+      }
+    });
+
+    listenBtn.addEventListener('click', () => {
+      if (listening) {
+        listening = false;
+        listenBtn.classList.remove('active');
+        try { roomAudio.pause(); roomAudio.removeAttribute('src'); roomAudio.load(); } catch (_) {}
+        updateTalkUi();
+      } else {
+        listening = true;
+        listenBtn.classList.add('active');
+        roomAudio.muted = isTalking();
+        roomAudio.src = '/audio?t=' + Date.now();
+        roomAudio.play().catch(() => {});
+        updateTalkUi();
+      }
+    });
+
+    function teardownLocalMedia() {
+      liveMicOn = false;
+      pttHeld = false;
+      listening = false;
+      try { roomAudio.pause(); roomAudio.removeAttribute('src'); roomAudio.load(); } catch (_) {}
+      try { if (micStream) micStream.getTracks().forEach((t) => t.stop()); } catch (_) {}
+      try { if (audioCtx) audioCtx.close(); } catch (_) {}
+    }
+
+    stopForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (stopping) return;
+      stopping = true;
+      stopBtn.disabled = true;
+      stopBtn.textContent = '...';
+      teardownLocalMedia();
+      try { feedImg.src = ''; feedImg.removeAttribute('src'); } catch (_) {}
+      try { await fetch('/stop', { method: 'POST', keepalive: true }); } catch (_) {}
+      document.body.innerHTML = '<div style="padding:28px;font-family:sans-serif"><h2>Camera stopped</h2><p style="color:#9a9a9a">Kamera, audio & indikator taskbar laptop sudah dimatikan.</p></div>';
+    });
+  </script>
+</body>
+</html>
