@@ -134,9 +134,10 @@ share_url_to_phone() {
     local URL="$1"
     local DEV
     DEV=$(kdeconnect-cli --list-available --id-only 2>/dev/null | head -n1 || true)
-    if [ -z "$DEV" ]; then
-        DEV="b795810e65224f7a94ab7943a9fb54e2"
+    if [ -z "$DEV" ] && [ -r "$HOME/.config/quickshell/metro/kdeconnect-device.txt" ]; then
+        DEV=$(tr -d '[:space:]' < "$HOME/.config/quickshell/metro/kdeconnect-device.txt" 2>/dev/null || true)
     fi
+    [ -z "$DEV" ] && return 0
     kdeconnect-cli --device "$DEV" --share "$URL" >/dev/null 2>&1 || true
 }
 

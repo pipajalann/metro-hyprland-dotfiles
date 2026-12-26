@@ -1162,6 +1162,7 @@ fn render_screen_html(hub: &ScreenHub, start_instant: Instant, is_https: bool) -
     }
 
     SCREEN_HTML_TMPL
+        .replace("{{HOST_NAME}}", &http_tls::machine_hostname())
         .replace("{{TLS_CLS}}", if is_https { "tls" } else { "" })
         .replace("{{TLS_BADGE}}", if is_https { "HTTPS" } else { "HTTP" })
         .replace("{{REM_MIN}}", &rem_min.to_string())

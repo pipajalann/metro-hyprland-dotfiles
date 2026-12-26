@@ -365,6 +365,14 @@ pub fn remote_ctl_path() -> PathBuf {
     sys::home_dir().join(".config/quickshell/metro/scripts/remote-control.sh")
 }
 
+pub fn machine_hostname() -> String {
+    fs::read_to_string("/etc/hostname")
+        .ok()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| "METRO".to_string())
+}
+
 pub fn load_tailscale_tls_context(tag: &str) -> Option<Arc<TlsContext>> {
     let cert_dir: PathBuf = sys::home_dir().join(".config/quickshell/metro/certs");
     let cert_file = cert_dir.join("tailscale.crt");

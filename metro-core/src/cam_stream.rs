@@ -333,6 +333,7 @@ fn render_cam_html(start_instant: Instant, is_https: bool) -> String {
     let rem_s = AUTO_OFF_SECONDS.saturating_sub(elapsed_s);
     let rem_min = ((rem_s / 60) + 1).max(1);
     CAM_HTML_TMPL
+        .replace("{{HOST_NAME}}", &http_tls::machine_hostname())
         .replace("{{TLS_CLS}}", if is_https { "tls" } else { "" })
         .replace("{{TLS_BADGE}}", if is_https { "HTTPS" } else { "HTTP" })
         .replace("{{REM_MIN}}", &rem_min.to_string())

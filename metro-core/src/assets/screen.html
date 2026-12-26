@@ -37,7 +37,7 @@
 <body>
   <header id="hdr">
     <div class="meta">
-      <strong>PIPAJALAN</strong>
+      <strong>{{HOST_NAME}}</strong>
       <span class="pill {{TLS_CLS}}">{{TLS_BADGE}}</span>
       <span id="stat" class="stat">connecting...</span>
       <span>(~{{REM_MIN}}m)</span>
@@ -561,7 +561,7 @@
           });
           if ('mediaSession' in navigator) {
             try {
-              navigator.mediaSession.metadata = new MediaMetadata({ title: 'Metro Screen View', artist: 'PIPAJALAN' });
+              navigator.mediaSession.metadata = new MediaMetadata({ title: 'Metro Screen View', artist: '{{HOST_NAME}}' });
               navigator.mediaSession.setActionHandler('enterpictureinpicture', () => {
                 vid.requestPictureInPicture?.().catch(() => {});
               });
