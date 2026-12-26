@@ -13,7 +13,7 @@ Singleton {
     property string timeStr: "00:00"
     property string dateStr: ""
     property string dayMonthStr: "01/01"
-    property string userName: Quickshell.env("USER") || "pipa"
+    property string userName: Quickshell.env("USER") || "user"
 
     readonly property var dayNames: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]
     readonly property var monthNames: [
@@ -298,8 +298,10 @@ Singleton {
         batteryCareProc.targetStop = stopVal;
         batteryCareProc.command = [
             "sh", "-c",
-            "printf '%s' \"$1\" > /sys/class/power_supply/BAT0/charge_control_start_threshold && " +
-            "printf '%s' \"$2\" > /sys/class/power_supply/BAT0/charge_control_end_threshold",
+            "B=$(ls -d /sys/class/power_supply/BAT* 2>/dev/null | head -n1); " +
+            "[ -n \"$B\" ] && " +
+            "printf '%s' \"$1\" > \"$B/charge_control_start_threshold\" && " +
+            "printf '%s' \"$2\" > \"$B/charge_control_end_threshold\"",
             "sh", String(startVal), String(stopVal)
         ];
         batteryCareProc.running = true;
@@ -505,7 +507,8 @@ Singleton {
             "KERN=$(uname -r | cut -d- -f1-2); " +
             "ZRAM=$([ -e /sys/block/zram0/mm_stat ] && echo 1 || echo 0); " +
             "PROF=$(powerprofilesctl get 2>/dev/null || echo balanced); " +
-            "THRESH=$(cat /sys/class/power_supply/BAT0/charge_control_end_threshold 2>/dev/null || echo 100); " +
+            "B=$(ls -d /sys/class/power_supply/BAT* 2>/dev/null | head -n1); " +
+            "THRESH=$([ -n \"$B\" ] && cat \"$B/charge_control_end_threshold\" 2>/dev/null || echo 100); " +
             "printf '%s|%s|%s|%s\n' \"$KERN\" \"$ZRAM\" \"$PROF\" \"$THRESH\""
         ]
         stdout: StdioCollector {
@@ -527,9 +530,11 @@ Singleton {
         id: trayStatusProc
         command: [
             "sh", "-c",
-            "BAT=$(cat /sys/class/power_supply/BAT0/status 2>/dev/null || echo ''); " +
-            "CAP=$(cat /sys/class/power_supply/BAT0/capacity 2>/dev/null || echo ''); " +
-            "LINK=$(iw dev wlan0 link 2>/dev/null || true); " +
+            "B=$(ls -d /sys/class/power_supply/BAT* 2>/dev/null | head -n1); " +
+            "BAT=$([ -n \"$B\" ] && cat \"$B/status\" 2>/dev/null || echo ''); " +
+            "CAP=$([ -n \"$B\" ] && cat \"$B/capacity\" 2>/dev/null || echo ''); " +
+            "WIF=$(for d in /sys/class/net/*/wireless; do [ -e \"$d\" ] && basename \"$(dirname \"$d\")\" && break; done); " +
+            "LINK=$([ -n \"$WIF\" ] && iw dev \"$WIF\" link 2>/dev/null || true); " +
             "if printf '%s' \"$LINK\" | grep -q 'Connected to'; then " +
             "  WIFI=$(printf '%s\\n' \"$LINK\" | sed -n 's/^[[:space:]]*SSID: //p' | head -n1); " +
             "elif [ -z \"$LINK\" ]; then " +
@@ -586,16 +591,18 @@ Singleton {
             "sh", "-c",
             "MEM=$(awk '/MemTotal:/{t=$2}/MemAvailable:/{a=$2}END{printf \"%d %d\",t,a}' /proc/meminfo); " +
             "CPU=$(awk '/^cpu /{idle=$5+$6; total=0; for(i=2;i<=NF;i++) total+=$i; printf \"%.0f %.0f\", total, idle}' /proc/stat); " +
-            "TEMP=$(for h in /sys/class/hwmon/hwmon*; do [ \"$(cat \"$h/name\" 2>/dev/null)\" = \"coretemp\" ] && [ -r \"$h/temp1_input\" ] && awk '{printf \"%.0f\", $1/1000}' \"$h/temp1_input\" && break; done); " +
+            "TEMP=$(for h in /sys/class/hwmon/hwmon*; do n=$(cat \"$h/name\" 2>/dev/null); case \"$n\" in coretemp|k10temp|zenpower) [ -r \"$h/temp1_input\" ] && awk '{printf \"%.0f\", $1/1000}' \"$h/temp1_input\" && break;; esac; done); " +
             "[ -z \"$TEMP\" ] && TEMP=$(awk '{v=$1/1000; if(v>m)m=v}END{printf \"%.0f\", m}' /sys/class/thermal/thermal_zone*/temp 2>/dev/null || echo 0); " +
             "FAN=$(for h in /sys/class/hwmon/hwmon*; do [ \"$(cat \"$h/name\" 2>/dev/null)\" = \"thinkpad\" ] && [ -r \"$h/fan1_input\" ] && cat \"$h/fan1_input\" && break; done); " +
+            "[ -z \"$FAN\" ] && FAN=$(for f in /sys/class/hwmon/hwmon*/fan1_input; do [ -r \"$f\" ] && v=$(cat \"$f\" 2>/dev/null) && [ \"${v:-0}\" -gt 0 ] 2>/dev/null && echo \"$v\" && break; done); " +
             "[ -z \"$FAN\" ] && FAN=0; " +
             "SCHED=$(cat /sys/kernel/sched_ext/state 2>/dev/null || echo disabled); " +
             "DISK=$(df -B1 / 2>/dev/null | awk 'NR==2{printf \"%s %s %s\", $2, $3, $4}'); " +
-            "PWR=$(cat /sys/class/power_supply/BAT0/power_now 2>/dev/null || echo 0); " +
-            "ENOW=$(cat /sys/class/power_supply/BAT0/energy_now 2>/dev/null || echo 0); " +
-            "EFULL=$(cat /sys/class/power_supply/BAT0/energy_full 2>/dev/null || echo 0); " +
-            "BST=$(cat /sys/class/power_supply/BAT0/status 2>/dev/null || echo ''); " +
+            "B=$(ls -d /sys/class/power_supply/BAT* 2>/dev/null | head -n1); " +
+            "PWR=$([ -n \"$B\" ] && cat \"$B/power_now\" 2>/dev/null || echo 0); " +
+            "ENOW=$([ -n \"$B\" ] && cat \"$B/energy_now\" 2>/dev/null || echo 0); " +
+            "EFULL=$([ -n \"$B\" ] && cat \"$B/energy_full\" 2>/dev/null || echo 0); " +
+            "BST=$([ -n \"$B\" ] && cat \"$B/status\" 2>/dev/null || echo ''); " +
             "printf '%s|%s|%s|%s|%s|%s %s %s %s|%s\n' \"$MEM\" \"$CPU\" \"$TEMP\" \"$SCHED\" \"$DISK\" \"$PWR\" \"$ENOW\" \"$EFULL\" \"$BST\" \"$FAN\""
         ]
         stdout: StdioCollector {

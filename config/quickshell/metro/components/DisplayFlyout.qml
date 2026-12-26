@@ -67,7 +67,7 @@ PanelWindow {
         {
             id: "laptop",
             title: "Laptop Screen Only",
-            sub: "Use internal ThinkPad display only",
+            sub: "Use internal laptop display only",
             needsExt: false,
             icon: '<rect x="4" y="5" width="16" height="11"/><line x1="2" y1="19" x2="22" y2="19"/>'
         }

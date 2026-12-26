@@ -74,7 +74,7 @@ Every always-on daemon, UI helper, flyout backend, capture stitcher, hotspot hel
 ├── README.md
 ├── LICENSE
 ├── .gitignore
-├── install.sh                       # Safe installer (backups, $HOME adaptation, auto-builds metro-core)
+├── install.sh                       # Hardware-aware installer (auto-detects monitor, GPU, chassis, browser; builds metro-core)
 ├── sync.sh                          # Pull live ~/.config changes back into this repo cleanly
 ├── metro-core/                      # Zero-dependency native Rust engine v1.1.0 (22 subcommands, 1.3 MB)
 │   ├── Cargo.toml
@@ -138,13 +138,13 @@ sudo pacman -S brightnessctl wireplumber pipewire-pulse playerctl networkmanager
 
 ## Installation
 
-Clone the repository and run the installer (existing configs are backed up automatically to `~/.config-backup-<timestamp>`, `$HOME` paths are adapted, and `metro-core` is compiled & installed to `~/.local/bin/metro-core`):
+Clone the repository and run the hardware-aware installer — it automatically backs up existing configs to `~/.config-backup-<timestamp>`, adapts `$HOME` paths, **auto-detects your primary monitor, GPU (Intel / AMD / NVIDIA), chassis (ThinkPad / Laptop / Desktop), Wi-Fi interface, and default browser**, and compiles `metro-core` to `~/.local/bin/metro-core`:
 
 ```bash
 git clone https://github.com/pipajalann/metro-hyprland-dotfiles.git
 cd metro-hyprland-dotfiles
 
-# Preview without modifying anything
+# Preview detected hardware profile & planned changes without modifying anything
 ./install.sh --dry-run
 
 # Install configs and build native Rust metro-core
@@ -154,7 +154,7 @@ cd metro-hyprland-dotfiles
 Optional one-time system tuning scripts (inspect before running with `sudo`):
 - **Silent Boot + Early KMS + Plymouth**: `sudo ~/.config/quickshell/metro/scripts/setup-silent-boot.sh`
 - **Fingerprint Greeter Pre-Warm**: `sudo ~/.config/quickshell/metro/scripts/setup-greeter-fp.sh`
-- **Intel i915 Gaming Boost**: `sudo ~/.config/quickshell/metro/scripts/setup-i915-gaming.sh`
+- **Intel i915 Gaming Boost** *(Intel GPU only)*: `sudo ~/.config/quickshell/metro/scripts/setup-i915-gaming.sh`
 - **Tailscale HTTPS Certs & Monthly Auto-Renew**:
   ```bash
   sudo ~/.config/quickshell/metro/scripts/remote-control.sh https-setup
@@ -170,9 +170,9 @@ Optional one-time system tuning scripts (inspect before running with `sudo`):
 
 ---
 
-## Hardware Notes (ThinkPad T490 Reference)
-- Tuned for **1920×1080 @ 100% scale** (`eDP-1`, Intel Core i5-8365U / UHD 620) with automatic external HDMI/DisplayPort fallback via `Super + P`.
-- Supports ThinkPad battery charge thresholds (`85%` Battery Care), fan RPM telemetry, and `throttled` for Intel 8th-gen thermal/power-limit management.
+## Hardware Portability & Reference System
+- **Works on any Arch / CachyOS laptop or desktop**: `install.sh` auto-detects primary monitor output (`hyprctl` / DRM sysfs), GPU vendor (`Intel`, `AMD`, or `NVIDIA` with automatic Wayland env vars), and installed browser; Metro Shell dynamically discovers `BAT*`, wireless interface (`wlan0`/`wlp*`), Intel (`coretemp`) & AMD (`k10temp`/`zenpower`) CPU temps, and fan sensors at runtime.
+- **Reference hardware (ThinkPad T490)**: Tuned out of the box for `1920×1080 @ 100%` (`eDP-1`, Intel i5-8365U / UHD 620) with ThinkPad Battery Care (`85%`), fan RPM telemetry, and optional `throttled` support (automatically skipped on non-ThinkPad systems).
 
 ---
 

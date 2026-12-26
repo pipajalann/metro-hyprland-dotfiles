@@ -9,7 +9,8 @@ for arg in "$@"; do
         --dry-run|-n) DRY_RUN=1 ;;
         --help|-h)
             echo "Usage: ./install.sh [--dry-run]"
-            echo "Installs Desktop Metro UI (Hyprland 0.57+ Lua + Quickshell Metro + terminal configs)."
+            echo "Installs Desktop Metro UI (Hyprland 0.57+ Lua + Quickshell Metro + Rust metro-core)."
+            echo "Auto-detects primary monitor, GPU (Intel/AMD/NVIDIA), ThinkPad/Laptop/Desktop chassis, and browser."
             echo "Existing configs are backed up automatically to ~/.config-backup-<timestamp>."
             exit 0
             ;;
@@ -25,6 +26,118 @@ BACKUP_DIR="$HOME/.config-backup-$TS"
 TARGET_HOME="$HOME"
 
 log() { printf '[metro-install] %s\n' "$*"; }
+
+# ============================================================================
+# Hardware Auto-Detection (Monitor, GPU, Chassis/ThinkPad, Battery, Wi-Fi, Browser)
+# ============================================================================
+SYS_VENDOR="$(cat /sys/devices/virtual/dmi/id/sys_vendor 2>/dev/null | tr -d '\0\r\n' || true)"
+PROD_NAME="$(cat /sys/devices/virtual/dmi/id/product_name 2>/dev/null | tr -d '\0\r\n' || true)"
+PROD_VER="$(cat /sys/devices/virtual/dmi/id/product_version 2>/dev/null | tr -d '\0\r\n' || true)"
+MODEL_LABEL="${PROD_VER:-$PROD_NAME}"
+[ -n "$SYS_VENDOR" ] && [ -n "$MODEL_LABEL" ] && MODEL_LABEL="$SYS_VENDOR $MODEL_LABEL"
+[ -z "$MODEL_LABEL" ] && MODEL_LABEL="Generic Linux PC"
+
+IS_THINKPAD=0
+if printf '%s %s' "$PROD_NAME" "$PROD_VER" | grep -qi "thinkpad" || [ -d /proc/acpi/ibm ]; then
+    IS_THINKPAD=1
+fi
+
+BAT_DEV=""
+for b in /sys/class/power_supply/BAT*; do
+    if [ -d "$b" ]; then
+        BAT_DEV="$b"
+        break
+    fi
+done
+HAS_BATTERY=0
+HAS_CHARGE_LIMIT=0
+if [ -n "$BAT_DEV" ]; then
+    HAS_BATTERY=1
+    [ -e "$BAT_DEV/charge_control_end_threshold" ] && HAS_CHARGE_LIMIT=1
+fi
+
+if [ "$IS_THINKPAD" -eq 1 ]; then
+    CHASSIS_KIND="ThinkPad Laptop"
+elif [ "$HAS_BATTERY" -eq 1 ]; then
+    CHASSIS_KIND="Laptop"
+else
+    CHASSIS_KIND="Desktop"
+fi
+
+# GPU Vendor detection via DRM sysfs (+ lspci fallback)
+GPU_INTEL=0
+GPU_AMD=0
+GPU_NVIDIA=0
+for vfile in /sys/class/drm/card[0-9]*/device/vendor; do
+    [ -r "$vfile" ] || continue
+    v="$(tr -d '[:space:]' < "$vfile" 2>/dev/null || true)"
+    case "$v" in
+        0x8086) GPU_INTEL=1 ;;
+        0x1002) GPU_AMD=1 ;;
+        0x10de) GPU_NVIDIA=1 ;;
+    esac
+done
+if [ "$GPU_INTEL" -eq 0 ] && [ "$GPU_AMD" -eq 0 ] && [ "$GPU_NVIDIA" -eq 0 ] && command -v lspci >/dev/null 2>&1; then
+    VGA_OUT="$(lspci -nn 2>/dev/null | grep -iE 'VGA|3D|Display' || true)"
+    printf '%s' "$VGA_OUT" | grep -qi '8086:' && GPU_INTEL=1
+    printf '%s' "$VGA_OUT" | grep -qi '1002:' && GPU_AMD=1
+    printf '%s' "$VGA_OUT" | grep -qi '10de:' && GPU_NVIDIA=1
+fi
+GPU_LIST=()
+[ "$GPU_INTEL" -eq 1 ] && GPU_LIST+=("Intel")
+[ "$GPU_AMD" -eq 1 ] && GPU_LIST+=("AMD")
+[ "$GPU_NVIDIA" -eq 1 ] && GPU_LIST+=("NVIDIA")
+if [ "${#GPU_LIST[@]}" -gt 0 ]; then
+    GPU_LABEL="$(IFS=' + '; echo "${GPU_LIST[*]}")"
+else
+    GPU_LABEL="Unknown / Generic"
+fi
+
+# Primary Monitor detection (Hyprland live -> DRM connected sysfs -> fallback)
+PRIMARY_MONITOR=""
+if command -v hyprctl >/dev/null 2>&1 && [ -n "${HYPRLAND_INSTANCE_SIGNATURE:-}" ]; then
+    MON_NAMES="$(hyprctl monitors 2>/dev/null | awk '/^Monitor /{print $2}' || true)"
+    PRIMARY_MONITOR="$(printf '%s\n' "$MON_NAMES" | grep -E '^(eDP|LVDS|DSI)-' | head -n1 || true)"
+    [ -z "$PRIMARY_MONITOR" ] && PRIMARY_MONITOR="$(printf '%s\n' "$MON_NAMES" | head -n1 || true)"
+fi
+if [ -z "$PRIMARY_MONITOR" ]; then
+    FIRST_CONN=""
+    for sfile in /sys/class/drm/card*-*/status; do
+        [ -r "$sfile" ] || continue
+        if [ "$(cat "$sfile" 2>/dev/null || true)" = "connected" ]; then
+            conn="$(basename "$(dirname "$sfile")" | sed 's/^card[0-9]*-//')"
+            [ -z "$FIRST_CONN" ] && FIRST_CONN="$conn"
+            case "$conn" in
+                eDP-*|LVDS-*|DSI-*)
+                    PRIMARY_MONITOR="$conn"
+                    break
+                    ;;
+            esac
+        fi
+    done
+    [ -z "$PRIMARY_MONITOR" ] && PRIMARY_MONITOR="$FIRST_CONN"
+fi
+[ -z "$PRIMARY_MONITOR" ] && [ "$HAS_BATTERY" -eq 1 ] && PRIMARY_MONITOR="eDP-1"
+
+# Wi-Fi interface detection
+WIFI_IFACE=""
+for wdir in /sys/class/net/*/wireless; do
+    if [ -e "$wdir" ]; then
+        WIFI_IFACE="$(basename "$(dirname "$wdir")")"
+        break
+    fi
+done
+
+# Browser detection (preserves zen-browser if installed)
+DETECTED_BROWSER="zen-browser"
+if ! command -v zen-browser >/dev/null 2>&1; then
+    for cand in firefox brave chromium google-chrome-stable vivaldi librewolf; do
+        if command -v "$cand" >/dev/null 2>&1; then
+            DETECTED_BROWSER="$cand"
+            break
+        fi
+    done
+fi
 
 backup_if_exists() {
     local dst="$1"
@@ -57,6 +170,15 @@ install_tree() {
 
 log "Source repository: $REPO_DIR"
 log "Target home:       $TARGET_HOME"
+log "------------------------------------------------------------"
+log "Detected Hardware Profile:"
+log "  Machine:         $MODEL_LABEL ($CHASSIS_KIND)"
+log "  GPU(s):          $GPU_LABEL"
+log "  Primary Monitor: ${PRIMARY_MONITOR:-auto (fallback)}"
+log "  Battery:         $([ "$HAS_BATTERY" -eq 1 ] && printf '%s (charge limit: %s)' "$(basename "$BAT_DEV")" "$([ "$HAS_CHARGE_LIMIT" -eq 1 ] && echo yes || echo no)" || echo 'none (desktop)')"
+log "  Wi-Fi Interface: ${WIFI_IFACE:-none}"
+log "  Default Browser: $DETECTED_BROWSER"
+log "------------------------------------------------------------"
 
 # 1. Back up existing user configs before copying
 backup_if_exists "$HOME/.config/hypr"
@@ -66,12 +188,14 @@ backup_if_exists "$HOME/.config/btop/btop.conf"
 backup_if_exists "$HOME/.config/fastfetch/config.jsonc"
 backup_if_exists "$HOME/.config/fish/config.fish"
 
-# 2. Preserve existing runtime state.json / cam-auth.json if present
+# 2. Preserve existing runtime state.json / cam-auth.json / kdeconnect-device.txt if present
 TMP_STATE=""
 TMP_CAM=""
+TMP_KDC=""
 if [ "$DRY_RUN" -eq 0 ]; then
     [ -f "$HOME/.config/quickshell/metro/state.json" ] && TMP_STATE="$(mktemp)" && cp -a "$HOME/.config/quickshell/metro/state.json" "$TMP_STATE"
     [ -f "$HOME/.config/quickshell/metro/cam-auth.json" ] && TMP_CAM="$(mktemp)" && cp -a "$HOME/.config/quickshell/metro/cam-auth.json" "$TMP_CAM"
+    [ -f "$HOME/.config/quickshell/metro/kdeconnect-device.txt" ] && TMP_KDC="$(mktemp)" && cp -a "$HOME/.config/quickshell/metro/kdeconnect-device.txt" "$TMP_KDC"
 fi
 
 # 3. Install configs
@@ -82,18 +206,58 @@ install_tree "$REPO_DIR/config/btop/btop.conf" "$HOME/.config/btop/btop.conf"
 install_tree "$REPO_DIR/config/fastfetch/config.jsonc" "$HOME/.config/fastfetch/config.jsonc"
 install_tree "$REPO_DIR/config/fish/config.fish" "$HOME/.config/fish/config.fish"
 
-# 4. Restore preserved runtime files and adapt hardcoded /home/pipa paths for other users
-if [ "$DRY_RUN" -eq 0 ]; then
+# 4. Adapt configs for detected user & hardware
+HYPR_LUA="$HOME/.config/hypr/hyprland.lua"
+
+if [ "$DRY_RUN" -eq 1 ]; then
+    [ "$TARGET_HOME" != "/home/pipa" ] && log "[dry-run] Would adapt /home/pipa paths -> $TARGET_HOME"
+    if [ -n "$PRIMARY_MONITOR" ] && [ "$PRIMARY_MONITOR" != "eDP-1" ]; then
+        log "[dry-run] Would adapt primary monitor eDP-1 -> $PRIMARY_MONITOR in hyprland.lua"
+    fi
+    if [ "$DETECTED_BROWSER" != "zen-browser" ]; then
+        log "[dry-run] Would set default browser -> $DETECTED_BROWSER in hyprland.lua"
+    fi
+    if [ "$GPU_NVIDIA" -eq 1 ]; then
+        log "[dry-run] Would append NVIDIA Wayland env vars to hyprland.lua"
+    fi
+    log "[dry-run] Would compile & install metro-core -> $HOME/.local/bin/metro-core"
+else
     [ -n "$TMP_STATE" ] && mv -f "$TMP_STATE" "$HOME/.config/quickshell/metro/state.json"
     [ -n "$TMP_CAM" ] && mv -f "$TMP_CAM" "$HOME/.config/quickshell/metro/cam-auth.json"
+    [ -n "$TMP_KDC" ] && mv -f "$TMP_KDC" "$HOME/.config/quickshell/metro/kdeconnect-device.txt"
 
     if [ "$TARGET_HOME" != "/home/pipa" ]; then
         log "Adapting /home/pipa paths to $TARGET_HOME..."
         sed -i "s|/home/pipa|$TARGET_HOME|g" \
-            "$HOME/.config/hypr/hyprland.lua" \
+            "$HYPR_LUA" \
             "$HOME/.config/hypr/hypridle.conf" \
             "$HOME/.config/fish/config.fish" \
             "$HOME/.config/quickshell/metro/scripts/"*.sh 2>/dev/null || true
+    fi
+
+    if [ -n "$PRIMARY_MONITOR" ] && [ "$PRIMARY_MONITOR" != "eDP-1" ]; then
+        log "Adapting primary monitor in hyprland.lua (eDP-1 -> $PRIMARY_MONITOR)..."
+        sed -i "s|output   = \"eDP-1\"|output   = \"$PRIMARY_MONITOR\"|g; s|output = \"eDP-1\"|output = \"$PRIMARY_MONITOR\"|g" "$HYPR_LUA"
+    fi
+
+    if [ "$DETECTED_BROWSER" != "zen-browser" ]; then
+        log "Setting default browser in hyprland.lua -> $DETECTED_BROWSER..."
+        sed -i "s|local browser     = \"zen-browser\"|local browser     = \"$DETECTED_BROWSER\"|" "$HYPR_LUA"
+    fi
+
+    if [ "$GPU_NVIDIA" -eq 1 ] && ! grep -q "LIBVA_DRIVER_NAME" "$HYPR_LUA" 2>/dev/null; then
+        log "NVIDIA GPU detected — adding NVIDIA Wayland env vars to hyprland.lua..."
+        {
+            echo ""
+            echo "-- Auto-added by install.sh for NVIDIA Wayland compatibility"
+            echo 'hl.env("LIBVA_DRIVER_NAME", "nvidia")'
+            echo 'hl.env("NVD_BACKEND", "direct")'
+            echo 'hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")'
+            if [ "$GPU_INTEL" -eq 0 ] && [ "$GPU_AMD" -eq 0 ]; then
+                echo 'hl.env("GBM_BACKEND", "nvidia-drm")'
+                echo 'hl.env("__GLX_VENDOR_LIBRARY_NAME", "nvidia")'
+            fi
+        } >> "$HYPR_LUA"
     fi
 
     chmod +x "$HOME/.config/quickshell/metro/scripts/"*.sh 2>/dev/null || true
@@ -109,12 +273,14 @@ if [ "$DRY_RUN" -eq 0 ]; then
         else
             log "Warning: metro-core build failed; check Rust toolchain."
         fi
+    else
+        log "Warning: cargo not found — install Rust (sudo pacman -S rust) then rebuild metro-core."
     fi
 fi
 
 # 5. Dependency check (informational)
 MISSING=()
-for bin in hyprland qs hypridle hyprlock hyprsunset brightnessctl wpctl pactl playerctl nmcli wl-copy wl-paste grim slurp alacritty; do
+for bin in hyprland qs hypridle hyprlock hyprsunset brightnessctl wpctl pactl playerctl nmcli wl-copy wl-paste grim slurp alacritty magick; do
     command -v "$bin" >/dev/null 2>&1 || MISSING+=("$bin")
 done
 
@@ -124,6 +290,29 @@ if [ "${#MISSING[@]}" -gt 0 ]; then
 else
     log "All core binaries detected."
 fi
+
+# 6. Hardware-tailored optional recommendations
+log "------------------------------------------------------------"
+log "Hardware-Tailored Notes:"
+if [ "$IS_THINKPAD" -eq 1 ]; then
+    log "  [ThinkPad] Battery Care 85% & fan telemetry are supported natively."
+    log "             Optional: sudo ~/.config/quickshell/metro/scripts/fix-system-polish.sh"
+else
+    log "  [Non-ThinkPad] Skipping ThinkPad-only throttled / BAT0 Battery Care tweaks."
+    if [ "$HAS_CHARGE_LIMIT" -eq 1 ]; then
+        log "  [Battery] Charge limit sysfs detected on $(basename "$BAT_DEV") — Battery Care toggle works!"
+    fi
+fi
+if [ "$GPU_INTEL" -eq 1 ]; then
+    log "  [Intel GPU] Optional i915 gaming boost: sudo ~/.config/quickshell/metro/scripts/setup-i915-gaming.sh"
+fi
+if [ "$GPU_AMD" -eq 1 ]; then
+    log "  [AMD GPU] Native amdgpu detected (no i915 tuning needed; works out of the box)."
+fi
+if [ "$GPU_NVIDIA" -eq 1 ]; then
+    log "  [NVIDIA GPU] Ensure nvidia_drm.modeset=1 is in your kernel cmdline for Wayland."
+fi
+log "------------------------------------------------------------"
 
 if [ "$DRY_RUN" -eq 1 ]; then
     log "Dry run complete. No files were changed."
