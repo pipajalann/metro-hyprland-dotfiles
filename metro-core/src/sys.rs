@@ -71,6 +71,11 @@ unsafe extern "C" {
     fn pipe(fds: *mut i32) -> i32;
     fn fcntl(fd: i32, cmd: i32, ...) -> i32;
     fn close(fd: i32) -> i32;
+    fn grantpt(fd: i32) -> i32;
+    fn unlockpt(fd: i32) -> i32;
+    fn ptsname_r(fd: i32, buf: *mut u8, buflen: usize) -> i32;
+    fn read(fd: i32, buf: *mut std::ffi::c_void, count: usize) -> isize;
+    fn write(fd: i32, buf: *const std::ffi::c_void, count: usize) -> isize;
 }
 
 extern "C" fn handle_stop_signal(_sig: i32) {
@@ -112,6 +117,83 @@ pub fn poll_readable(fd: RawFd, timeout_ms: i32) -> i32 {
     unsafe { poll(&mut pfd as *mut PollFd, 1, timeout_ms) }
 }
 
+pub fn poll_two(fd1: RawFd, fd2: Option<RawFd>, timeout_ms: i32) -> (bool, bool) {
+    let mut pfds = [
+        PollFd {
+            fd: fd1,
+            events: POLLIN,
+            revents: 0,
+        },
+        PollFd {
+            fd: fd2.unwrap_or(-1),
+            events: POLLIN,
+            revents: 0,
+        },
+    ];
+    let nfds = if fd2.is_some() { 2 } else { 1 };
+    let rc = unsafe { poll(pfds.as_mut_ptr(), nfds, timeout_ms) };
+    if rc <= 0 {
+        return (false, false);
+    }
+    ((pfds[0].revents & POLLIN) != 0, nfds == 2 && (pfds[1].revents & POLLIN) != 0)
+}
+
+pub fn open_pty() -> std::io::Result<(RawFd, RawFd)> {
+    use std::fs::OpenOptions;
+    use std::os::unix::fs::OpenOptionsExt;
+    use std::os::unix::io::IntoRawFd;
+
+    // O_NOCTTY = 0o400 on Linux
+    const O_NOCTTY: i32 = 0o400;
+    let master = OpenOptions::new()
+        .read(true)
+        .write(true)
+        .custom_flags(O_NOCTTY)
+        .open("/dev/ptmx")?;
+    let mfd = master.into_raw_fd();
+
+    let mut name_buf = [0u8; 128];
+    let ok = unsafe {
+        grantpt(mfd) == 0
+            && unlockpt(mfd) == 0
+            && ptsname_r(mfd, name_buf.as_mut_ptr(), name_buf.len()) == 0
+    };
+    if !ok {
+        close_fd(mfd);
+        return Err(std::io::Error::last_os_error());
+    }
+    let nul = name_buf.iter().position(|&b| b == 0).unwrap_or(name_buf.len());
+    let slave_path = String::from_utf8_lossy(&name_buf[..nul]).into_owned();
+    let slave = match OpenOptions::new()
+        .read(true)
+        .write(true)
+        .custom_flags(O_NOCTTY)
+        .open(&slave_path)
+    {
+        Ok(f) => f,
+        Err(e) => {
+            close_fd(mfd);
+            return Err(e);
+        }
+    };
+    Ok((mfd, slave.into_raw_fd()))
+}
+
+pub fn fd_read(fd: RawFd, buf: &mut [u8]) -> isize {
+    unsafe { read(fd, buf.as_mut_ptr() as *mut std::ffi::c_void, buf.len()) }
+}
+
+pub fn fd_write_all(fd: RawFd, data: &[u8]) {
+    let mut off = 0;
+    while off < data.len() {
+        let n = unsafe { write(fd, data[off..].as_ptr() as *const std::ffi::c_void, data.len() - off) };
+        if n <= 0 {
+            break;
+        }
+        off += n as usize;
+    }
+}
+
 pub fn ioctl_eviocgabs(fd: RawFd, code: u32) -> Option<InputAbsInfo> {
     // _IOR('E', 0x40 + code, struct input_absinfo [24 bytes])
     let req: usize = (2usize << 30) | (24usize << 16) | ((b'E' as usize) << 8) | (0x40 + code as usize);
@@ -135,6 +217,25 @@ pub fn local_hhmm() -> String {
     "00:00".to_string()
 }
 
+pub fn local_timestamp_compact() -> String {
+    unsafe {
+        let now = time(std::ptr::null_mut());
+        let mut tm = Tm::default();
+        if !localtime_r(&now as *const i64, &mut tm as *mut Tm).is_null() {
+            return format!(
+                "{:04}{:02}{:02}-{:02}{:02}{:02}",
+                tm.tm_year + 1900,
+                tm.tm_mon + 1,
+                tm.tm_mday,
+                tm.tm_hour,
+                tm.tm_min,
+                tm.tm_sec
+            );
+        }
+    }
+    "20260101-000000".to_string()
+}
+
 pub fn unix_millis() -> u128 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -152,6 +253,10 @@ pub fn terminate_pid(pid: u32) {
     unsafe {
         let _ = kill(pid as i32, SIGTERM);
     }
+}
+
+pub fn kill_pid_sig(pid: i32, sig: i32) -> i32 {
+    unsafe { kill(pid, sig) }
 }
 
 pub fn create_pipe() -> std::io::Result<(RawFd, RawFd)> {

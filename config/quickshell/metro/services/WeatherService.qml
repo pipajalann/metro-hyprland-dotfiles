@@ -17,13 +17,12 @@ Singleton {
         { day: "+3 Days",  temp: "--°" }
     ]
 
-    readonly property string scriptPath: Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/weather.py"
     property bool _initialDone: false
     property bool _pendingRefresh: false
 
     Process {
         id: weatherProc
-        command: ["python3", root.scriptPath, ThemeState.weatherCity]
+        command: [ThemeState.metroCoreBin, "weather", ThemeState.weatherCity]
         stdout: StdioCollector {
             onStreamFinished: {
                 const raw = text.trim();
@@ -53,7 +52,7 @@ Singleton {
         onExited: {
             if (root._pendingRefresh) {
                 root._pendingRefresh = false;
-                weatherProc.command = ["python3", root.scriptPath, ThemeState.weatherCity];
+                weatherProc.command = [ThemeState.metroCoreBin, "weather", ThemeState.weatherCity];
                 weatherProc.running = true;
             }
         }
@@ -64,7 +63,7 @@ Singleton {
             _pendingRefresh = true;
             weatherProc.running = false;
         } else {
-            weatherProc.command = ["python3", root.scriptPath, ThemeState.weatherCity];
+            weatherProc.command = [ThemeState.metroCoreBin, "weather", ThemeState.weatherCity];
             weatherProc.running = true;
         }
     }

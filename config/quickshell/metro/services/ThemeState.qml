@@ -206,11 +206,7 @@ Singleton {
     readonly property string statePath: Quickshell.env("HOME") + "/.config/quickshell/metro/state.json"
     readonly property string emptyWsScript: Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/ensure-empty-ws.sh"
     readonly property string hotspotScript: Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/hotspot.sh"
-    readonly property string kdeConnectScript: Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/kdeconnect-helper.py"
-    readonly property string portsScript: Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/ports-helper.py"
-    readonly property string wallpaperScript: Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/wallpaper-helper.py"
-    readonly property string notifFocusScript: Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/notif-focus.py"
-    readonly property string securityScript: Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/security-helper.py"
+    readonly property string metroCoreBin: Quickshell.env("HOME") + "/.local/bin/metro-core"
     readonly property string gpuGameModeScript: Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/gpu-gamemode.sh"
     property var _pendingEntry: null
 
@@ -740,7 +736,7 @@ Singleton {
     function pickWallpaper() {
         closeStart();
         closeAllFlyouts("");
-        Quickshell.execDetached(["python3", root.wallpaperScript, "pick"]);
+        Quickshell.execDetached([root.metroCoreBin, "wallpaper-helper", "pick"]);
     }
 
     function setWeatherCity(city) {
@@ -1012,7 +1008,7 @@ Singleton {
 
     Process {
         id: kcStatusProc
-        command: ["python3", root.kdeConnectScript, "list"]
+        command: [root.metroCoreBin, "kdeconnect-helper", "list"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
@@ -1113,7 +1109,7 @@ Singleton {
 
     Process {
         id: portsCountProc
-        command: ["python3", root.portsScript, "count"]
+        command: [root.metroCoreBin, "ports-helper", "count"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
@@ -1308,8 +1304,8 @@ Singleton {
         notifFocusProc.fallbackToPanel = !!fromPopup && !invokedNative;
         notifFocusProc.triggeredNativeAction = invokedNative;
         notifFocusProc.command = [
-            "python3",
-            root.notifFocusScript,
+            root.metroCoreBin,
+            "notif-focus",
             "--app", String(entry.appName || ""),
             "--desktop", String(entry.desktopEntry || ""),
             "--window", String(entry.windowAddr || ""),

@@ -27,7 +27,6 @@ PanelWindow {
         item: hudBar
     }
 
-    readonly property string stitchScript: Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/scroll-stitch.py"
     readonly property int capX: ThemeState.scrollX
     readonly property int capY: ThemeState.scrollY
     readonly property int capW: ThemeState.scrollW
@@ -100,8 +99,8 @@ PanelWindow {
         stdinEnabled: true
         running: ThemeState.scrollCaptureOpen && win.capW >= 20 && win.capH >= 20
         command: [
-            "python3",
-            win.stitchScript,
+            ThemeState.metroCoreBin,
+            "scroll-stitch",
             "--x", String(win.capX),
             "--y", String(win.capY),
             "--w", String(win.capW),

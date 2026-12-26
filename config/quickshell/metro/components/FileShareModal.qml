@@ -26,8 +26,6 @@ FloatingWindow {
     property string statusMsg: "Starting local server..."
     property bool dragHover: false
 
-    readonly property string scriptPath: Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/file-share-server.py"
-
     function formatBytes(b) {
         const n = Number(b) || 0;
         if (n < 1024) return n + " B";
@@ -72,7 +70,7 @@ FloatingWindow {
     Process {
         id: serverProc
         stdinEnabled: true
-        command: ["python3", win.scriptPath]
+        command: [ThemeState.metroCoreBin, "file-share"]
         running: win.visible
         stdout: SplitParser {
             onRead: function(line) {

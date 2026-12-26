@@ -1,6 +1,6 @@
 [package]
 name = "metro-core"
-version = "0.3.0"
+version = "1.0.0"
 edition = "2021"
 description = "Native high-performance Rust engine for Metro Desktop Shell (Hyprland + Quickshell)"
 

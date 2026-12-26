@@ -26,7 +26,6 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
-    readonly property string scriptPath: Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/display-helper.py"
     property bool hasExternal: false
     property string activeMode: "laptop"
     property var internalMon: null
@@ -93,7 +92,7 @@ PanelWindow {
         applyProc.streamDone = false;
         applyProc.exitDone = false;
         const extName = (externalMons.length > 0 && externalMons[0].name) ? externalMons[0].name : "";
-        const cmd = ["python3", panel.scriptPath, "apply", modeId];
+        const cmd = [ThemeState.metroCoreBin, "display-helper", "apply", modeId];
         if (extName.length > 0) cmd.push(extName);
         applyProc.command = cmd;
         applyProc.running = true;
@@ -101,7 +100,7 @@ PanelWindow {
 
     function switchAudioSink(sinkObj) {
         if (!sinkObj || !sinkObj.name) return;
-        Quickshell.execDetached(["python3", panel.scriptPath, "set-audio", sinkObj.name]);
+        Quickshell.execDetached([ThemeState.metroCoreBin, "display-helper", "set-audio", sinkObj.name]);
         ThemeState.showToast("Audio: " + (sinkObj.shortLabel || sinkObj.desc));
         audioRefreshDelay.restart();
     }
@@ -126,7 +125,7 @@ PanelWindow {
 
     Process {
         id: statusProc
-        command: ["python3", panel.scriptPath, "status"]
+        command: [ThemeState.metroCoreBin, "display-helper", "status"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {

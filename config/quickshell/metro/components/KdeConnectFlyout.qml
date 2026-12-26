@@ -26,7 +26,6 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
-    readonly property string scriptPath: Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/kdeconnect-helper.py"
     readonly property string mirrorScriptPath: Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/mirror-phone.sh"
     property var devices: []
     property var customIps: []
@@ -115,12 +114,12 @@ PanelWindow {
         if (listProc.running) return;
         scanning = doScan;
         if (doScan) statusMsg = "Searching nearby devices...";
-        listProc.command = ["python3", scriptPath, doScan ? "refresh" : "list"];
+        listProc.command = [ThemeState.metroCoreBin, "kdeconnect-helper", doScan ? "refresh" : "list"];
         listProc.running = true;
     }
 
     function runAction(action, devId, toastMsg) {
-        Quickshell.execDetached(["python3", scriptPath, action, devId]);
+        Quickshell.execDetached([ThemeState.metroCoreBin, "kdeconnect-helper", action, devId]);
         if (toastMsg) ThemeState.showToast(toastMsg);
         if (action === "share-file" || action === "browse") {
             ThemeState.closeKdeConnect();
@@ -145,13 +144,13 @@ PanelWindow {
         ipField.text = "";
         scanning = true;
         statusMsg = "Connecting to " + ip + "...";
-        listProc.command = ["python3", scriptPath, "add-ip", ip];
+        listProc.command = [ThemeState.metroCoreBin, "kdeconnect-helper", "add-ip", ip];
         listProc.running = true;
     }
 
     function removeDeviceIp(ip) {
         if (listProc.running) return;
-        listProc.command = ["python3", scriptPath, "remove-ip", ip];
+        listProc.command = [ThemeState.metroCoreBin, "kdeconnect-helper", "remove-ip", ip];
         listProc.running = true;
         ThemeState.showToast("Removed IP " + ip);
     }
@@ -225,7 +224,7 @@ PanelWindow {
 
     Process {
         id: listProc
-        command: ["python3", panel.scriptPath, "list"]
+        command: [ThemeState.metroCoreBin, "kdeconnect-helper", "list"]
         stdout: StdioCollector {
             onStreamFinished: {
                 panel.scanning = false;

@@ -1,27 +1,42 @@
+mod agy_notify;
+mod album_colors;
+mod audio_helper;
 mod audio_spectrum;
+mod bt_helper;
+mod cache_cleaner;
 mod cam_stream;
 mod clip_store;
+mod display_helper;
+mod file_share;
 mod http_tls;
 mod hw_watch;
 mod json;
+mod kdeconnect_helper;
+mod notif_focus;
+mod ports_helper;
 mod screen_stream;
+mod scroll_stitch;
+mod security_helper;
 mod sha256;
 mod sys;
 mod touch_gestures;
+mod wallpaper_helper;
+mod weather;
+mod wifi_connect;
 
 use std::env;
 
 fn print_usage() {
     eprintln!(
-        "metro-core v{}\n\
+        "metro-core v{} (100% Zero-Python Native Rust Engine)\n\
          Usage: metro-core <subcommand> [args...]\n\
          Subcommands:\n  \
-           touch-gestures [--probe]\n  \
-           hw-watch [status|toggle-mic|usb-open <dev>|usb-eject <dev>]\n  \
-           audio-spectrum\n  \
-           clip-store [store|store-image|store-image-stdin|list|status|toggle-pause|copy|toggle-pin|qr|share-phone|delete|clear]\n  \
-           screen-stream [--ensure-auth|--unlock-input]\n  \
-           cam-stream [--ensure-auth]",
+           touch-gestures   hw-watch          audio-spectrum    clip-store\n  \
+           screen-stream    cam-stream        audio-helper      ports-helper\n  \
+           notif-focus      cache-cleaner     wallpaper-helper  agy-notify\n  \
+           wifi-connect     bt-helper         kdeconnect-helper display-helper\n  \
+           security-helper  weather           file-share        album-colors\n  \
+           scroll-stitch",
         env!("CARGO_PKG_VERSION")
     );
 }
@@ -43,6 +58,21 @@ fn main() {
         "clip-store" => clip_store::run(rest),
         "screen-stream" => screen_stream::run(rest),
         "cam-stream" => cam_stream::run(rest),
+        "audio-helper" => audio_helper::run(rest),
+        "ports-helper" => ports_helper::run(rest),
+        "notif-focus" => notif_focus::run(rest),
+        "cache-cleaner" => cache_cleaner::run(rest),
+        "wallpaper-helper" => wallpaper_helper::run(rest),
+        "agy-notify" => agy_notify::run(rest),
+        "wifi-connect" => wifi_connect::run(),
+        "bt-helper" => bt_helper::run(rest),
+        "kdeconnect-helper" => kdeconnect_helper::run(rest),
+        "display-helper" => display_helper::run(rest),
+        "security-helper" => security_helper::run(rest),
+        "weather" => weather::run(rest),
+        "file-share" => file_share::run(),
+        "album-colors" => album_colors::run(rest),
+        "scroll-stitch" => scroll_stitch::run(rest),
         "--version" | "-V" => println!("metro-core {}", env!("CARGO_PKG_VERSION")),
         "--help" | "-h" => print_usage(),
         _ => {

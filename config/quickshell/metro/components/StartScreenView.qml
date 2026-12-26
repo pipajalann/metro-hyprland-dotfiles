@@ -15,7 +15,7 @@ Rectangle {
 
     Process {
         id: wallListProc
-        command: ["python3", ThemeState.wallpaperScript, "list"]
+        command: [ThemeState.metroCoreBin, "wallpaper-helper", "list"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {

@@ -63,14 +63,13 @@ PanelWindow {
     Behavior on albumTertiary { ColorAnimation { duration: 650 } }
 
     property string _lastArtUrl: "__unset__"
-    readonly property string albumColorScript: Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/album-colors.py"
 
     function refreshAlbumColors(force) {
         const u = SystemState.musicArtUrl || "";
         if (!force && u === _lastArtUrl) return;
         _lastArtUrl = u;
         if (albumColorProc.running) albumColorProc.running = false;
-        albumColorProc.command = ["python3", albumColorScript, u, ThemeState.accentColor.toString()];
+        albumColorProc.command = [ThemeState.metroCoreBin, "album-colors", u, ThemeState.accentColor.toString()];
         albumColorProc.running = true;
     }
 

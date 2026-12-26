@@ -27,8 +27,6 @@ PanelWindow {
     // Static Exclusive focus so clicking inline password inputs NEVER drops HyprlandFocusGrab
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
-    readonly property string connectScript: Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/wifi-connect.py"
-
     property bool wifiEnabled: true
     property bool scanning: false
     property bool busy: false
@@ -76,7 +74,7 @@ PanelWindow {
     property string manualSecurity: "wpa" // "wpa" | "open"
     property bool manualShowPass: false
 
-    // Pending payload piped safely over stdin to wifi-connect.py
+    // Pending payload piped safely over stdin to metro-core wifi-connect
     property string _pendingPayload: ""
 
     function svgUri(svg) {
@@ -279,7 +277,7 @@ PanelWindow {
         connectProc.outJson = "";
         connectProc.streamDone = false;
         connectProc.exitDone = false;
-        connectProc.command = ["python3", panel.connectScript];
+        connectProc.command = [ThemeState.metroCoreBin, "wifi-connect"];
         connectProc.running = true;
     }
 

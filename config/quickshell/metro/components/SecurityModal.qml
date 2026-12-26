@@ -121,7 +121,7 @@ FloatingWindow {
         enrollIsWarn = false;
         enrollStatusText = "Confirm password if prompted, then touch the sensor";
         enrollProc.running = false;
-        enrollProc.command = ["python3", ThemeState.securityScript, "enroll", slot];
+        enrollProc.command = [ThemeState.metroCoreBin, "security-helper", "enroll", slot];
         enrollProc.running = true;
     }
 
@@ -140,7 +140,7 @@ FloatingWindow {
         fpFeedbackText = "";
         fpFeedbackError = false;
         fpActionProc.running = false;
-        fpActionProc.command = ["python3", ThemeState.securityScript, "delete-finger", fid];
+        fpActionProc.command = [ThemeState.metroCoreBin, "security-helper", "delete-finger", fid];
         fpActionProc.running = true;
     }
 
@@ -186,7 +186,7 @@ FloatingWindow {
         autoLoginBusy = true;
         const nextMode = autoLoginEnabled ? "off" : "on";
         autoLoginProc.running = false;
-        autoLoginProc.command = ["python3", ThemeState.securityScript, "autologin", nextMode];
+        autoLoginProc.command = [ThemeState.metroCoreBin, "security-helper", "autologin", nextMode];
         autoLoginProc.running = true;
     }
 
@@ -415,7 +415,7 @@ FloatingWindow {
         property bool streamDone: false
         property bool exitDone: false
         property string outBuf: ""
-        command: ["python3", ThemeState.securityScript, "status"]
+        command: [ThemeState.metroCoreBin, "security-helper", "status"]
         function finalize() {
             if (!streamDone || !exitDone) return;
             win.loadingStatus = false;
@@ -529,7 +529,7 @@ FloatingWindow {
         property bool streamDone: false
         property bool exitDone: false
         property string outBuf: ""
-        command: ["python3", ThemeState.securityScript, "passwd"]
+        command: [ThemeState.metroCoreBin, "security-helper", "passwd"]
         function finalize() {
             if (!streamDone || !exitDone) return;
             try {

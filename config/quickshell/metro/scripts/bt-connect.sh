@@ -1,3 +1,3 @@
 #!/usr/bin/env bash
 set -euo pipefail
-exec python3 "$HOME/.config/quickshell/metro/scripts/bt-helper.py" connect "$@"
+exec "$HOME/.local/bin/metro-core" bt-helper connect "$@"

@@ -20,17 +20,26 @@
 - **`hypridle.conf`** — 5m dim → 10m lock (`remote-control.sh lock`) → 11m DPMS off → 30m suspend.
 - **`hyprlock.conf`** — Metro-styled fallback lockscreen if Quickshell's `WlSessionLock` is unavailable.
 
-## 3. Native Rust Engine (`metro-core/` → `~/.local/bin/metro-core`)
+## 3. Native Rust Engine (`metro-core/` → `~/.local/bin/metro-core`, v1.0.0)
 
-Single LTO-stripped multi-call binary (`~780 KB`, zero external crates, zero static OpenSSL linkage):
+Single LTO-stripped multi-call binary (**`1.2 MB`**, **21 subcommands**, **zero external crates**, **zero static OpenSSL linkage**, **0 Python runtime calls** across the entire Metro UI):
 
-- **`touch_gestures.rs`** — Reads raw Linux `input_event` MT Protocol B frames directly from `/dev/input/event*` (ELAN touchscreen), emits edge & anti-pinch 2-finger swipes as JSON, and suppresses gestures while Stealth Lock (`/tmp/metro-locked-devices.json`) is active.
-- **`hw_watch.rs`** — Scans `/proc` for active webcam descriptors, runs concurrent `pactl` mic capture detection, and manages removable USB drives via fast `/sys/block` pre-check + `lsblk` / `udisksctl` (`status`, `toggle-mic`, `usb-open`, `usb-eject`).
-- **`audio_spectrum.rs`** — Captures 16 kHz `s16le` PCM from `parec` monitor sink and runs a 512-point radix-2 FFT with adaptive gain and 28 logarithmic bands.
-- **`clip_store.rs`** — Exclusive `flock` + atomic `0o600` JSON history, SHA-256 PNG deduplication, 12 built-in secret/API-key regex-free matchers + Wayland password-manager hint detection, QR generation, and KDE Connect sharing.
-- **`screen_stream.rs`** — Tailscale-only HTTP/HTTPS H.264 fMP4 screen streamer (`grim` instant seed + damage-tracked `wf-recorder --no-dmabuf -c rawvideo` → zero-copy `Arc<Vec<u8>>` feeder → `ffmpeg libx264 ultrafast zerolatency` → chunked MSE for Android PiP), Prompt Bar (`/type`, `/key`), Stealth Lock (`/input-lock` + LCD blackout + failsafe auto-unlock), 2-way `/clip`, and 50 MB `/upload` (`~/Downloads/From-Phone/`).
-- **`cam_stream.rs`** — Tailscale-only HTTP/HTTPS 720p MJPEG webcam streamer + 2-way PipeWire Intercom (`POST /talk-chunk` → on-demand `pw-cat` 16 kHz s16le with auto-unmute & 1.8s idle reaper; `GET /audio` → on-demand `ffmpeg -f pulse` MP3 with client-side auto-duck).
-- **`http_tls.rs`** — HTTP/1.1 keep-alive parser with strict `413 Payload Too Large` protection, constant-time Basic Auth, and runtime `dlopen` OpenSSL TLS 1.3 (`libssl.so` → `.4` → `.3` → `.1.1`).
+- **Daemons & Realtime**:
+  - `touch_gestures.rs` — Raw Linux `input_event` MT Protocol B frames from `/dev/input/event*` (ELAN touchscreen), edge & anti-pinch 2-finger swipes, auto-suppressed during Stealth Lock.
+  - `hw_watch.rs` — `/proc` webcam scanner, concurrent `pactl` mic capture detection, and removable USB drive mount/safe-eject.
+  - `audio_spectrum.rs` — 16 kHz `s16le` `parec` monitor capture + 512-point radix-2 FFT with adaptive gain and 28 logarithmic bands.
+- **Remote & Transfer Servers**:
+  - `screen_stream.rs` — Tailscale-only HTTP/HTTPS 30 FPS H.264 fMP4 screen streamer (`grim` seed + `wf-recorder --no-dmabuf` → zero-copy `Arc<Vec<u8>>` → `ffmpeg libx264` → Android PiP MSE), Prompt Bar, Stealth Lock + LCD blackout + failsafe unlock, 2-way `/clip`, and 50 MB `/upload`.
+  - `cam_stream.rs` — Tailscale-only HTTP/HTTPS 720p MJPEG webcam streamer + 2-way PipeWire Intercom (`pw-cat` talk-chunk + `ffmpeg -f pulse` listen).
+  - `file_share.rs` — Multi-threaded LAN File Drop QR server (`ports 1755..1764`) streaming downloads and multipart uploads up to 4 GB directly to/from disk.
+  - `http_tls.rs` — HTTP/1.1 keep-alive parser with strict `413` protection, constant-time Basic Auth, and runtime `dlopen` OpenSSL TLS 1.3 (`libssl.so` → `.4` → `.3` → `.1.1`).
+- **Capture, Clipboard & Visuals**:
+  - `clip_store.rs` — Exclusive `flock` + atomic `0o600` JSON history, SHA-256 PNG deduplication, 12 secret/token matchers, QR generation, and KDE Connect sharing.
+  - `album_colors.rs` — Dominant palette extraction (`magick` + pure Rust RGB↔HLS) for Party Mode Chill palette (**6 ms**, 56× faster than Python).
+  - `scroll_stitch.rs` — Raw PPM (`grim -t ppm`) scrolling screenshot stitcher using coarse+fine MAD, NCC verification, sticky header/footer detection, and `magick` PNG output.
+- **Connectivity, Audio & System Helpers**:
+  - `wifi_connect.rs`, `bt_helper.rs` (POSIX PTY `bluetoothctl` agent + A2DP auto-connect + `--repair`), `kdeconnect_helper.rs`, `audio_helper.rs`, `ports_helper.rs` (native `/proc/net/tcp*` + inode→PID scanner).
+  - `display_helper.rs` (Hyprland monitor modes + HDMI audio + `recover-internal`), `security_helper.rs` (POSIX PTY `fprintd-enroll` & `passwd` + `pkexec tee` greetd autologin), `cache_cleaner.rs`, `wallpaper_helper.rs`, `weather.rs` (BeaconDB + Open-Meteo), `notif_focus.rs`, `agy_notify.rs`.
 
 ## 4. Quickshell Metro Layer (`config/quickshell/metro/`)
 
@@ -50,7 +59,7 @@ Single LTO-stripped multi-call binary (`~780 KB`, zero external crates, zero sta
 - **`WifiFlyout.qml` & `BluetoothFlyout.qml`**: Auto-rescanning Wi-Fi panel (pauses during password entry) and Bluetooth panel with quiet known-device A2DP auto-connect before scanning.
 - **Productivity & Modals**: `StartScreenView`, `SettingsView`, `ActionCenter`, `ClipboardFlyout`, `MetroSnipFreeze`, `MetroScreenshotEditor`, `MetroScrollCapture`, `MetroPartyMode`, `PortsFlyout`, `KdeConnectFlyout`, `FileShareFlyout`, `CacheCleanerModal`, `SecurityModal`, `MetroLockscreen`, `MetroPolkitAgent`.
 
-### On-Demand Helper Scripts (`scripts/`)
-All remaining Python/Bash scripts are strictly **on-demand (0 MB RAM at idle)**:
-- **Remote & Networking**: `remote-control.sh` (systemd user units `metro-screen` / `metro-cam` with `ExecStopPost=`, Tailscale HTTPS cert setup & monthly auto-renew timer), `wifi-connect.py`, `bt-helper.py` (`connect`, `--repair`, `auto-connect`), `hotspot.sh`, `kdeconnect-helper.py`, `file-share-server.py`, `ports-helper.py`.
-- **Display & System**: `display-helper.py`, `gpu-gamemode.sh`, `keep-awake.sh`, `step-level.sh`, `security-helper.py`, `cache-cleaner.py`, `wallpaper-helper.py`, `audio-helper.py`, `notif-focus.py`, `weather.py`, `album-colors.py`, `screenshot.sh`, `screenrecord.sh`, `scroll-stitch.py`, `ocr-screen.sh`, `color-picker.sh`.
+### Shell Wrapper Scripts (`scripts/`)
+All runtime QML flyouts, services, and modals call `metro-core` directly (**zero Python runtime calls**). Thin Bash wrappers handle systemd/Hyprland/CLI glue:
+- **Remote & Networking**: `remote-control.sh` (systemd user units `metro-screen` / `metro-cam` with `ExecStopPost=`, Tailscale HTTPS cert setup & monthly auto-renew timer), `bt-connect.sh` (delegates to `metro-core bt-helper`), `hotspot.sh`, `mirror-phone.sh`.
+- **Capture & Tuning**: `gpu-gamemode.sh`, `keep-awake.sh`, `step-level.sh`, `screenshot.sh`, `screenrecord.sh`, `ocr-screen.sh`, `color-picker.sh`, plus one-time `setup-*.sh` and `fix-system-polish.sh`. (Legacy `.py` reference scripts are retained in `scripts/` as offline archives and are no longer invoked by Metro Shell.)

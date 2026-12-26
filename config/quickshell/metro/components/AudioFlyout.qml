@@ -26,7 +26,6 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
-    readonly property string scriptPath: Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/audio-helper.py"
     property var sinks: []
     property var sources: []
     property var apps: []
@@ -68,7 +67,7 @@ PanelWindow {
         if (kbIndex === 0) {
             SystemState.toggleMute();
         } else if (kbIndex === 1) {
-            Quickshell.execDetached(["python3", panel.scriptPath, "toggle-mic"]);
+            Quickshell.execDetached([ThemeState.metroCoreBin, "audio-helper", "toggle-mic"]);
             delayedRefresh.restart();
         } else if (kbIndex < 2 + apps.length) {
             const a = apps[kbIndex - 2];
@@ -95,7 +94,7 @@ PanelWindow {
     function setMicVol(pct) {
         const clamped = SystemState.snapEven(pct, 0, 100);
         micPercent = clamped;
-        Quickshell.execDetached(["python3", panel.scriptPath, "set-mic-vol", clamped + "%"]);
+        Quickshell.execDetached([ThemeState.metroCoreBin, "audio-helper", "set-mic-vol", clamped + "%"]);
     }
 
     function stepMicBy2(wheelDeltaY) {
@@ -115,13 +114,13 @@ PanelWindow {
     }
 
     function selectSink(sinkObj) {
-        Quickshell.execDetached(["python3", panel.scriptPath, "set-sink", sinkObj.name]);
+        Quickshell.execDetached([ThemeState.metroCoreBin, "audio-helper", "set-sink", sinkObj.name]);
         ThemeState.showToast("Output: " + sinkObj.desc);
         delayedRefresh.restart();
     }
 
     function selectSource(srcObj) {
-        Quickshell.execDetached(["python3", panel.scriptPath, "set-source", srcObj.name]);
+        Quickshell.execDetached([ThemeState.metroCoreBin, "audio-helper", "set-source", srcObj.name]);
         ThemeState.showToast("Input: " + srcObj.desc);
         delayedRefresh.restart();
     }
@@ -135,7 +134,7 @@ PanelWindow {
                 const copy = Object.assign({}, it, { percent: clamped });
                 if (copy.muted && clamped > 0) {
                     copy.muted = false;
-                    Quickshell.execDetached(["python3", panel.scriptPath, "toggle-app-mute", String(appId)]);
+                    Quickshell.execDetached([ThemeState.metroCoreBin, "audio-helper", "toggle-app-mute", String(appId)]);
                 }
                 next.push(copy);
             } else {
@@ -143,7 +142,7 @@ PanelWindow {
             }
         }
         panel.apps = next;
-        Quickshell.execDetached(["python3", panel.scriptPath, "set-app-vol", String(appId), clamped + "%"]);
+        Quickshell.execDetached([ThemeState.metroCoreBin, "audio-helper", "set-app-vol", String(appId), clamped + "%"]);
     }
 
     function toggleAppMute(appId) {
@@ -157,12 +156,12 @@ PanelWindow {
             }
         }
         panel.apps = next;
-        Quickshell.execDetached(["python3", panel.scriptPath, "toggle-app-mute", String(appId)]);
+        Quickshell.execDetached([ThemeState.metroCoreBin, "audio-helper", "toggle-app-mute", String(appId)]);
         delayedRefresh.restart();
     }
 
     function moveAppToSink(appObj, sinkObj) {
-        Quickshell.execDetached(["python3", panel.scriptPath, "move-app", String(appObj.id), sinkObj.name]);
+        Quickshell.execDetached([ThemeState.metroCoreBin, "audio-helper", "move-app", String(appObj.id), sinkObj.name]);
         ThemeState.showToast(appObj.app + " -> " + sinkObj.desc);
         delayedRefresh.restart();
     }
@@ -181,7 +180,7 @@ PanelWindow {
 
     Process {
         id: audioListProc
-        command: ["python3", panel.scriptPath, "list"]
+        command: [ThemeState.metroCoreBin, "audio-helper", "list"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
@@ -488,7 +487,7 @@ PanelWindow {
                                             anchors.fill: parent
                                             cursorShape: Qt.PointingHandCursor
                                             onClicked: {
-                                                Quickshell.execDetached(["python3", panel.scriptPath, "toggle-mic"]);
+                                                Quickshell.execDetached([ThemeState.metroCoreBin, "audio-helper", "toggle-mic"]);
                                                 delayedRefresh.restart();
                                             }
                                         }
@@ -935,7 +934,7 @@ PanelWindow {
                                             opts.push({
                                                 label: panel.micMuted ? "Unmute input" : "Mute input",
                                                 action: function() {
-                                                    Quickshell.execDetached(["python3", panel.scriptPath, "toggle-mic"]);
+                                                    Quickshell.execDetached([ThemeState.metroCoreBin, "audio-helper", "toggle-mic"]);
                                                     delayedRefresh.restart();
                                                 }
                                             });

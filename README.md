@@ -1,7 +1,7 @@
 # Desktop Metro UI — Hyprland 0.57+ Lua, Quickshell & Rust (`metro-core`)
 
-> **Windows Phone / Metro-inspired Wayland desktop shell** built on **CachyOS**, **Hyprland 0.57+ (native Lua config)**, **Quickshell (QtQuick / QML)**, and a **zero-dependency native Rust engine (`metro-core`)**.  
-> Pure `0px` flat geometry, zero blur/shadow overhead, zero always-on Python daemons, silent boot, and Tailscale HTTPS remote control.
+> **Windows Phone / Metro-inspired Wayland desktop shell** built on **CachyOS**, **Hyprland 0.57+ (native Lua config)**, **Quickshell (QtQuick / QML)**, and a **zero-dependency native Rust engine (`metro-core v1.0.0`)**.  
+> Pure `0px` flat geometry, zero blur/shadow overhead, **100% Zero-Python runtime** (all 21 daemons, utilities & streaming servers in one 1.2 MB Rust binary), silent boot, and Tailscale HTTPS remote control.
 
 ![Hyprland](https://img.shields.io/badge/Hyprland-0.57%2B%20Lua-00aba9?style=flat-square)
 ![Quickshell](https://img.shields.io/badge/Shell-Quickshell%20QML-1e1e1e?style=flat-square)
@@ -22,20 +22,19 @@
 
 ---
 
-## Native Rust Engine (`metro-core`)
+## Native Rust Engine (`metro-core v1.0.0`)
 
-All always-on daemons, hot-path utilities, and remote streaming servers are consolidated into **one `~780 KB` zero-crate Rust binary** (`~/.local/bin/metro-core`), leaving **0 always-on Python scripts** in the desktop shell:
+Every always-on daemon, UI helper, flyout backend, capture stitcher, and remote streaming server in Desktop Metro is compiled into **one `1.2 MB` zero-crate Rust binary** (`~/.local/bin/metro-core`) covering **21 subcommands** — **0 Python runtime calls** across the entire Quickshell UI:
 
-| Subcommand | Purpose | Rust vs Python Benchmark (ThinkPad T490) |
+| Category | Subcommands | Highlights & Verified Benchmarks (ThinkPad T490) |
 | :--- | :--- | :--- |
-| `metro-core touch-gestures` | Raw `/dev/input/event*` MT Protocol B touchscreen daemon (edge swipes & anti-pinch 2-finger swipes) | **2.38 ms** probe (**19.6×** faster, ~1–2 MB RSS) |
-| `metro-core hw-watch` | Mic/camera privacy scanner (`/proc` + PipeWire) & removable USB mount/safe-eject | **9.81 ms** poll (**7.5×** faster, parallel `pactl`) |
-| `metro-core audio-spectrum` | Real-time 512-point radix-2 FFT PipeWire visualizer (28 logarithmic bands) | Native SIMD compiled (vs pure Python loop) |
-| `metro-core clip-store` | Locked atomic clipboard history (text + PNG + secret filter + QR + KDE Connect) | **1.40 ms** status (**51.7×** faster) |
-| `metro-core screen-stream` | Tailscale HTTPS 30 FPS H.264 fMP4 screen viewer, Android PiP, Prompt Bar, Stealth Lock, 2-way `CLIP`, & `UPLOAD` | Zero-copy `Arc<Vec<u8>>` frame broadcast |
-| `metro-core cam-stream` | Tailscale HTTPS 720p MJPEG webcam + 2-way PipeWire Intercom (`HOLD TO TALK`, `LIVE MIC`, `LISTEN`) | Runtime `dlopen` OpenSSL TLS 1.3 (**0 static `libssl` deps**) |
+| **Always-On Daemons** | `touch-gestures`, `hw-watch`, `audio-spectrum` | Raw evdev MT Protocol B (**19.6×** faster, ~1–2 MB RSS), parallel PipeWire/USB scanner (**7.5×** faster), 512-pt radix-2 FFT visualizer |
+| **Clipboard & Capture** | `clip-store`, `album-colors`, `scroll-stitch` | `clip-store` (**30–51×** faster, 1.4–7 ms), `album-colors` (**56.3×** faster, **6 ms** vs 338 ms), raw PPM MAD+NCC scroll stitcher (zero Pillow/NumPy) |
+| **Tailscale Remote Suite** | `screen-stream`, `cam-stream`, `file-share` | Zero-copy `Arc<Vec<u8>>` 30 FPS H.264 fMP4 PiP + Prompt Bar + Stealth Lock + `CLIP`/`UPLOAD`, 720p MJPEG + 2-way PipeWire Intercom, 4 GB streaming File Drop QR |
+| **Connectivity & Audio** | `wifi-connect`, `bt-helper`, `kdeconnect-helper`, `audio-helper`, `ports-helper` | `audio-helper` (**4.4×** faster, 51 ms), `ports-helper` (**5.3–6.8×** faster, 18–22 ms), POSIX PTY Bluetooth agent (`auto-connect` + `--repair`), safe stdin Wi-Fi connect |
+| **System & Desktop** | `display-helper`, `security-helper`, `cache-cleaner`, `wallpaper-helper`, `weather`, `notif-focus`, `agy-notify` | `wallpaper-helper` (**25.6×** faster, **5 ms**), `security-helper` (**7.1×** faster, **22 ms**), `display-helper` (**2.8×** faster), fprintd PTY enrollment, Open-Meteo + BeaconDB weather |
 
-> **Rolling-Release Resilient:** `metro-core` links **only** against `libc`, `libm`, and `libgcc_s`. OpenSSL (`libssl.so`) is loaded dynamically at runtime via `dlopen` only when TLS is active, so Arch/CachyOS OpenSSL soname bumps never break the binary.
+> **Rolling-Release Resilient:** `metro-core` links **only** against `libc`, `libm`, and `libgcc_s` (**0 external crates**). OpenSSL (`libssl.so`) is loaded dynamically at runtime via `dlopen` only when TLS is active, so Arch/CachyOS OpenSSL soname bumps never break the binary.
 
 ---
 
@@ -77,18 +76,22 @@ All always-on daemons, hot-path utilities, and remote streaming servers are cons
 ├── .gitignore
 ├── install.sh                       # Safe installer (backups, $HOME adaptation, auto-builds metro-core)
 ├── sync.sh                          # Pull live ~/.config changes back into this repo cleanly
-├── metro-core/                      # Zero-dependency native Rust engine (6 subcommands)
+├── metro-core/                      # Zero-dependency native Rust engine v1.0.0 (21 subcommands, 1.2 MB)
 │   ├── Cargo.toml
 │   └── src/
-│       ├── main.rs                  # Multi-call CLI dispatcher
+│       ├── main.rs                  # Multi-call CLI dispatcher (21 subcommands)
 │       ├── touch_gestures.rs        # Raw evdev MT Protocol B gesture daemon
 │       ├── hw_watch.rs              # Mic/cam privacy + USB drive manager
 │       ├── audio_spectrum.rs        # 512-pt radix-2 FFT PipeWire visualizer
 │       ├── clip_store.rs            # Locked atomic clipboard + secret filter
 │       ├── screen_stream.rs         # H.264 fMP4 PiP streamer + Prompt Bar + Stealth Lock + CLIP/UPLOAD
 │       ├── cam_stream.rs            # MJPEG webcam + 2-way PipeWire intercom
-│       ├── http_tls.rs              # HTTP/1.1 + runtime dlopen OpenSSL TLS 1.3 + Basic Auth
-│       ├── json.rs / sha256.rs / sys.rs
+│       ├── file_share.rs            # 4 GB streaming LAN File Drop QR server
+│       ├── album_colors.rs          # ImageMagick + HLS dominant palette extractor
+│       ├── scroll_stitch.rs         # Raw PPM MAD + NCC scrolling screenshot stitcher
+│       ├── wifi_connect.rs / bt_helper.rs / kdeconnect_helper.rs / audio_helper.rs / ports_helper.rs
+│       ├── display_helper.rs / security_helper.rs / cache_cleaner.rs / wallpaper_helper.rs / weather.rs / notif_focus.rs / agy_notify.rs
+│       ├── http_tls.rs / json.rs / sha256.rs / sys.rs
 │       └── assets/                  # Embedded screen.html & cam.html web UIs
 ├── docs/
 │   ├── assets/

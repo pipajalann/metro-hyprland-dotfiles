@@ -30,7 +30,6 @@ PanelWindow {
     readonly property var adapter: Bluetooth.defaultAdapter
     readonly property bool btEnabled: adapter ? adapter.enabled : false
     readonly property bool btDiscovering: adapter ? adapter.discovering : false
-    readonly property string helperScript: Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/bt-helper.py"
 
     property string busyAddress: ""
     property string busyName: ""
@@ -175,7 +174,7 @@ PanelWindow {
 
     Process {
         id: btAutoConnectProc
-        command: ["python3", panel.helperScript, "auto-connect"]
+        command: [ThemeState.metroCoreBin, "bt-helper", "auto-connect"]
         property string outJson: ""
         stdout: StdioCollector {
             onStreamFinished: {
@@ -321,7 +320,7 @@ PanelWindow {
         btStatusTimer.stop();
         statusIsError = false;
         statusMsg = (forceRepair ? "Re-pairing " : "Connecting to ") + name + "...";
-        const args = ["python3", panel.helperScript, "connect", addr];
+        const args = [ThemeState.metroCoreBin, "bt-helper", "connect", addr];
         if (forceRepair) args.push("--repair");
         btConnectProc.outJson = "";
         btConnectProc.streamDone = false;

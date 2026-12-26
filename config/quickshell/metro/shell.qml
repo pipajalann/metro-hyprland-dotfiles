@@ -241,7 +241,7 @@ ShellRoot {
             } else if (event.name === "monitorremoved" || event.name === "monitorremovedv2") {
                 const raw = String(event.data || "");
                 if (raw.indexOf("eDP-") < 0) {
-                    Quickshell.execDetached(["python3", Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/display-helper.py", "recover-internal"]);
+                    Quickshell.execDetached([ThemeState.metroCoreBin, "display-helper", "recover-internal"]);
                     if (ThemeState.presentationModeActive) {
                         ThemeState.setPresentationMode(false);
                     }

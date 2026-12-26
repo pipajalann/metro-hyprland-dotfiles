@@ -34,8 +34,6 @@ PanelWindow {
     property string resultMsg: ""
     property bool resultIsErr: false
 
-    readonly property string scriptPath: Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/cache-cleaner.py"
-
     function formatBytes(b) {
         const n = Number(b) || 0;
         if (n <= 0) return "0 MB";
@@ -66,7 +64,7 @@ PanelWindow {
     function toggleAuto() {
         if (autoBusy || cleaning) return;
         autoBusy = true;
-        autoProc.command = ["python3", scriptPath, "auto", autoEnabled ? "off" : "on"];
+        autoProc.command = [ThemeState.metroCoreBin, "cache-cleaner", "auto", autoEnabled ? "off" : "on"];
         autoProc.running = false;
         autoProc.running = true;
     }
@@ -89,7 +87,7 @@ PanelWindow {
 
     Process {
         id: statusProc
-        command: ["python3", win.scriptPath, "status"]
+        command: [ThemeState.metroCoreBin, "cache-cleaner", "status"]
         stdout: StdioCollector {
             onStreamFinished: {
                 win.loading = false;
@@ -109,7 +107,7 @@ PanelWindow {
 
     Process {
         id: cleanProc
-        command: ["python3", win.scriptPath, "clean"]
+        command: [ThemeState.metroCoreBin, "cache-cleaner", "clean"]
         stdout: StdioCollector {
             onStreamFinished: {
                 win.cleaning = false;

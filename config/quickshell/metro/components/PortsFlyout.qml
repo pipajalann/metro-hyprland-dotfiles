@@ -26,7 +26,6 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
-    readonly property string scriptPath: Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/ports-helper.py"
     property var allPorts: []
     property int devCount: 0
     property int totalCount: 0
@@ -52,7 +51,7 @@ PanelWindow {
     function openPort(item) {
         if (!item) return;
         if (item.isHttp && item.url) {
-            Quickshell.execDetached(["python3", scriptPath, "open", item.url]);
+            Quickshell.execDetached([ThemeState.metroCoreBin, "ports-helper", "open", item.url]);
             ThemeState.showToast("Opening " + item.url);
             ThemeState.closePorts();
         } else {
@@ -68,7 +67,7 @@ PanelWindow {
     function stopProcess(item) {
         if (!item || !item.canKill || item.pid <= 1) return;
         killProc.targetLabel = item.label + " (:" + item.port + ")";
-        killProc.command = ["python3", scriptPath, "kill", String(item.pid)];
+        killProc.command = [ThemeState.metroCoreBin, "ports-helper", "kill", String(item.pid)];
         killProc.running = true;
     }
 
@@ -131,7 +130,7 @@ PanelWindow {
 
     Process {
         id: listProc
-        command: ["python3", panel.scriptPath, "list"]
+        command: [ThemeState.metroCoreBin, "ports-helper", "list"]
         stdout: StdioCollector {
             onStreamFinished: {
                 panel.loading = false;
@@ -149,7 +148,7 @@ PanelWindow {
     Process {
         id: killProc
         property string targetLabel: ""
-        command: ["python3", panel.scriptPath, "kill", "0"]
+        command: [ThemeState.metroCoreBin, "ports-helper", "kill", "0"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
