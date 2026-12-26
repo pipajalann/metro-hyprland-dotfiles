@@ -666,7 +666,7 @@ PanelWindow {
         }
 
         // =========================================
-        // INDIKATOR STATUS AKTIF SERAGAM (CAM / REM / REC / MIC)
+        // INDIKATOR STATUS AKTIF (OUTLINE MERAH STATIC — CAM / REM / REC / MIC)
         // =========================================
         Column {
             id: activeBadgeCol
@@ -676,32 +676,29 @@ PanelWindow {
                 || ThemeState.isRecording
                 || SystemState.micInUse
             Layout.alignment: Qt.AlignHCenter
-            Layout.bottomMargin: 8
-            spacing: 4
+            Layout.bottomMargin: 6
+            spacing: 2
 
             // Metro Camera Live Stream (1-klik stop)
             Rectangle {
                 id: camTray
                 visible: ThemeState.cameraLiveActive
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: 38
-                height: 24
+                width: 44
+                height: 30
                 radius: 0
-                color: ThemeState.dangerColor
+                color: camMouse.containsMouse ? ThemeState.surface2 : "transparent"
 
-                Text {
+                Image {
                     anchors.centerIn: parent
-                    text: "CAM"
-                    color: "#ffffff"
-                    font.family: ThemeState.fontFamily
-                    font.pixelSize: 10
-                    font.weight: Font.Bold
-                }
-
-                Rectangle {
-                    anchors.fill: parent
-                    color: "#ffffff"
-                    opacity: camMouse.containsMouse ? 0.14 : 0
+                    width: 16
+                    height: 16
+                    sourceSize: Qt.size(32, 32)
+                    source: bar.svgUri(
+                        '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
+                        ThemeState.dangerColor.toString() +
+                        '" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><rect x="2" y="6" width="14" height="12"/><polygon points="16 10 22 7 22 17 16 14"/></svg>'
+                    )
                 }
 
                 MouseArea {
@@ -719,21 +716,25 @@ PanelWindow {
                 id: hwCamTray
                 visible: SystemState.camInUse && !ThemeState.cameraLiveActive
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: 38
-                height: 24
+                width: 44
+                height: 30
                 radius: 0
-                color: ThemeState.dangerColor
+                color: hwCamMouse.containsMouse ? ThemeState.surface2 : "transparent"
 
-                Text {
+                Image {
                     anchors.centerIn: parent
-                    text: "CAM"
-                    color: "#ffffff"
-                    font.family: ThemeState.fontFamily
-                    font.pixelSize: 10
-                    font.weight: Font.Bold
+                    width: 16
+                    height: 16
+                    sourceSize: Qt.size(32, 32)
+                    source: bar.svgUri(
+                        '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
+                        ThemeState.dangerColor.toString() +
+                        '" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><rect x="2" y="6" width="14" height="12"/><polygon points="16 10 22 7 22 17 16 14"/></svg>'
+                    )
                 }
 
                 MouseArea {
+                    id: hwCamMouse
                     anchors.fill: parent
                     hoverEnabled: true
                     onContainsMouseChanged: {
@@ -748,24 +749,23 @@ PanelWindow {
                 id: remTray
                 visible: ThemeState.remoteScreenActive
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: 38
-                height: 24
+                width: 44
+                height: 30
                 radius: 0
-                color: ThemeState.dangerColor
+                color: remMouse.containsMouse ? ThemeState.surface2 : "transparent"
 
-                Text {
+                Image {
                     anchors.centerIn: parent
-                    text: "REM"
-                    color: "#ffffff"
-                    font.family: ThemeState.fontFamily
-                    font.pixelSize: 10
-                    font.weight: Font.Bold
-                }
-
-                Rectangle {
-                    anchors.fill: parent
-                    color: "#ffffff"
-                    opacity: remMouse.containsMouse ? 0.14 : 0
+                    width: 16
+                    height: 16
+                    sourceSize: Qt.size(32, 32)
+                    source: bar.svgUri(
+                        '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
+                        ThemeState.dangerColor.toString() +
+                        '" stroke-width="2" stroke-linecap="square"><rect x="2" y="3" width="20" height="14"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/><path d="M6.5 13.5a5 5 0 0 1 5-5"/><circle cx="6.5" cy="13.5" r="1.3" fill="' +
+                        ThemeState.dangerColor.toString() +
+                        '" stroke="none"/></svg>'
+                    )
                 }
 
                 MouseArea {
@@ -783,24 +783,23 @@ PanelWindow {
                 id: recTray
                 visible: ThemeState.isRecording
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: 38
-                height: 24
+                width: 44
+                height: 30
                 radius: 0
-                color: ThemeState.dangerColor
+                color: recMouse.containsMouse ? ThemeState.surface2 : "transparent"
 
-                Text {
+                Image {
                     anchors.centerIn: parent
-                    text: "REC"
-                    color: "#ffffff"
-                    font.family: ThemeState.fontFamily
-                    font.pixelSize: 10
-                    font.weight: Font.Bold
-                }
-
-                Rectangle {
-                    anchors.fill: parent
-                    color: "#ffffff"
-                    opacity: recMouse.containsMouse ? 0.14 : 0
+                    width: 16
+                    height: 16
+                    sourceSize: Qt.size(32, 32)
+                    source: bar.svgUri(
+                        '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="' +
+                        ThemeState.dangerColor.toString() +
+                        '" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="' +
+                        ThemeState.dangerColor.toString() +
+                        '"/></svg>'
+                    )
                 }
 
                 MouseArea {
@@ -818,27 +817,23 @@ PanelWindow {
                 id: micTray
                 visible: SystemState.micInUse
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: 38
-                height: 24
+                width: 44
+                height: 30
                 radius: 0
-                color: SystemState.micSourceMuted ? ThemeState.surface2 : ThemeState.dangerColor
-                border.width: SystemState.micSourceMuted ? 1 : 0
-                border.color: ThemeState.dangerColor
+                color: micMouse.containsMouse ? ThemeState.surface2 : "transparent"
 
-                Text {
+                Image {
                     anchors.centerIn: parent
-                    text: "MIC"
-                    color: SystemState.micSourceMuted ? ThemeState.dangerColor : "#ffffff"
-                    font.family: ThemeState.fontFamily
-                    font.pixelSize: 10
-                    font.weight: Font.Bold
-                    font.strikeout: SystemState.micSourceMuted
-                }
-
-                Rectangle {
-                    anchors.fill: parent
-                    color: SystemState.micSourceMuted ? ThemeState.text : "#ffffff"
-                    opacity: micMouse.containsMouse ? 0.14 : 0
+                    width: 16
+                    height: 16
+                    sourceSize: Qt.size(32, 32)
+                    source: bar.svgUri(
+                        '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
+                        (SystemState.micSourceMuted ? ThemeState.textMuted.toString() : ThemeState.dangerColor.toString()) +
+                        '" stroke-width="2" stroke-linecap="square"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/>' +
+                        (SystemState.micSourceMuted ? ('<line x1="3" y1="3" x2="21" y2="21" stroke="' + ThemeState.dangerColor.toString() + '" stroke-width="2.2"/>') : '') +
+                        '</svg>'
+                    )
                 }
 
                 MouseArea {

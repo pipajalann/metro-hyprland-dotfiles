@@ -46,7 +46,7 @@ Every always-on daemon, UI helper, flyout backend, capture stitcher, hotspot hel
 - **Dark & Light Theme + Custom Accents**: Persistent theme state synced automatically with Hyprland borders and the `greetd` Metro Greeter.
 
 ### Quickshell Metro Shell (`~/.config/quickshell/metro`)
-- **Right Vertical Taskbar (52px, Auto-Hide)**: Start button, pinned/running apps, vertical workspace page indicator, **uniform `38×24` flat red status/kill-switch badges** (`CAM`, `REM`, `REC`, `MIC`), USB quick open/eject, system tray popout, and clock/notifications/timer.
+- **Right Vertical Taskbar (52px, Auto-Hide)**: Start button, pinned/running apps, vertical workspace page indicator, **borderless red outline status/kill-switch icons** (Camera, Remote Screen, Recording, Mic with mute slash), USB quick open/eject, system tray popout, and clock/notifications/timer.
 - **Start Screen & Live Tiles**: 3D flipping live tiles (RAM/CPU/Kernel, Weather + 3-day forecast, SSD usage, Battery wattage & runtime), real-time 28-bar PipeWire audio spectrum (`metro-core`), customizable app tiles, and instant search with built-in calculator, unit converter, and base converter.
 - **Action Center & Smart Connectivity**:
   - **Smart Wi-Fi Flyout**: Instant cached list + automatic live rescan on open and every 12s (pauses automatically while typing a password).

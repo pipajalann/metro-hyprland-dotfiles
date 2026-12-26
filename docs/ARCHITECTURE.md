@@ -58,7 +58,7 @@ Single LTO-stripped multi-call binary (**`1.3 MB`**, **25 subcommands**, **zero 
 - **`WeatherService.qml`** & **`MetroIcons.qml`**: Periodic weather forecast + curated flat monochrome vector icons.
 
 ### Key UI Components (`components/`)
-- **`RightTaskbar.qml`**: 52px auto-hide bar with uniform `38×24` active status badges (`CAM`, `REM`, `REC`, `MIC`), app switcher, workspace bars, USB tray, and clock.
+- **`RightTaskbar.qml`**: 52px auto-hide bar with borderless red outline active status icons (Camera, Remote Screen, Recording, Mic), app switcher, workspace bars, USB tray, and clock.
 - **`WifiFlyout.qml` & `BluetoothFlyout.qml`**: Auto-rescanning Wi-Fi panel (pauses during password entry) and Bluetooth panel with quiet known-device A2DP auto-connect before scanning.
 - **Productivity & Modals**: `StartScreenView`, `SettingsView`, `ActionCenter`, `ClipboardFlyout` (smart color swatches, URL cleaner, web search, notes/translate), `NotesFlyout` (`Super + N`), `TranslateModal` (`Super + Alt + T`), `MetroSnipFreeze`, `MetroScreenshotEditor`, `MetroScrollCapture`, `MetroPartyMode`, `PortsFlyout`, `KdeConnectFlyout`, `FileShareModal`, `CacheCleanerModal`, `SecurityModal`, `MetroLockscreen`, `MetroPolkitAgent`.
 
