@@ -60,6 +60,13 @@ Singleton {
     property int translateW: 0
     property int translateH: 0
     property int translateBump: 0
+    property bool qrScanOpen: false
+    property string qrScanPath: ""
+    property bool qrScanDelete: false
+    property bool qrScanAnchored: false
+    property int qrScanX: 0
+    property int qrScanY: 0
+    property int qrScanBump: 0
     property bool kdeConnectOpen: false
     property bool audioOpen: false
     property bool actionCenterOpen: false
@@ -320,6 +327,7 @@ Singleton {
         if (exceptKey !== "clipboard") clipboardOpen = false;
         if (exceptKey !== "notes") notesOpen = false;
         if (exceptKey !== "translate") translateOpen = false;
+        if (exceptKey !== "qrscan") qrScanOpen = false;
         if (exceptKey !== "kdeconnect") kdeConnectOpen = false;
         if (exceptKey !== "audio") audioOpen = false;
         if (exceptKey !== "actioncenter") actionCenterOpen = false;
@@ -1044,6 +1052,35 @@ Singleton {
 
     function closeTranslate() {
         translateOpen = false;
+    }
+
+    function openQrScan(imgPath, deleteAfter) {
+        closeStart();
+        closeAllFlyouts("qrscan");
+        qrScanPath = String(imgPath || "");
+        qrScanDelete = !!deleteAfter;
+        qrScanAnchored = false;
+        qrScanX = 0;
+        qrScanY = 0;
+        qrScanOpen = qrScanPath.length > 0;
+        qrScanBump = qrScanBump + 1;
+    }
+
+    function openQrScanAt(imgPath, deleteAfter, x, y) {
+        closeStart();
+        closeAllFlyouts("qrscan");
+        qrScanPath = String(imgPath || "");
+        qrScanDelete = !!deleteAfter;
+        qrScanAnchored = true;
+        qrScanX = Math.max(0, Math.round(Number(x) || 0));
+        qrScanY = Math.max(0, Math.round(Number(y) || 0));
+        qrScanOpen = qrScanPath.length > 0;
+        qrScanBump = qrScanBump + 1;
+    }
+
+    function closeQrScan() {
+        qrScanOpen = false;
+        qrScanPath = "";
     }
 
     function toggleKdeConnect() {

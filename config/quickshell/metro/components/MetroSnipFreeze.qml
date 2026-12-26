@@ -215,6 +215,24 @@ PanelWindow {
         Quickshell.execDetached(["sh", "-c", cmd, "sh", src, String(r.pw), String(r.ph), String(r.px), String(r.py), rectArg]);
     }
 
+    function runQrScan() {
+        if (!hasSelection) return;
+        const r = computePixelRect();
+        const lx = Math.max(0, Math.round(selX));
+        const ly = Math.max(0, Math.round(selY));
+        const src = closeAndCleanup(false);
+        const isFull = (activeMode === "full");
+        const cmd = isFull
+            ? "qs ipc -c metro call metro openQrScanAt \"$1\" true \"$6\" \"$7\""
+            : (
+                "CROP=\"/tmp/metro-qr-crop-$$-$(date +%s%N).png\"; " +
+                "magick \"$1\" -crop \"${2}x${3}+${4}+${5}\" +repage \"$CROP\" && " +
+                "rm -f \"$1\" && " +
+                "qs ipc -c metro call metro openQrScanAt \"$CROP\" true \"$6\" \"$7\""
+            );
+        Quickshell.execDetached(["sh", "-c", cmd, "sh", src, String(r.pw), String(r.ph), String(r.px), String(r.py), String(lx), String(ly)]);
+    }
+
     function runColorPicker() {
         closeAndCleanup(true);
         Quickshell.execDetached(["sh", "-c", "sleep 0.14 && \"$1\"", "sh", win.colorScriptPath]);
@@ -957,6 +975,32 @@ PanelWindow {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: win.runTranslate()
+                    }
+                }
+
+                Rectangle {
+                    visible: win.activeMode !== "record" && win.activeMode !== "scroll"
+                    width: qrActTxt.implicitWidth + 18
+                    height: 30
+                    radius: 0
+                    color: qrActM.containsMouse ? ThemeState.accentColor : ThemeState.flyoutCardBg
+
+                    Text {
+                        id: qrActTxt
+                        anchors.centerIn: parent
+                        text: "QR"
+                        color: qrActM.containsMouse ? "#ffffff" : ThemeState.text
+                        font.family: ThemeState.fontFamily
+                        font.pixelSize: 12
+                        font.weight: Font.Medium
+                    }
+
+                    MouseArea {
+                        id: qrActM
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: win.runQrScan()
                     }
                 }
 

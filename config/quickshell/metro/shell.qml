@@ -68,6 +68,14 @@ ShellRoot {
             ThemeState.openTranslateAt(text, x, y, w, h);
         }
 
+        function openQrScan(path: string, delAfter: bool): void {
+            ThemeState.openQrScan(path, delAfter);
+        }
+
+        function openQrScanAt(path: string, delAfter: bool, x: int, y: int): void {
+            ThemeState.openQrScanAt(path, delAfter, x, y);
+        }
+
         function toggleEmoji(): void {
             ThemeState.toggleEmoji();
         }
@@ -370,6 +378,12 @@ ShellRoot {
         id: translateLoader
         active: ThemeState.translateOpen
         source: "components/TranslateModal.qml"
+    }
+
+    Loader {
+        id: qrScanLoader
+        active: ThemeState.qrScanOpen
+        source: "components/QrScanModal.qml"
     }
 
     AltTabSwitcher {

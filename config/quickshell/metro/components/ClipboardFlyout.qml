@@ -992,6 +992,10 @@ PanelWindow {
                                                 label: "Extract text (OCR)",
                                                 action: function() { panel.ocrImageItem(clipRow.modelData); }
                                             });
+                                            opts.push({
+                                                label: "Scan QR Code",
+                                                action: function() { ThemeState.openQrScan(clipRow.modelData.imagePath, false); }
+                                            });
                                         } else {
                                             if (clipRow.isUrl) {
                                                 opts.push({

@@ -1,7 +1,7 @@
 # Desktop Metro UI — Hyprland 0.57+ Lua, Quickshell & Rust (`metro-core`)
 
-> **Windows Phone / Metro-inspired Wayland desktop shell** built on **CachyOS**, **Hyprland 0.57+ (native Lua config)**, **Quickshell (QtQuick / QML)**, and a **zero-dependency native Rust engine (`metro-core v1.2.0`)**.  
-> Pure `0px` flat geometry, zero blur/shadow overhead, **100% Zero-Python runtime** (all 24 daemons, utilities & streaming servers in one 1.3 MB Rust binary), silent boot, and Tailscale HTTPS remote control.
+> **Windows Phone / Metro-inspired Wayland desktop shell** built on **CachyOS**, **Hyprland 0.57+ (native Lua config)**, **Quickshell (QtQuick / QML)**, and a **zero-dependency native Rust engine (`metro-core v1.3.0`)**.  
+> Pure `0px` flat geometry, zero blur/shadow overhead, **100% Zero-Python runtime** (all 25 daemons, utilities & streaming servers in one 1.3 MB Rust binary), silent boot, and Tailscale HTTPS remote control.
 
 ![Hyprland](https://img.shields.io/badge/Hyprland-0.57%2B%20Lua-00aba9?style=flat-square)
 ![Quickshell](https://img.shields.io/badge/Shell-Quickshell%20QML-1e1e1e?style=flat-square)
@@ -22,14 +22,14 @@
 
 ---
 
-## Native Rust Engine (`metro-core v1.2.0`)
+## Native Rust Engine (`metro-core v1.3.0`)
 
-Every always-on daemon, UI helper, flyout backend, capture stitcher, hotspot helper, notes store, translator, and remote streaming server in Desktop Metro is compiled into **one `1.3 MB` zero-crate Rust binary** (`~/.local/bin/metro-core`) covering **24 subcommands** — **0 `.py` files and 0 Python runtime calls** across the entire desktop shell:
+Every always-on daemon, UI helper, flyout backend, capture stitcher, hotspot helper, notes store, translator, QR reader, and remote streaming server in Desktop Metro is compiled into **one `1.3 MB` zero-crate Rust binary** (`~/.local/bin/metro-core`) covering **25 subcommands** — **0 `.py` files and 0 Python runtime calls** across the entire desktop shell:
 
 | Category | Subcommands | Highlights & Verified Benchmarks (ThinkPad T490) |
 | :--- | :--- | :--- |
 | **Always-On Daemons** | `touch-gestures`, `hw-watch`, `audio-spectrum` | Raw evdev MT Protocol B (**19.6×** faster, ~1–2 MB RSS), parallel PipeWire/USB scanner (**7.5×** faster), 512-pt radix-2 FFT visualizer |
-| **Clipboard, Notes & Capture** | `clip-store`, `notes`, `translate`, `album-colors`, `scroll-stitch` | `clip-store` (**30–51×** faster, 1.4–7 ms), atomic locked Quick Notes + checklists, bidirectional EN ↔ ID Translate, `album-colors` (**56.3×** faster, **6 ms**), raw PPM MAD+NCC scroll stitcher |
+| **Clipboard, Notes & Capture** | `clip-store`, `notes`, `translate`, `qr-scan`, `album-colors`, `scroll-stitch` | `clip-store` (**30–51×** faster, 1.4–7 ms), atomic Quick Notes + checklists, bidirectional EN ↔ ID Translate, screen QR Reader (URL/Wi-Fi/Text), `album-colors` (**56.3×** faster, **6 ms**), raw PPM scroll stitcher |
 | **Tailscale Remote Suite** | `screen-stream`, `cam-stream`, `file-share` | Zero-copy `Arc<Vec<u8>>` 30 FPS H.264 fMP4 PiP + Prompt Bar + Stealth Lock + `CLIP`/`UPLOAD`, 720p MJPEG + 2-way PipeWire Intercom, 4 GB streaming File Drop QR |
 | **Connectivity & Audio** | `wifi-connect`, `bt-helper`, `hotspot-helper`, `kdeconnect-helper`, `audio-helper`, `ports-helper` | `audio-helper` (**4.4×** faster, 51 ms), `ports-helper` (**5.3–6.8×** faster, 18–22 ms), POSIX PTY Bluetooth agent (`auto-connect` + `--repair`), Wi-Fi Hotspot client telemetry & QR, safe stdin Wi-Fi connect |
 | **System & Desktop** | `display-helper`, `security-helper`, `cache-cleaner`, `wallpaper-helper`, `weather`, `notif-focus`, `agy-notify` | `wallpaper-helper` (**25.6×** faster, **5 ms**), `security-helper` (**7.1×** faster, **22 ms**), `display-helper` (**2.8×** faster), fprintd PTY enrollment, Open-Meteo + BeaconDB weather |
@@ -57,7 +57,7 @@ Every always-on daemon, UI helper, flyout backend, capture stitcher, hotspot hel
   - **Screen View (`:8766`, Tailscale HTTPS)**: 30 FPS H.264 fMP4 over chunked HTTP/MSE for silky **Android Floating PiP**, collapsible **Prompt Bar (`TYPE`)** with quick keys (eliminates Gboard double-typing), **Stealth Lock (`LOCK INPUT`)** that locks built-in keyboard/touchpad/trackpoint/touchscreen + dims physical LCD to `0%` with automatic failsafe unlock, **2-way `CLIP`**, and **`UPLOAD`** to `~/Downloads/From-Phone/`.
   - **2-Way Camera Intercom (`:8765`, Tailscale HTTPS)**: Live 720p webcam + phone mic → laptop speaker (`HOLD TO TALK` / `LIVE MIC`) + optional on-demand laptop mic → phone speaker (`LISTEN` with auto-duck), plus monthly systemd auto-renew timer for Tailscale HTTPS certificates.
 - **Capture & Productivity Suite**:
-  - **Freeze Snip (`Super + Shift + S` / `Print`)**: Area screenshot + annotation editor, scrolling screenshot stitcher, OCR scanner (`Super + Shift + T`), **Instant Screen Translate (`Super + Alt + T` / EN ↔ ID)**, screen recorder (`Super + Shift + R`), and color picker (`Super + Shift + C`).
+  - **Freeze Snip (`Super + Shift + S` / `Print`)**: Area screenshot + annotation editor, scrolling screenshot stitcher, OCR scanner (`Super + Shift + T`), **Instant Screen Translate (`Super + Alt + T` / EN ↔ ID)**, **Screen QR Reader (`QR` button — URL, Wi-Fi auto-connect, & text)**, screen recorder (`Super + Shift + R`), and color picker (`Super + Shift + C`).
   - **Smart Clipboard (`Super + V`)**: Native Rust `clip-store` with text/PNG history, automatic secret/token filtering, **inline color swatches, URL tracking cleaner & 1-click open, instant translate, save to Notes/`.txt`**, pinning, QR generation, and KDE Connect sharing.
   - **Quick Notes & Checklists (`Super + N`)**: Multi-note auto-saved Metro flyout with interactive `- [ ]` checkboxes and pinning.
   - **Start Screen Instant Tools**: Built-in calculator, unit/base converter, and live **`tr: <text>`** bidirectional translation.
@@ -78,10 +78,10 @@ Every always-on daemon, UI helper, flyout backend, capture stitcher, hotspot hel
 ├── .gitignore
 ├── install.sh                       # Hardware-aware installer (auto-detects monitor, GPU, chassis, browser; builds metro-core)
 ├── sync.sh                          # Pull live ~/.config changes back into this repo cleanly
-├── metro-core/                      # Zero-dependency native Rust engine v1.2.0 (24 subcommands, 1.3 MB)
+├── metro-core/                      # Zero-dependency native Rust engine v1.3.0 (25 subcommands, 1.3 MB)
 │   ├── Cargo.toml
 │   └── src/
-│       ├── main.rs                  # Multi-call CLI dispatcher (24 subcommands)
+│       ├── main.rs                  # Multi-call CLI dispatcher (25 subcommands)
 │       ├── touch_gestures.rs        # Raw evdev MT Protocol B gesture daemon
 │       ├── hw_watch.rs              # Mic/cam privacy + USB drive manager
 │       ├── audio_spectrum.rs        # 512-pt radix-2 FFT PipeWire visualizer

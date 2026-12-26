@@ -20,9 +20,9 @@
 - **`hypridle.conf`** — 5m dim → 10m lock (`remote-control.sh lock`) → 11m DPMS off → 30m suspend.
 - **`hyprlock.conf`** — Metro-styled fallback lockscreen if Quickshell's `WlSessionLock` is unavailable.
 
-## 3. Native Rust Engine (`metro-core/` → `~/.local/bin/metro-core`, v1.2.0)
+## 3. Native Rust Engine (`metro-core/` → `~/.local/bin/metro-core`, v1.3.0)
 
-Single LTO-stripped multi-call binary (**`1.3 MB`**, **24 subcommands**, **zero external crates**, **zero static OpenSSL linkage**, **0 `.py` files and 0 Python runtime calls** across the entire desktop shell):
+Single LTO-stripped multi-call binary (**`1.3 MB`**, **25 subcommands**, **zero external crates**, **zero static OpenSSL linkage**, **0 `.py` files and 0 Python runtime calls** across the entire desktop shell):
 
 - **Daemons & Realtime**:
   - `touch_gestures.rs` — Raw Linux `input_event` MT Protocol B frames from `/dev/input/event*` (ELAN touchscreen), edge & anti-pinch 2-finger swipes, auto-suppressed during Stealth Lock.
@@ -37,6 +37,7 @@ Single LTO-stripped multi-call binary (**`1.3 MB`**, **24 subcommands**, **zero 
   - `clip_store.rs` — Exclusive `flock` + atomic `0o600` JSON history, SHA-256 PNG deduplication, 12 secret/token matchers, QR generation, and KDE Connect sharing.
   - `notes_store.rs` — Exclusive `flock` + atomic `0o600` multi-note store (`~/.local/share/metro-notes/notes.json`) for Quick Notes (`Super + N`) with pinning and instant snippet append.
   - `translate.rs` — Bidirectional EN ↔ ID translator (`--to auto|id|en|...`) powering Screen Translate (`Super + Alt + T`), Clipboard Translate, and Start Screen `tr:` search.
+  - `qr_scan.rs` — QR & barcode decoder (`ZXingReader` + `zbarimg` + upscaled high-contrast retry) classifying URLs, Wi-Fi QR credentials, and plain text for `QrScanModal`.
   - `album_colors.rs` — Dominant palette extraction (`magick` + pure Rust RGB↔HLS) for Party Mode Chill palette (**6 ms**, 56× faster than Python).
   - `scroll_stitch.rs` — Raw PPM (`grim -t ppm`) scrolling screenshot stitcher using coarse+fine MAD, NCC verification, sticky header/footer detection, and `magick` PNG output.
 - **Connectivity, Audio & System Helpers**:

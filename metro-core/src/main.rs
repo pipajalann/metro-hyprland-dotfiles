@@ -16,6 +16,7 @@ mod kdeconnect_helper;
 mod notes_store;
 mod notif_focus;
 mod ports_helper;
+mod qr_scan;
 mod screen_stream;
 mod scroll_stitch;
 mod security_helper;
@@ -39,7 +40,8 @@ fn print_usage() {
            notif-focus      cache-cleaner     wallpaper-helper  agy-notify\n  \
            wifi-connect     bt-helper         kdeconnect-helper display-helper\n  \
            security-helper  weather           file-share        album-colors\n  \
-           scroll-stitch    hotspot-helper    notes             translate",
+           scroll-stitch    hotspot-helper    notes             translate\n  \
+           qr-scan",
         env!("CARGO_PKG_VERSION")
     );
 }
@@ -79,6 +81,7 @@ fn main() {
         "hotspot-helper" => hotspot_helper::run(rest),
         "notes" => notes_store::run(rest),
         "translate" => translate::run(rest),
+        "qr-scan" => qr_scan::run(rest),
         "--version" | "-V" => println!("metro-core {}", env!("CARGO_PKG_VERSION")),
         "--help" | "-h" => print_usage(),
         _ => {
