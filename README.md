@@ -8,7 +8,7 @@
 ![Rust](https://img.shields.io/badge/Engine-Rust%20metro--core-f0a30a?style=flat-square)
 ![Wayland](https://img.shields.io/badge/Protocol-Wayland-0050ef?style=flat-square)
 ![OS](https://img.shields.io/badge/Distro-CachyOS%20%2F%20Arch-008a00?style=flat-square)
-![License](https://img.shields.io/badge/License-MIT-333333?style=flat-square)
+![License](https://img.shields.io/badge/License-MITNC--1.1-333333?style=flat-square)
 
 ---
 
@@ -178,4 +178,4 @@ Optional one-time system tuning scripts (inspect before running with `sudo`):
 
 ## License
 
-Released under the [MIT License](LICENSE).
+Released under the [MIT + No Capture License (MITNC-1.1)](LICENSE) (`LicenseRef-MITNC-1.1`, Source-Available).
