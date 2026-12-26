@@ -3,8 +3,6 @@ set -euo pipefail
 
 MODE="${1:-area}"
 ARG2="${2:-}"
-ARG3="${3:-}"
-ARG4="${4:-}"
 
 METRO_CORE="$HOME/.local/bin/metro-core"
 TMP_FULL=""
@@ -22,6 +20,7 @@ run_ocr_on_file() {
     local SRC="$1"
     local DEL_SRC="${2:-0}"
     local DO_TRANSLATE="${3:-0}"
+    local RECT_SPEC="${4:-}"
 
     if [ ! -f "$SRC" ]; then
         qs ipc -c metro call metro showToast "OCR failed: image not found" >/dev/null 2>&1 || true
@@ -54,7 +53,13 @@ run_ocr_on_file() {
         printf '%s' "$TEXT" | wl-copy
         printf '%s' "$TEXT" | "$METRO_CORE" clip-store store 2>/dev/null || true
         if [ "$DO_TRANSLATE" = "1" ]; then
-            qs ipc -c metro call metro openTranslate "$TEXT" >/dev/null 2>&1 || true
+            if [ -n "$RECT_SPEC" ]; then
+                IFS=',' read -r RX RY RW RH <<< "$RECT_SPEC"
+                qs ipc -c metro call metro openTranslateAt "$TEXT" "${RX:-0}" "${RY:-0}" "${RW:-360}" "${RH:-80}" >/dev/null 2>&1 || \
+                    qs ipc -c metro call metro openTranslate "$TEXT" >/dev/null 2>&1 || true
+            else
+                qs ipc -c metro call metro openTranslate "$TEXT" >/dev/null 2>&1 || true
+            fi
         else
             local CHARS="${#TEXT}"
             qs ipc -c metro call metro showToast "Text copied (${CHARS} chars)" >/dev/null 2>&1 || \
@@ -85,11 +90,20 @@ case "$MODE" in
     file)
         DEL_FLAG=0
         TR_FLAG=0
-        for flag in "$ARG3" "$ARG4"; do
-            [ "$flag" = "--delete" ] && DEL_FLAG=1
-            [ "$flag" = "--translate" ] && TR_FLAG=1
+        RECT_VAL=""
+        shift 2 || true
+        while [ "$#" -gt 0 ]; do
+            case "$1" in
+                --delete) DEL_FLAG=1 ;;
+                --translate) TR_FLAG=1 ;;
+                --rect)
+                    shift || true
+                    RECT_VAL="${1:-}"
+                    ;;
+            esac
+            shift || true
         done
-        run_ocr_on_file "$ARG2" "$DEL_FLAG" "$TR_FLAG"
+        run_ocr_on_file "$ARG2" "$DEL_FLAG" "$TR_FLAG" "$RECT_VAL"
         ;;
     *)
         exit 1

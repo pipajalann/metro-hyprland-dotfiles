@@ -54,6 +54,11 @@ Singleton {
     property bool translateOpen: false
     property string translateSource: ""
     property string translateTarget: "auto"
+    property bool translateAnchored: false
+    property int translateX: 0
+    property int translateY: 0
+    property int translateW: 0
+    property int translateH: 0
     property int translateBump: 0
     property bool kdeConnectOpen: false
     property bool audioOpen: false
@@ -1014,6 +1019,25 @@ Singleton {
         closeAllFlyouts("translate");
         translateSource = String(srcText || "");
         translateTarget = String(targetLang || "auto");
+        translateAnchored = false;
+        translateX = 0;
+        translateY = 0;
+        translateW = 0;
+        translateH = 0;
+        translateOpen = true;
+        translateBump = translateBump + 1;
+    }
+
+    function openTranslateAt(srcText, x, y, w, h) {
+        closeStart();
+        closeAllFlyouts("translate");
+        translateSource = String(srcText || "");
+        translateTarget = "auto";
+        translateAnchored = true;
+        translateX = Math.max(0, Math.round(Number(x) || 0));
+        translateY = Math.max(0, Math.round(Number(y) || 0));
+        translateW = Math.max(120, Math.round(Number(w) || 320));
+        translateH = Math.max(40, Math.round(Number(h) || 80));
         translateOpen = true;
         translateBump = translateBump + 1;
     }

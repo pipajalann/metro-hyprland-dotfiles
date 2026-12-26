@@ -64,6 +64,10 @@ ShellRoot {
             ThemeState.openTranslate(text, "auto");
         }
 
+        function openTranslateAt(text: string, x: int, y: int, w: int, h: int): void {
+            ThemeState.openTranslateAt(text, x, y, w, h);
+        }
+
         function toggleEmoji(): void {
             ThemeState.toggleEmoji();
         }

@@ -9,20 +9,65 @@ import "../services"
 PanelWindow {
     id: win
 
+    readonly property int scrW: screen ? screen.width : 1920
+    readonly property int scrH: screen ? screen.height : 1080
+    readonly property bool isAnchored: ThemeState.translateAnchored
+
+    // Fullscreen transparent host that NEVER moves -> zero Wayland margin feedback jitter!
+    // Everything outside `card` is 100% click-through via Region mask.
     anchors {
         top: true
         bottom: true
         left: true
         right: true
     }
-
     exclusiveZone: -1
     color: "transparent"
     visible: ThemeState.translateOpen
 
     WlrLayershell.namespace: "metro-translate"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+    WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+
+    mask: Region {
+        item: dragArea.pressed ? overlayRoot : card
+    }
+
+    // Natural single-line width probe for dynamic sizing
+    Text {
+        id: naturalProbe
+        visible: false
+        text: win.loading ? "Menerjemahkan..." : (win.errorText || win.translatedText || "...")
+        font.family: ThemeState.fontFamily
+        font.pixelSize: 15
+    }
+
+    // Dynamic width: compact for short words, wide & airy for paragraphs (up to 740px)
+    readonly property int maxAllowedW: Math.min(740, scrW - 96)
+    readonly property int minAllowedW: 280
+    readonly property int contentChars: (win.translatedText || "").length
+    readonly property int autoTargetW: {
+        const natW = Math.ceil(naturalProbe.implicitWidth) + 40;
+        if (win.showSource) {
+            return Math.max(440, Math.min(maxAllowedW, Math.max(natW, 520)));
+        }
+        if (contentChars <= 45) {
+            return Math.max(minAllowedW, Math.min(460, natW));
+        }
+        if (contentChars <= 180) {
+            return Math.max(380, Math.min(580, Math.round(natW * 0.65)));
+        }
+        return Math.max(520, Math.min(maxAllowedW, 680));
+    }
+
+    readonly property int cardW: Math.max(minAllowedW, Math.min(maxAllowedW, autoTargetW))
+    readonly property int maxBodyH: Math.max(180, Math.round(scrH * 0.62))
+    readonly property int bodyH: Math.max(32, Math.min(maxBodyH, Math.ceil(outText.implicitHeight) + 8))
+    readonly property int extraChromeH: 32 + 24 + 28 + 20 + (win.showSource ? 104 : 0)
+    readonly property int desiredH: Math.max(112, Math.min(Math.round(scrH * 0.78), bodyH + extraChromeH))
+
+    property real cardPosX: 40
+    property real cardPosY: 40
 
     property string targetLang: "auto" // "auto" | "id" | "en"
     property string detectedSrc: ""
@@ -30,23 +75,52 @@ PanelWindow {
     property string translatedText: ""
     property string errorText: ""
     property bool loading: false
+    property bool showSource: !ThemeState.translateAnchored
     property string _pendingStdin: ""
+
+    function clampCardPos(nx, ny) {
+        cardPosX = Math.max(8, Math.min(Math.max(8, scrW - cardW - 60), nx));
+        cardPosY = Math.max(8, Math.min(Math.max(8, scrH - desiredH - 12), ny));
+    }
 
     function langName(code) {
         const c = (code || "").toLowerCase();
-        if (c === "id" || c === "in") return "INDONESIAN";
-        if (c === "en") return "ENGLISH";
-        if (c === "ja") return "JAPANESE";
-        if (c === "ko") return "KOREAN";
-        if (c === "zh-cn" || c === "zh") return "CHINESE";
+        if (c === "id" || c === "in") return "ID";
+        if (c === "en") return "EN";
+        if (c === "ja") return "JA";
+        if (c === "ko") return "KO";
+        if (c === "zh-cn" || c === "zh") return "ZH";
         return c ? c.toUpperCase() : "AUTO";
+    }
+
+    function resetPosition() {
+        if (ThemeState.translateAnchored) {
+            clampCardPos(ThemeState.translateX, ThemeState.translateY);
+        } else {
+            clampCardPos(Math.round((scrW - 520) / 2), Math.round((scrH - 280) / 2));
+        }
+    }
+
+    function initAndTranslate() {
+        targetLang = ThemeState.translateTarget || "auto";
+        showSource = !ThemeState.translateAnchored;
+        resetPosition();
+        srcInput.text = ThemeState.translateSource || "";
+        translatedText = "";
+        errorText = "";
+        if (srcInput.text.trim().length > 0) {
+            runTranslate(targetLang);
+        } else {
+            showSource = true;
+            srcInput.forceActiveFocus();
+        }
     }
 
     function runTranslate(forcedTarget) {
         const txt = srcInput.text.trim();
         if (!txt) {
             translatedText = "";
-            errorText = "Type or scan text to translate";
+            errorText = "No text to translate";
             return;
         }
         if (forcedTarget !== undefined) targetLang = forcedTarget;
@@ -74,28 +148,21 @@ PanelWindow {
         noteAppendProc.running = true;
     }
 
+    onCardWChanged: clampCardPos(cardPosX, cardPosY)
+    onDesiredHChanged: clampCardPos(cardPosX, cardPosY)
+
+    Component.onCompleted: {
+        if (visible) initAndTranslate();
+    }
+
     onVisibleChanged: {
-        if (visible) {
-            targetLang = ThemeState.translateTarget || "auto";
-            srcInput.text = ThemeState.translateSource || "";
-            translatedText = "";
-            errorText = "";
-            if (srcInput.text.trim().length > 0) {
-                runTranslate(targetLang);
-            } else {
-                srcInput.forceActiveFocus();
-            }
-        }
+        if (visible) initAndTranslate();
     }
 
     Connections {
         target: ThemeState
         function onTranslateBumpChanged() {
-            if (win.visible) {
-                targetLang = ThemeState.translateTarget || "auto";
-                srcInput.text = ThemeState.translateSource || "";
-                if (srcInput.text.trim().length > 0) runTranslate(targetLang);
-            }
+            if (win.visible) win.initAndTranslate();
         }
     }
 
@@ -142,205 +209,176 @@ PanelWindow {
         }
     }
 
-    // Dim backdrop
-    Rectangle {
+    Item {
+        id: overlayRoot
         anchors.fill: parent
-        color: "#000000"
-        opacity: 0.62
 
-        MouseArea {
-            anchors.fill: parent
-            onClicked: ThemeState.closeTranslate()
-        }
-    }
+        // Crisp 0px Draggable & Auto-Sizing Floating Metro Card
+        Rectangle {
+            id: card
+            x: Math.round(win.cardPosX)
+            y: Math.round(win.cardPosY)
+            width: win.cardW
+            height: win.desiredH
+            color: ThemeState.flyoutBg
+            border.width: 2
+            border.color: win.errorText ? ThemeState.dangerColor : ThemeState.accentColor
+            radius: 0
+            focus: true
 
-    // Centered Metro Card
-    Rectangle {
-        id: card
-        anchors.centerIn: parent
-        width: Math.min(580, parent.width - 64)
-        height: Math.min(500, parent.height - 96)
-        color: ThemeState.flyoutBg
-        border.width: 1
-        border.color: ThemeState.accentColor
-        radius: 0
-        focus: true
+            Keys.onEscapePressed: ThemeState.closeTranslate()
 
-        Keys.onEscapePressed: ThemeState.closeTranslate()
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 16
+                spacing: 10
 
-        ColumnLayout {
-            anchors.fill: parent
-            anchors.margins: 18
-            spacing: 12
-
-            // Header
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 8
-
-                Text {
-                    text: "instant translate"
-                    color: ThemeState.text
-                    font.family: ThemeState.fontLight
-                    font.pixelSize: 24
-                    font.weight: Font.Light
+                // === BUTTER-SMOOTH DRAGGABLE HEADER BAR ===
+                RowLayout {
                     Layout.fillWidth: true
-                }
+                    height: 24
+                    spacing: 6
 
-                // Target language switcher (Auto / ID / EN)
-                Repeater {
-                    model: [
-                        { id: "auto", label: "AUTO" },
-                        { id: "id",   label: "→ ID" },
-                        { id: "en",   label: "→ EN" }
-                    ]
-                    delegate: Rectangle {
-                        required property var modelData
-                        readonly property bool isSel: win.targetLang === modelData.id
-                        width: ltTxt.implicitWidth + 14
-                        height: 26
-                        radius: 0
-                        color: isSel ? ThemeState.accentColor : (ltM.containsMouse ? ThemeState.flyoutCardHover : ThemeState.flyoutCardBg)
-                        border.width: 1
-                        border.color: isSel ? ThemeState.accentColor : ThemeState.flyoutSubBorder
+                    Item {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
 
-                        Text {
-                            id: ltTxt
-                            anchors.centerIn: parent
-                            text: modelData.label
-                            color: isSel ? "#ffffff" : ThemeState.text
-                            font.family: ThemeState.fontMono
-                            font.pixelSize: 11
-                            font.weight: Font.Bold
+                        RowLayout {
+                            anchors.fill: parent
+                            spacing: 6
+
+                            Text {
+                                text: "⋮⋮"
+                                color: dragArea.pressed ? ThemeState.accentColor : ThemeState.textMuted
+                                font.family: ThemeState.fontMono
+                                font.pixelSize: 13
+                                font.weight: Font.Bold
+                            }
+
+                            Text {
+                                text: win.loading
+                                    ? "TRANSLATING..."
+                                    : (win.detectedSrc && win.activeTarget
+                                        ? (win.langName(win.detectedSrc) + " → " + win.langName(win.activeTarget))
+                                        : "TRANSLATE")
+                                color: ThemeState.accentColor
+                                font.family: ThemeState.fontMono
+                                font.pixelSize: 11
+                                font.weight: Font.Bold
+                                Layout.fillWidth: true
+                                elide: Text.ElideRight
+                            }
                         }
 
                         MouseArea {
-                            id: ltM
+                            id: dragArea
                             anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: win.runTranslate(modelData.id)
-                        }
-                    }
-                }
-
-                Rectangle {
-                    width: 26
-                    height: 26
-                    radius: 0
-                    color: closeM.containsMouse ? ThemeState.dangerColor : ThemeState.flyoutCardBg
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: "✕"
-                        color: closeM.containsMouse ? "#ffffff" : ThemeState.textMuted
-                        font.pixelSize: 12
-                    }
-
-                    MouseArea {
-                        id: closeM
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: ThemeState.closeTranslate()
-                    }
-                }
-            }
-
-            // Source label
-            RowLayout {
-                Layout.fillWidth: true
-                Text {
-                    text: "SOURCE" + (win.detectedSrc ? (" • " + win.langName(win.detectedSrc)) : "")
-                    color: ThemeState.textMuted
-                    font.family: ThemeState.fontFamily
-                    font.pixelSize: 11
-                    font.letterSpacing: 0.8
-                    font.weight: Font.Bold
-                    Layout.fillWidth: true
-                }
-                Text {
-                    text: "Ctrl+Enter to translate"
-                    color: ThemeState.textMuted
-                    font.family: ThemeState.fontFamily
-                    font.pixelSize: 11
-                }
-            }
-
-            // Editable Source Box
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 120
-                color: ThemeState.flyoutItemBg
-                border.width: 1
-                border.color: srcInput.activeFocus ? ThemeState.accentColor : ThemeState.flyoutSubBorder
-                radius: 0
-
-                Flickable {
-                    anchors.fill: parent
-                    anchors.margins: 2
-                    clip: true
-                    contentWidth: width
-                    contentHeight: Math.max(height, srcInput.implicitHeight + 12)
-
-                    TextArea {
-                        id: srcInput
-                        width: parent.width
-                        height: Math.max(parent.height, implicitHeight + 12)
-                        placeholderText: "Type or paste text..."
-                        placeholderTextColor: ThemeState.textMuted
-                        color: ThemeState.text
-                        font.family: ThemeState.fontFamily
-                        font.pixelSize: 13
-                        wrapMode: TextArea.Wrap
-                        padding: 8
-                        background: null
-                        Keys.onEscapePressed: ThemeState.closeTranslate()
-                        Keys.onReturnPressed: function(ev) {
-                            if (ev.modifiers & Qt.ControlModifier) {
-                                win.runTranslate();
-                                ev.accepted = true;
-                            } else {
-                                ev.accepted = false;
+                            cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                            property real grabOffsetX: 0
+                            property real grabOffsetY: 0
+                            onPressed: function(mouse) {
+                                const pt = mapToItem(overlayRoot, mouse.x, mouse.y);
+                                grabOffsetX = pt.x - win.cardPosX;
+                                grabOffsetY = pt.y - win.cardPosY;
+                            }
+                            onPositionChanged: function(mouse) {
+                                if (!pressed) return;
+                                const pt = mapToItem(overlayRoot, mouse.x, mouse.y);
+                                win.clampCardPos(pt.x - grabOffsetX, pt.y - grabOffsetY);
                             }
                         }
                     }
-                }
-            }
 
-            // Translation label
-            RowLayout {
-                Layout.fillWidth: true
-                Text {
-                    text: "TRANSLATION" + (win.activeTarget ? (" • " + win.langName(win.activeTarget)) : "")
-                    color: ThemeState.accentColor
-                    font.family: ThemeState.fontFamily
-                    font.pixelSize: 11
-                    font.letterSpacing: 0.8
-                    font.weight: Font.Bold
-                    Layout.fillWidth: true
-                }
-                Text {
-                    visible: win.loading
-                    text: "Translating..."
-                    color: ThemeState.accentColor
-                    font.family: ThemeState.fontFamily
-                    font.pixelSize: 11
-                }
-            }
+                    Repeater {
+                        model: [
+                            { id: "auto", label: "AUTO" },
+                            { id: "id",   label: "ID" },
+                            { id: "en",   label: "EN" }
+                        ]
+                        delegate: Rectangle {
+                            required property var modelData
+                            readonly property bool isSel: win.targetLang === modelData.id
+                            width: ltTxt.implicitWidth + 10
+                            height: 24
+                            radius: 0
+                            color: isSel ? ThemeState.accentColor : (ltM.containsMouse ? ThemeState.flyoutCardHover : ThemeState.flyoutCardBg)
+                            border.width: 1
+                            border.color: isSel ? ThemeState.accentColor : ThemeState.flyoutSubBorder
 
-            // Translated Output Box
-            Rectangle {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                color: ThemeState.flyoutCardBg
-                border.width: 1
-                border.color: win.errorText ? ThemeState.dangerColor : ThemeState.flyoutSubBorder
-                radius: 0
+                            Text {
+                                id: ltTxt
+                                anchors.centerIn: parent
+                                text: modelData.label
+                                color: isSel ? "#ffffff" : ThemeState.text
+                                font.family: ThemeState.fontMono
+                                font.pixelSize: 10
+                                font.weight: Font.Bold
+                            }
 
+                            MouseArea {
+                                id: ltM
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: win.runTranslate(modelData.id)
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        width: srcTogTxt.implicitWidth + 10
+                        height: 24
+                        radius: 0
+                        color: win.showSource ? ThemeState.flyoutCardHover : (srcTogM.containsMouse ? ThemeState.flyoutCardHover : ThemeState.flyoutCardBg)
+                        border.width: 1
+                        border.color: win.showSource ? ThemeState.accentColor : ThemeState.flyoutSubBorder
+
+                        Text {
+                            id: srcTogTxt
+                            anchors.centerIn: parent
+                            text: "Src"
+                            color: ThemeState.text
+                            font.family: ThemeState.fontFamily
+                            font.pixelSize: 10
+                        }
+
+                        MouseArea {
+                            id: srcTogM
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: win.showSource = !win.showSource
+                        }
+                    }
+
+                    Rectangle {
+                        width: 24
+                        height: 24
+                        radius: 0
+                        color: closeM.containsMouse ? ThemeState.dangerColor : ThemeState.flyoutCardBg
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "✕"
+                            color: closeM.containsMouse ? "#ffffff" : ThemeState.textMuted
+                            font.pixelSize: 11
+                        }
+
+                        MouseArea {
+                            id: closeM
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: ThemeState.closeTranslate()
+                        }
+                    }
+                }
+
+                // === AUTO-SIZED TRANSLATED TEXT ===
                 Flickable {
-                    anchors.fill: parent
-                    anchors.margins: 10
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: win.bodyH
+                    Layout.fillHeight: true
                     clip: true
                     contentWidth: width
                     contentHeight: outText.implicitHeight
@@ -356,99 +394,141 @@ PanelWindow {
                         width: parent.width
                         readOnly: true
                         selectByMouse: true
-                        text: win.loading ? "Translating..." : (win.errorText || win.translatedText)
+                        text: win.loading ? "Menerjemahkan..." : (win.errorText || win.translatedText)
                         color: win.errorText ? ThemeState.dangerColor : ThemeState.text
                         font.family: ThemeState.fontFamily
-                        font.pixelSize: 14
+                        font.pixelSize: 15
                         wrapMode: TextEdit.Wrap
                     }
                 }
-            }
 
-            // Bottom Action Bar
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 8
-
+                // === COLLAPSIBLE SOURCE EDITOR ===
                 Rectangle {
-                    width: retrTxt.implicitWidth + 18
-                    height: 32
-                    radius: 0
-                    color: retrM.containsMouse ? ThemeState.flyoutCardHover : ThemeState.flyoutCardBg
+                    visible: win.showSource
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 92
+                    color: ThemeState.flyoutItemBg
                     border.width: 1
-                    border.color: ThemeState.flyoutSubBorder
+                    border.color: srcInput.activeFocus ? ThemeState.accentColor : ThemeState.flyoutSubBorder
+                    radius: 0
 
-                    Text {
-                        id: retrTxt
-                        anchors.centerIn: parent
-                        text: "Translate"
-                        color: ThemeState.text
-                        font.family: ThemeState.fontFamily
-                        font.pixelSize: 12
-                        font.weight: Font.Medium
-                    }
-
-                    MouseArea {
-                        id: retrM
+                    Flickable {
                         anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: win.runTranslate()
+                        anchors.margins: 2
+                        clip: true
+                        contentWidth: width
+                        contentHeight: Math.max(height, srcInput.implicitHeight + 10)
+
+                        TextArea {
+                            id: srcInput
+                            width: parent.width
+                            height: Math.max(parent.height, implicitHeight + 10)
+                            placeholderText: "Original text (Ctrl+Enter to re-translate)..."
+                            placeholderTextColor: ThemeState.textMuted
+                            color: ThemeState.textMuted
+                            font.family: ThemeState.fontFamily
+                            font.pixelSize: 12
+                            wrapMode: TextArea.Wrap
+                            padding: 8
+                            background: null
+                            Keys.onEscapePressed: ThemeState.closeTranslate()
+                            Keys.onReturnPressed: function(ev) {
+                                if (ev.modifiers & Qt.ControlModifier) {
+                                    win.runTranslate();
+                                    ev.accepted = true;
+                                } else {
+                                    ev.accepted = false;
+                                }
+                            }
+                        }
                     }
                 }
 
-                Rectangle {
-                    visible: win.translatedText.length > 0
-                    width: snTxt.implicitWidth + 18
-                    height: 32
-                    radius: 0
-                    color: snM.containsMouse ? ThemeState.flyoutCardHover : ThemeState.flyoutCardBg
-                    border.width: 1
-                    border.color: ThemeState.flyoutSubBorder
+                // === COMPACT ACTION BAR ===
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
 
-                    Text {
-                        id: snTxt
-                        anchors.centerIn: parent
-                        text: "Save to Notes"
-                        color: ThemeState.text
-                        font.family: ThemeState.fontFamily
-                        font.pixelSize: 12
+                    Rectangle {
+                        visible: win.showSource
+                        width: reTxt.implicitWidth + 14
+                        height: 28
+                        radius: 0
+                        color: reM.containsMouse ? ThemeState.flyoutCardHover : ThemeState.flyoutCardBg
+                        border.width: 1
+                        border.color: ThemeState.flyoutSubBorder
+
+                        Text {
+                            id: reTxt
+                            anchors.centerIn: parent
+                            text: "Translate"
+                            color: ThemeState.text
+                            font.family: ThemeState.fontFamily
+                            font.pixelSize: 11
+                        }
+
+                        MouseArea {
+                            id: reM
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: win.runTranslate()
+                        }
                     }
 
-                    MouseArea {
-                        id: snM
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: win.saveToNotes()
+                    Rectangle {
+                        visible: win.translatedText.length > 0
+                        width: snTxt.implicitWidth + 14
+                        height: 28
+                        radius: 0
+                        color: snM.containsMouse ? ThemeState.flyoutCardHover : ThemeState.flyoutCardBg
+                        border.width: 1
+                        border.color: ThemeState.flyoutSubBorder
+
+                        Text {
+                            id: snTxt
+                            anchors.centerIn: parent
+                            text: "+ Note"
+                            color: ThemeState.text
+                            font.family: ThemeState.fontFamily
+                            font.pixelSize: 11
+                        }
+
+                        MouseArea {
+                            id: snM
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: win.saveToNotes()
+                        }
                     }
-                }
 
-                Item { Layout.fillWidth: true }
+                    Item { Layout.fillWidth: true }
 
-                Rectangle {
-                    visible: win.translatedText.length > 0
-                    width: cpTxt.implicitWidth + 22
-                    height: 32
-                    radius: 0
-                    color: cpM.containsMouse ? Qt.lighter(ThemeState.accentColor, 1.1) : ThemeState.accentColor
+                    Rectangle {
+                        visible: win.translatedText.length > 0
+                        width: cpTxt.implicitWidth + 18
+                        height: 28
+                        radius: 0
+                        color: cpM.containsMouse ? Qt.lighter(ThemeState.accentColor, 1.1) : ThemeState.accentColor
 
-                    Text {
-                        id: cpTxt
-                        anchors.centerIn: parent
-                        text: "Copy Translation"
-                        color: "#ffffff"
-                        font.family: ThemeState.fontFamily
-                        font.pixelSize: 12
-                        font.weight: Font.DemiBold
-                    }
+                        Text {
+                            id: cpTxt
+                            anchors.centerIn: parent
+                            text: "Copy"
+                            color: "#ffffff"
+                            font.family: ThemeState.fontFamily
+                            font.pixelSize: 11
+                            font.weight: Font.DemiBold
+                        }
 
-                    MouseArea {
-                        id: cpM
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: win.copyTranslation()
+                        MouseArea {
+                            id: cpM
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: win.copyTranslation()
+                        }
                     }
                 }
             }

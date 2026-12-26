@@ -196,18 +196,23 @@ PanelWindow {
     function runTranslate() {
         if (!hasSelection) return;
         const r = computePixelRect();
+        const lx = Math.max(0, Math.round(selX));
+        const ly = Math.max(0, Math.round(selY));
+        const lw = Math.max(40, Math.round(selW));
+        const lh = Math.max(24, Math.round(selH));
+        const rectArg = lx + "," + ly + "," + lw + "," + lh;
         const src = closeAndCleanup(false);
         const isFull = (activeMode === "full");
         const cmd = isFull
-            ? "\"$HOME/.config/quickshell/metro/scripts/ocr-screen.sh\" file \"$1\" --delete --translate"
+            ? "\"$HOME/.config/quickshell/metro/scripts/ocr-screen.sh\" file \"$1\" --delete --translate --rect \"$6\""
             : (
                 "CROP=\"/tmp/metro-ocr-crop-$$-$(date +%s%N).png\"; " +
                 "magick \"$1\" -crop \"${2}x${3}+${4}+${5}\" +repage \"$CROP\" && " +
                 "rm -f \"$1\" && " +
-                "\"$HOME/.config/quickshell/metro/scripts/ocr-screen.sh\" file \"$CROP\" --delete --translate"
+                "\"$HOME/.config/quickshell/metro/scripts/ocr-screen.sh\" file \"$CROP\" --delete --translate --rect \"$6\""
             );
         ThemeState.showToast("Scanning & translating...");
-        Quickshell.execDetached(["sh", "-c", cmd, "sh", src, String(r.pw), String(r.ph), String(r.px), String(r.py)]);
+        Quickshell.execDetached(["sh", "-c", cmd, "sh", src, String(r.pw), String(r.ph), String(r.px), String(r.py), rectArg]);
     }
 
     function runColorPicker() {
