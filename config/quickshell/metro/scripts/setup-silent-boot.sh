@@ -38,11 +38,10 @@ desired = [
     ("udev.log_level", "3"),
     ("rd.udev.log_level", "3"),
     ("vt.global_cursor_default", "0"),
-    ("fbcon", "nodefer"),
 ]
 
-# Remove console=tty* because explicit console= forces Plymouth into text details mode!
-tokens = [t for t in tokens if not t.startswith("console=")]
+# Remove console=tty* (forces Plymouth text details) and fbcon=nodefer (wipes GRUB splash before Plymouth!)
+tokens = [t for t in tokens if not t.startswith("console=") and t != "fbcon=nodefer"]
 
 for key, val in desired:
     if val is None:
@@ -55,16 +54,56 @@ for key, val in desired:
 
 new_line = f"{prefix}{quote}{' '.join(tokens)}{quote}"
 new_text = text[:m.start()] + new_line + text[m.end():]
+# Lock GRUB_GFXMODE=1920x1080,auto & GRUB_GFXPAYLOAD_LINUX=keep (keeps Windows dual-boot menu intact!)
+if re.search(r"^GRUB_GFXMODE=", new_text, re.M):
+    new_text = re.sub(r"^GRUB_GFXMODE=.*$", "GRUB_GFXMODE=1920x1080,auto", new_text, flags=re.M)
+else:
+    new_text += "\nGRUB_GFXMODE=1920x1080,auto\n"
+if re.search(r"^GRUB_GFXPAYLOAD_LINUX=", new_text, re.M):
+    new_text = re.sub(r"^GRUB_GFXPAYLOAD_LINUX=.*$", "GRUB_GFXPAYLOAD_LINUX=keep", new_text, flags=re.M)
+else:
+    new_text += "\nGRUB_GFXPAYLOAD_LINUX=keep\n"
 with open(path, "w", encoding="utf-8") as f:
     f.write(new_text)
 print("      GRUB_CMDLINE_LINUX_DEFAULT ->", new_line)
 PYEOF
+
+# Generate 1920x1080 pixel-matched CachyOS splash PNG for seamless GRUB -> Kernel -> Plymouth handoff
+SPLASH_PNG="/boot/grub/cachyos-splash.png"
+PLYM_LOGO="/usr/share/plymouth/themes/cachyos-bootanimation/throbber-25.png"
+if [ -f "$PLYM_LOGO" ] && command -v magick >/dev/null 2>&1; then
+    magick -size 1920x1080 xc:"#000000" "$PLYM_LOGO" -gravity center -composite -depth 8 -strip "PNG24:$SPLASH_PNG"
+    chmod 644 "$SPLASH_PNG"
+    echo "      Generated 1:1 8-bit CachyOS boot splash -> $SPLASH_PNG"
+fi
 
 GRUB_LINUX="/etc/grub.d/10_linux"
 if [ -f "$GRUB_LINUX" ]; then
     [ -f "${GRUB_LINUX}.bak-silent-boot" ] && mv -f "${GRUB_LINUX}.bak-silent-boot" /etc/default/grub-10_linux.bak-silent-boot && chmod 644 /etc/default/grub-10_linux.bak-silent-boot
     [ ! -f /etc/default/grub-10_linux.bak-silent-boot ] && cp "$GRUB_LINUX" /etc/default/grub-10_linux.bak-silent-boot && chmod 644 /etc/default/grub-10_linux.bak-silent-boot
     sed -i '/^[[:space:]]*echo[[:space:]]\+.\$(echo "\$message" | grub_quote).$/d' "$GRUB_LINUX"
+    python3 - "$GRUB_LINUX" << 'PYEOF'
+import sys
+
+path = sys.argv[1]
+text = open(path, "r", encoding="utf-8").read()
+marker = "background_image ${rel_dirname}/grub/cachyos-splash.png"
+anchor = '  message="$(gettext_printf "Loading Linux %s ..." ${version})"'
+snippet = """  if [ -f /boot/grub/cachyos-splash.png ]; then
+    sed "s/^/$submenu_indentation/" << EOF
+\tinsmod png
+\tbackground_image ${rel_dirname}/grub/cachyos-splash.png
+EOF
+  fi
+"""
+if marker not in text and anchor in text:
+    text = text.replace(anchor, snippet + anchor, 1)
+    with open(path, "w", encoding="utf-8") as f:
+        f.write(text)
+    print("      Injected seamless CachyOS GRUB splash into", path)
+elif marker in text:
+    print("      Seamless CachyOS GRUB splash already present in", path)
+PYEOF
     echo "      Silenced 'Loading Linux / Loading initial ramdisk' messages in $GRUB_LINUX"
 fi
 
@@ -168,42 +207,54 @@ EOF
 done
 systemctl daemon-reload
 
-echo "[6/7] Silencing /etc/greetd/start-greeter.sh & ensuring /etc/greetd/start-session.sh..."
+echo "[6/7] Writing zero-leak /etc/greetd/start-greeter.sh & /etc/greetd/start-session.sh..."
+mkdir -p /var/lib/greeter/.cache /var/lib/greeter/.config /var/lib/greeter/.local/state /var/lib/greeter/runtime
+chown -R greeter:greeter /var/lib/greeter 2>/dev/null || true
+chmod 700 /var/lib/greeter /var/lib/greeter/.cache /var/lib/greeter/.config /var/lib/greeter/.local/state /var/lib/greeter/runtime 2>/dev/null || true
+usermod -d /var/lib/greeter greeter 2>/dev/null || true
+
 GREETER_SH="/etc/greetd/start-greeter.sh"
 if [ -f "$GREETER_SH" ]; then
     [ ! -f "${GREETER_SH}.bak-silent-boot" ] && cp -a "$GREETER_SH" "${GREETER_SH}.bak-silent-boot"
-    python3 - "$GREETER_SH" << 'PYEOF'
-import re, sys
-
-path = sys.argv[1]
-text = open(path, "r", encoding="utf-8").read()
-text = re.sub(
-    r"^exec /usr/bin/Hyprland --config /etc/greetd/hyprland\.lua.*$",
-    "exec /usr/bin/Hyprland --config /etc/greetd/hyprland.lua >/var/lib/greeter/hyprland.log 2>&1",
-    text,
-    flags=re.M,
-)
-if "/dev/tty1" not in text:
-    text = text.replace(
-        "exec /usr/bin/Hyprland",
-        "printf '\\033[H\\033[2J\\033[?25l' >/dev/tty1 2>/dev/null || true\nexec /usr/bin/Hyprland",
-        1,
-    )
-with open(path, "w", encoding="utf-8") as f:
-    f.write(text)
-PYEOF
-    chmod 755 "$GREETER_SH"
 fi
+cat > "$GREETER_SH" << 'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Clear active VT via already-open stdout fd (never reopen /dev/tty1 by path!)
+printf '\033[H\033[2J\033[3J\033[?25l' 2>/dev/null || true
+exec >/var/lib/greeter/hyprland.log 2>&1
+
+export PATH="/usr/local/sbin:/usr/local/bin:/usr/bin"
+export HOME="/var/lib/greeter"
+export XDG_CACHE_HOME="/var/lib/greeter/.cache"
+export XDG_CONFIG_HOME="/var/lib/greeter/.config"
+export XDG_STATE_HOME="/var/lib/greeter/.local/state"
+
+mkdir -p "$XDG_CACHE_HOME" "$XDG_CONFIG_HOME" "$XDG_STATE_HOME"
+chmod 700 "$XDG_CACHE_HOME" "$XDG_CONFIG_HOME" "$XDG_STATE_HOME"
+
+if [ -z "${XDG_RUNTIME_DIR:-}" ] || [ ! -w "${XDG_RUNTIME_DIR:-}" ]; then
+    export XDG_RUNTIME_DIR="/var/lib/greeter/runtime"
+    mkdir -p "$XDG_RUNTIME_DIR"
+    chmod 700 "$XDG_RUNTIME_DIR"
+fi
+
+exec /usr/bin/Hyprland --config /etc/greetd/hyprland.lua
+EOF
+chmod 755 "$GREETER_SH"
 
 cat > /etc/greetd/start-session.sh << 'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Clear VT1 and hide cursor so post-login DRM handoff is pure black with zero text flash
-printf '\033[H\033[2J\033[?25l' >/dev/tty1 2>/dev/null || true
+# Clear active VT via already-open stdout fd (never reopen /dev/tty1 by path!)
+printf '\033[H\033[2J\033[3J\033[?25l' 2>/dev/null || true
 
-mkdir -p "$HOME/.cache"
-exec /usr/bin/start-hyprland >"$HOME/.cache/hyprland-session.log" 2>&1
+mkdir -p "$HOME/.cache" 2>/dev/null || true
+exec >"$HOME/.cache/hyprland-session.log" 2>&1
+
+exec /usr/bin/start-hyprland
 EOF
 chmod 755 /etc/greetd/start-session.sh
 
