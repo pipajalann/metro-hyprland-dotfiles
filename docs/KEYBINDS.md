@@ -60,7 +60,10 @@ Press **`Super + /`** anytime on the desktop to open the searchable interactive 
 | `Super + Shift + Arrows` | Swap Window |
 | `Super + Left Drag` | Move Window |
 | `Super + Right Drag` (`+ Shift`) | Resize Window (`+ Shift` keeps aspect ratio) |
-| `Super + 1..9` / `Super + Shift + 1..9` | Jump to / Move Window to Page 1–9 |
+| `Super + 1` / `Super + 2` | Back / Next Page (Horizontal `slide`) |
+| `Super + 3` / `Super + 4` | Up / Down Page (Vertical `slidevert`) |
+| `Super + Shift + 1..4` | Move Active Window Back/Next (Horiz) or Up/Down (Vert) |
+| `Super + 5..9` / `Super + Shift + 5..9` | Jump to / Move Window directly to Page 5–9 |
 | `Super + Ctrl + ← / →` | Previous / Next Page |
 | `Super + Alt + ← / →` / `Super + Ctrl + Shift + ← / →` | Move Window to Previous / Next Page |
 | `Super + Shift + N` | Move Window to New Empty Page |

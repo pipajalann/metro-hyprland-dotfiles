@@ -358,6 +358,7 @@ fn trigger_shutdown(
     });
 }
 
+#[allow(clippy::too_many_arguments)]
 fn handle_client(
     mut stream: ConnStream,
     hub: Arc<FrameHub>,

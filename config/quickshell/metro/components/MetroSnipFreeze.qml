@@ -40,9 +40,6 @@ PanelWindow {
     readonly property bool hasSelection: (dragging || hasLockedSelection) && selW > 4 && selH > 4
     readonly property bool showActionBar: hasLockedSelection && !dragging && selW > 4 && selH > 4
 
-    function svgUri(svg) {
-        return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
-    }
 
     function initFromState() {
         const raw = ThemeState.snipFreezeMode || "area";
@@ -606,7 +603,7 @@ PanelWindow {
                             Image {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 15; height: 15; sourceSize: Qt.size(30, 30)
-                                source: win.svgUri(
+                                source: MetroIcons.uri(
                                     '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
                                     (parent.parent.isAct ? '#ffffff' : ThemeState.text.toString()) +
                                     '" stroke-width="2"><rect x="3" y="3" width="18" height="18" stroke-dasharray="4 3"/></svg>'
@@ -650,7 +647,7 @@ PanelWindow {
                             Image {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 15; height: 15; sourceSize: Qt.size(30, 30)
-                                source: win.svgUri(
+                                source: MetroIcons.uri(
                                     '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
                                     (parent.parent.isAct ? '#ffffff' : ThemeState.text.toString()) +
                                     '" stroke-width="2"><rect x="2" y="3" width="20" height="14"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>'
@@ -692,7 +689,7 @@ PanelWindow {
                             Image {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 15; height: 15; sourceSize: Qt.size(30, 30)
-                                source: win.svgUri(
+                                source: MetroIcons.uri(
                                     '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
                                     (scrollModeBtn.isAct ? '#ffffff' : ThemeState.text.toString()) +
                                     '" stroke-width="2"><rect x="4" y="2" width="16" height="20"/><line x1="12" y1="6" x2="12" y2="17"/><polyline points="8 13 12 17 16 13"/></svg>'
@@ -736,7 +733,7 @@ PanelWindow {
                             Image {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 15; height: 15; sourceSize: Qt.size(30, 30)
-                                source: win.svgUri(
+                                source: MetroIcons.uri(
                                     '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
                                     (parent.parent.isAct ? '#ffffff' : ThemeState.text.toString()) +
                                     '" stroke-width="2"><polyline points="4 8 4 4 8 4"/><polyline points="16 4 20 4 20 8"/><polyline points="20 16 20 20 16 20"/><polyline points="8 20 4 20 4 16"/><line x1="8" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="13" y2="14"/></svg>'
@@ -782,7 +779,7 @@ PanelWindow {
                             Image {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 15; height: 15; sourceSize: Qt.size(30, 30)
-                                source: win.svgUri(
+                                source: MetroIcons.uri(
                                     '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
                                     (colM.containsMouse ? '#ffffff' : ThemeState.text.toString()) +
                                     '" stroke-width="2"><path d="M12 2.7l5.7 5.7a8 8 0 1 1-11.4 0L12 2.7z"/></svg>'
@@ -824,7 +821,7 @@ PanelWindow {
                             Image {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 15; height: 15; sourceSize: Qt.size(30, 30)
-                                source: win.svgUri(
+                                source: MetroIcons.uri(
                                     '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
                                     (rulerModeBtn.isAct ? '#ffffff' : ThemeState.text.toString()) +
                                     '" stroke-width="2"><rect x="2" y="7" width="20" height="10"/><line x1="6" y1="7" x2="6" y2="12"/><line x1="10" y1="7" x2="10" y2="10"/><line x1="14" y1="7" x2="14" y2="12"/><line x1="18" y1="7" x2="18" y2="10"/></svg>'

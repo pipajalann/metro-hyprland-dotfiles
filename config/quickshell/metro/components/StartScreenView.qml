@@ -54,7 +54,7 @@ Rectangle {
     // Real-time PipeWire Audio Spectrum (hanya aktif saat Start Screen terbuka & musik diputar -> 0% CPU saat tutup)
     Process {
         id: spectrumProc
-        command: [Quickshell.env("HOME") + "/.local/bin/metro-core", "audio-spectrum"]
+        command: [ThemeState.metroCoreBin, "audio-spectrum"]
         running: root.visible && ThemeState.overlayOpen && ThemeState.activeTab === "start" && SystemState.isPlaying
         stdout: SplitParser {
             onRead: function(data) {
@@ -76,9 +76,6 @@ Rectangle {
         }
     }
 
-    function svgUri(svg) {
-        return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
-    }
 
     // === Instant Search Calculator & Unit Converter (Pure JS, 0 MB RAM) ===
     readonly property var calcResult: evaluateCalc(ThemeState.searchQuery)
@@ -1230,23 +1227,23 @@ Rectangle {
                                                 const c = WeatherService.wmoCode;
                                                 const day = WeatherService.isDay;
                                                 if (c >= 95) {
-                                                    return root.svgUri('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.6"><path d="M19 16.9A5 5 0 0 0 18 7h-1.26a8 8 0 1 0-11.62 9"/><polyline points="13 11 9 17 15 17 11 23"/></svg>');
+                                                    return MetroIcons.uri('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.6"><path d="M19 16.9A5 5 0 0 0 18 7h-1.26a8 8 0 1 0-11.62 9"/><polyline points="13 11 9 17 15 17 11 23"/></svg>');
                                                 } else if ((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) {
-                                                    return root.svgUri('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.6"><path d="M20 16.2A4.5 4.5 0 0 0 17.5 8h-1.8A7 7 0 1 0 4 14.9"/><line x1="8" y1="18" x2="7" y2="21"/><line x1="12" y1="18" x2="11" y2="21"/><line x1="16" y1="18" x2="15" y2="21"/></svg>');
+                                                    return MetroIcons.uri('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.6"><path d="M20 16.2A4.5 4.5 0 0 0 17.5 8h-1.8A7 7 0 1 0 4 14.9"/><line x1="8" y1="18" x2="7" y2="21"/><line x1="12" y1="18" x2="11" y2="21"/><line x1="16" y1="18" x2="15" y2="21"/></svg>');
                                                 } else if ((c >= 71 && c <= 77) || c === 85 || c === 86) {
-                                                    return root.svgUri('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.6"><path d="M20 17.58A5 5 0 0 0 18 8h-1.26A8 8 0 1 0 4 16.25"/><circle cx="8" cy="20" r="1" fill="#ffffff"/><circle cx="12" cy="20" r="1" fill="#ffffff"/><circle cx="16" cy="20" r="1" fill="#ffffff"/></svg>');
+                                                    return MetroIcons.uri('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.6"><path d="M20 17.58A5 5 0 0 0 18 8h-1.26A8 8 0 1 0 4 16.25"/><circle cx="8" cy="20" r="1" fill="#ffffff"/><circle cx="12" cy="20" r="1" fill="#ffffff"/><circle cx="16" cy="20" r="1" fill="#ffffff"/></svg>');
                                                 } else if (c === 45 || c === 48) {
-                                                    return root.svgUri('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.6"><path d="M3 10h18M3 14h18M5 18h14"/></svg>');
+                                                    return MetroIcons.uri('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.6"><path d="M3 10h18M3 14h18M5 18h14"/></svg>');
                                                 } else if (c === 3) {
-                                                    return root.svgUri('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.6"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>');
+                                                    return MetroIcons.uri('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.6"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>');
                                                 } else if (c === 2) {
                                                     return day
-                                                        ? root.svgUri('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.6"><path d="M12 2v2M4.93 4.93l1.41 1.41M20 12h2M17.66 6.34l1.41-1.41"/><path d="M17.5 19H9a5 5 0 0 1-.5-9.97A6 6 0 0 1 19 13a3.5 3.5 0 0 1-1.5 6z"/></svg>')
-                                                        : root.svgUri('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.6"><path d="M17 19H8a5 5 0 0 1-.5-9.97A6 6 0 0 1 18 13a3.5 3.5 0 0 1-1 6z"/><path d="M18.5 5.5A3.5 3.5 0 0 0 15 2a3.5 3.5 0 0 1 3.5 3.5z"/></svg>');
+                                                        ? MetroIcons.uri('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.6"><path d="M12 2v2M4.93 4.93l1.41 1.41M20 12h2M17.66 6.34l1.41-1.41"/><path d="M17.5 19H9a5 5 0 0 1-.5-9.97A6 6 0 0 1 19 13a3.5 3.5 0 0 1-1.5 6z"/></svg>')
+                                                        : MetroIcons.uri('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.6"><path d="M17 19H8a5 5 0 0 1-.5-9.97A6 6 0 0 1 18 13a3.5 3.5 0 0 1-1 6z"/><path d="M18.5 5.5A3.5 3.5 0 0 0 15 2a3.5 3.5 0 0 1 3.5 3.5z"/></svg>');
                                                 } else {
                                                     return day
-                                                        ? root.svgUri('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.6"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.05" y2="7.05"/><line x1="16.95" y1="16.95" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg>')
-                                                        : root.svgUri('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.6"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>');
+                                                        ? MetroIcons.uri('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.6"><circle cx="12" cy="12" r="4"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="4.93" y1="4.93" x2="7.05" y2="7.05"/><line x1="16.95" y1="16.95" x2="19.07" y2="19.07"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></svg>')
+                                                        : MetroIcons.uri('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.6"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>');
                                                 }
                                             }
                                         }
@@ -1474,7 +1471,7 @@ Rectangle {
                                         fillMode: Image.PreserveAspectFit
                                         smooth: true
                                         opacity: SystemState.wifiConnected ? 1.0 : 0.65
-                                        source: root.svgUri(
+                                        source: MetroIcons.uri(
                                             '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="20" viewBox="0 0 24 20" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="butt">' +
                                             '<path d="M1.4 6.6 A 14.8 14.8 0 0 1 22.6 6.6"/>' +
                                             '<path d="M5.1 10.5 A 9.6 9.6 0 0 1 18.9 10.5"/>' +
@@ -1522,7 +1519,7 @@ Rectangle {
                                     slotId: "small_pkg"
                                     defaultLabel: "Package Installer"
                                     defaultColor: ThemeState.tileAmber
-                                    defaultSvgSource: root.svgUri('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>')
+                                    defaultSvgSource: MetroIcons.uri('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>')
                                     onDefaultTriggered: ThemeState.launchTileAppByName("cachyos-pi", ["/usr/bin/cachyos-pi"], "Package Installer")
                                 }
 
@@ -1534,7 +1531,7 @@ Rectangle {
                                     slotId: "small_gallery"
                                     defaultLabel: "Gallery"
                                     defaultColor: "#1ba1e2"
-                                    defaultSvgSource: root.svgUri('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.8"><rect x="3" y="3" width="18" height="18"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>')
+                                    defaultSvgSource: MetroIcons.uri('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.8"><rect x="3" y="3" width="18" height="18"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>')
                                     onDefaultTriggered: ThemeState.launchCommand(["dolphin", Quickshell.env("HOME") + "/Pictures"], "Gallery")
                                 }
 
@@ -1589,7 +1586,7 @@ Rectangle {
                                                 sourceSize: Qt.size(36, 36)
                                                 fillMode: Image.PreserveAspectFit
                                                 smooth: true
-                                                source: root.svgUri('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="#ffffff"><polygon points="13 2 4 14 11.5 14 10.5 22 20 10 12.5 10 13 2"/></svg>')
+                                                source: MetroIcons.uri('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="#ffffff"><polygon points="13 2 4 14 11.5 14 10.5 22 20 10 12.5 10 13 2"/></svg>')
                                             }
 
                                             // Battery percentage centered when on battery
@@ -1641,7 +1638,7 @@ Rectangle {
                                     defaultLabel: "Lock Screen"
                                     defaultColor: ThemeState.tileIndigo
                                     defaultShowBorder: false
-                                    defaultSvgSource: root.svgUri('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.8"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>')
+                                    defaultSvgSource: MetroIcons.uri('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.8"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>')
                                     onDefaultTriggered: {
                                         ThemeState.closeStart();
                                         Quickshell.execDetached(["qs", "ipc", "-c", "metro", "call", "metro", "lockScreen"]);

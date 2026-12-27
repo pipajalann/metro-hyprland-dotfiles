@@ -43,13 +43,10 @@ PanelWindow {
     property var clients: []
     property int selectedIndex: -1
 
-    function svgUri(svg) {
-        return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
-    }
 
     function eyeSvg(shown, col) {
         if (shown) {
-            return panel.svgUri(
+            return MetroIcons.uri(
                 '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' + col + '" stroke-width="2" stroke-linecap="square">' +
                 '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/>' +
                 '<path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>' +
@@ -57,7 +54,7 @@ PanelWindow {
                 '</svg>'
             );
         }
-        return panel.svgUri(
+        return MetroIcons.uri(
             '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' + col + '" stroke-width="2" stroke-linecap="square">' +
             '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>' +
             '<circle cx="12" cy="12" r="3"/>' +
@@ -69,7 +66,7 @@ PanelWindow {
         const o2 = pct >= 25 ? "1" : "0.24";
         const o3 = pct >= 50 ? "1" : "0.24";
         const o4 = pct >= 75 ? "1" : "0.24";
-        return panel.svgUri(
+        return MetroIcons.uri(
             '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' + col + '" stroke-width="2" stroke-linecap="square">' +
             '<path d="M1.5 8.5a16 16 0 0 1 21 0" opacity="' + o4 + '"/>' +
             '<path d="M5 12.2a11 11 0 0 1 14 0" opacity="' + o3 + '"/>' +
@@ -79,13 +76,6 @@ PanelWindow {
         );
     }
 
-    function formatBytes(b) {
-        const n = Number(b) || 0;
-        if (n < 1024) return n + " B";
-        if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
-        if (n < 1024 * 1024 * 1024) return (n / (1024 * 1024)).toFixed(1) + " MB";
-        return (n / (1024 * 1024 * 1024)).toFixed(2) + " GB";
-    }
 
     function formatDuration(sec) {
         const s = Math.max(0, Math.floor(Number(sec) || 0));
@@ -379,7 +369,7 @@ PanelWindow {
                         width: 16
                         height: 16
                         sourceSize: Qt.size(16, 16)
-                        source: panel.svgUri(
+                        source: MetroIcons.uri(
                             '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
                             (backM.containsMouse ? '#ffffff' : ThemeState.text.toString()) +
                             '" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>'
@@ -417,7 +407,7 @@ PanelWindow {
                         width: 15
                         height: 15
                         sourceSize: Qt.size(30, 30)
-                        source: panel.svgUri(
+                        source: MetroIcons.uri(
                             '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
                             ((panel.refreshing || refM.containsMouse) ? '#ffffff' : ThemeState.text.toString()) +
                             '" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>'
@@ -549,7 +539,7 @@ PanelWindow {
                                         Layout.preferredWidth: 17
                                         Layout.preferredHeight: 17
                                         sourceSize: Qt.size(34, 34)
-                                        source: panel.svgUri(
+                                        source: MetroIcons.uri(
                                             '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
                                             ThemeState.text.toString() +
                                             '" stroke-width="2" stroke-linecap="square">' +
@@ -576,8 +566,8 @@ PanelWindow {
                                         Text {
                                             Layout.fillWidth: true
                                             text: (cCard.modelData.ip ? (cCard.modelData.ip + "   ") : "") +
-                                                  "↓ " + panel.formatBytes(cCard.modelData.downBytes) + "  " +
-                                                  "↑ " + panel.formatBytes(cCard.modelData.upBytes) + "   " +
+                                                  "↓ " + SystemState.formatBytes(cCard.modelData.downBytes) + "  " +
+                                                  "↑ " + SystemState.formatBytes(cCard.modelData.upBytes) + "   " +
                                                   panel.formatDuration(cCard.modelData.connectedSec)
                                             textFormat: Text.PlainText
                                             color: ThemeState.textMuted
@@ -703,7 +693,7 @@ PanelWindow {
                         Layout.preferredWidth: 18
                         Layout.preferredHeight: 18
                         sourceSize: Qt.size(36, 36)
-                        source: panel.svgUri(
+                        source: MetroIcons.uri(
                             '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2">' +
                             '<circle cx="12" cy="12" r="2" fill="#ffffff"/>' +
                             '<path d="M16.24 7.76a6 6 0 0 1 0 8.49"/><path d="M7.76 16.24a6 6 0 0 1 0-8.49"/>' +
@@ -842,7 +832,7 @@ PanelWindow {
                                 width: 16
                                 height: 16
                                 sourceSize: Qt.size(32, 32)
-                                source: panel.svgUri(
+                                source: MetroIcons.uri(
                                     '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
                                     ((qrBtnM.containsMouse || panel.qrOpen) ? ThemeState.accentColor.toString() : ThemeState.textMuted.toString()) +
                                     '" stroke-width="2" stroke-linecap="square">' +

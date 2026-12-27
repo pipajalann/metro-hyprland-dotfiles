@@ -23,12 +23,7 @@ fn is_hostapd_active() -> bool {
 }
 
 fn run_text(prog: &str, args: &[&str]) -> String {
-    let res = sys::run_cmd(prog, args, None, 3000);
-    if res.code == 0 {
-        res.stdout
-    } else {
-        res.stdout
-    }
+    sys::run_cmd(prog, args, None, 3000).stdout
 }
 
 fn parse_iw_ssid(text: &str) -> Option<String> {

@@ -799,7 +799,16 @@ Singleton {
     property var camApps: []
     property var usbDrives: []
     property bool usbBusy: false
-    readonly property string hwWatchBin: Quickshell.env("HOME") + "/.local/bin/metro-core"
+    readonly property string hwWatchBin: ThemeState.metroCoreBin
+
+    function formatBytes(b, zeroLabel) {
+        const n = Number(b) || 0;
+        if (zeroLabel && n <= 0) return zeroLabel;
+        if (n < 1024) return zeroLabel ? Math.max(1, Math.round(n / 1024)) + " KB" : n + " B";
+        if (n < 1024 * 1024) return zeroLabel ? Math.max(1, Math.round(n / 1024)) + " KB" : (n / 1024).toFixed(1) + " KB";
+        if (n < 1024 * 1024 * 1024) return (n / (1024 * 1024)).toFixed(1) + " MB";
+        return (n / (1024 * 1024 * 1024)).toFixed(2) + " GB";
+    }
 
     function refreshHardwarePrivacy() {
         if (!hwWatchProc.running) hwWatchProc.running = true;

@@ -34,9 +34,6 @@ PanelWindow {
     property string _pendingSavePayload: ""
     property bool _dirty: false
 
-    function svgUri(svg) {
-        return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
-    }
 
     function selectNote(noteObj) {
         if (!noteObj) return;

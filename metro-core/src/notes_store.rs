@@ -27,6 +27,7 @@ fn with_lock<F: FnOnce()>(f: F) {
     let _ = fs::set_permissions(&dir, fs::Permissions::from_mode(0o700));
     let lf = OpenOptions::new()
         .create(true)
+        .truncate(false)
         .read(true)
         .write(true)
         .mode(0o600)
@@ -76,7 +77,7 @@ fn load_notes() -> Vec<Json> {
     }
 }
 
-fn sort_notes(notes: &mut Vec<Json>) {
+fn sort_notes(notes: &mut [Json]) {
     notes.sort_by(|a, b| {
         let pa = a.get("pinned").and_then(|v| v.as_bool()).unwrap_or(false);
         let pb = b.get("pinned").and_then(|v| v.as_bool()).unwrap_or(false);

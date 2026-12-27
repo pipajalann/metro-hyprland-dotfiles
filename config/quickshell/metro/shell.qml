@@ -108,10 +108,6 @@ ShellRoot {
             ThemeState.toggleNotifications();
         }
 
-        function setDnd(on: bool): void {
-            ThemeState.dndEnabled = on;
-        }
-
         function setGameMode(active: bool): void {
             ThemeState.setGameMode(active, false);
         }
@@ -126,10 +122,6 @@ ShellRoot {
 
         function toggleActionCenter(): void {
             ThemeState.toggleActionCenter();
-        }
-
-        function toggleScreenshot(): void {
-            ThemeState.toggleScreenshot();
         }
 
         function openScreenshotEditor(filePath: string): void {
@@ -227,10 +219,6 @@ ShellRoot {
 
         function pickWallpaper(): void {
             ThemeState.pickWallpaper();
-        }
-
-        function showLowBattery(critical: bool): void {
-            ThemeState.showLowBatteryPopup(critical);
         }
     }
 
@@ -391,12 +379,6 @@ ShellRoot {
     }
 
     Loader {
-        id: shotLoader
-        active: ThemeState.screenshotOpen
-        source: "components/MetroScreenshot.qml"
-    }
-
-    Loader {
         id: shotEditorLoader
         active: ThemeState.screenshotEditorOpen
         source: "components/MetroScreenshotEditor.qml"
@@ -477,7 +459,7 @@ ShellRoot {
     // Native Rust touchscreen gesture daemon (~1 MB RSS, 0% idle CPU when ON)
     Process {
         id: touchGestureProc
-        command: [Quickshell.env("HOME") + "/.local/bin/metro-core", "touch-gestures"]
+        command: [ThemeState.metroCoreBin, "touch-gestures"]
         running: ThemeState.touchscreenEnabled
         stdout: SplitParser {
             onRead: function(line) {
@@ -537,7 +519,7 @@ ShellRoot {
 
     // Close open flyouts cleanly when clicking outside (guarded during panel-to-panel transitions & Polkit hotspot auth)
     HyprlandFocusGrab {
-        active: !ThemeState.hotspotBusy && (ThemeState.wifiOpen || ThemeState.bluetoothOpen || ThemeState.hotspotOpen || ThemeState.clipboardOpen || ThemeState.notesOpen || ThemeState.kdeConnectOpen || ThemeState.audioOpen || ThemeState.actionCenterOpen || ThemeState.notificationsOpen || ThemeState.portsOpen || ThemeState.displayOpen || ThemeState.trayOpen || ThemeState.screenshotOpen)
+        active: !ThemeState.hotspotBusy && (ThemeState.wifiOpen || ThemeState.bluetoothOpen || ThemeState.hotspotOpen || ThemeState.clipboardOpen || ThemeState.notesOpen || ThemeState.kdeConnectOpen || ThemeState.audioOpen || ThemeState.actionCenterOpen || ThemeState.notificationsOpen || ThemeState.portsOpen || ThemeState.displayOpen || ThemeState.trayOpen)
         windows: [
             wifiLoader.item,
             btLoader.item,
@@ -551,7 +533,6 @@ ShellRoot {
             portsLoader.item,
             displayLoader.item,
             trayLoader.item,
-            shotLoader.item,
             rightTaskbar
         ].filter(function(w) { return w !== null; })
         onCleared: {

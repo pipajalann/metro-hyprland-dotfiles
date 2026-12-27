@@ -81,9 +81,6 @@ PanelWindow {
         }
     }
 
-    function svgUri(svg) {
-        return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
-    }
 
     function refreshAudio() {
         if (!audioListProc.running) {
@@ -288,7 +285,7 @@ PanelWindow {
                         width: 16
                         height: 16
                         sourceSize: Qt.size(16, 16)
-                        source: panel.svgUri(
+                        source: MetroIcons.uri(
                             '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
                             (backM.containsMouse ? '#ffffff' : ThemeState.text.toString()) +
                             '" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>'
@@ -391,7 +388,7 @@ PanelWindow {
                                             } else if (vol > 0) {
                                                 waves = '<path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>';
                                             }
-                                            return panel.svgUri(
+                                            return MetroIcons.uri(
                                                 '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
                                                 col + '" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>' + waves + '</svg>'
                                             );
@@ -488,7 +485,7 @@ PanelWindow {
                                         width: 16
                                         height: 16
                                         sourceSize: Qt.size(16, 16)
-                                        source: panel.svgUri(
+                                        source: MetroIcons.uri(
                                             '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
                                             (panel.micMuted ? '#e51400' : ThemeState.text.toString()) +
                                             '" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/>' +
@@ -692,7 +689,7 @@ PanelWindow {
                                                 width: 14
                                                 height: 14
                                                 sourceSize: Qt.size(14, 14)
-                                                source: panel.svgUri(
+                                                source: MetroIcons.uri(
                                                     '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
                                                     (appCard.modelData.muted ? '#e51400' : ThemeState.text.toString()) +
                                                     '" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>' +

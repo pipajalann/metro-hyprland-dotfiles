@@ -26,13 +26,6 @@ FloatingWindow {
     property string statusMsg: "Starting local server..."
     property bool dragHover: false
 
-    function formatBytes(b) {
-        const n = Number(b) || 0;
-        if (n < 1024) return n + " B";
-        if (n < 1024 * 1024) return (n / 1024).toFixed(1) + " KB";
-        if (n < 1024 * 1024 * 1024) return (n / (1024 * 1024)).toFixed(1) + " MB";
-        return (n / (1024 * 1024 * 1024)).toFixed(2) + " GB";
-    }
 
     function sendCmd(cmd) {
         if (serverProc.running) {
@@ -384,7 +377,7 @@ FloatingWindow {
                                         }
 
                                         Text {
-                                            text: win.formatBytes(sRow.modelData.size)
+                                            text: SystemState.formatBytes(sRow.modelData.size)
                                             color: ThemeState.textMuted
                                             font.family: ThemeState.fontMono
                                             font.pixelSize: 10
@@ -513,7 +506,7 @@ FloatingWindow {
                                     }
 
                                     Text {
-                                        text: win.formatBytes(rRow.modelData.size)
+                                        text: SystemState.formatBytes(rRow.modelData.size)
                                         color: ThemeState.accentColor
                                         font.family: ThemeState.fontMono
                                         font.pixelSize: 10

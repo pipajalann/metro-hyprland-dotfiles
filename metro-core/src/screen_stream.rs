@@ -374,7 +374,7 @@ fn write_laptop_clipboard(text: &str) -> Result<(), String> {
 
 fn sanitize_upload_name(raw: &str) -> String {
     let base = raw
-        .rsplit(|c| c == '/' || c == '\\')
+        .rsplit(['/', '\\'])
         .next()
         .unwrap_or("")
         .trim();

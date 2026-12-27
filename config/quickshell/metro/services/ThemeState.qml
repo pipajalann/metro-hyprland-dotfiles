@@ -85,7 +85,6 @@ Singleton {
     property bool kdeConnectConnected: false
     property string kdeConnectSummary: ""
     property bool altTabOpen: false
-    property bool screenshotOpen: false
     property bool screenshotEditorOpen: false
     property string screenshotEditorPath: ""
     property bool snipFreezeOpen: false
@@ -338,7 +337,6 @@ Singleton {
             trayOpen = false;
             trayMenuItem = null;
         }
-        if (exceptKey !== "screenshot") screenshotOpen = false;
         if (exceptKey !== "powermenu") powerMenuOpen = false;
         if (exceptKey !== "keybinds") keybindsOpen = false;
         if (exceptKey !== "cachecleaner") cacheCleanerOpen = false;
@@ -1432,21 +1430,6 @@ Singleton {
                 }
             }
         }
-    }
-
-    function toggleScreenshot() {
-        if (screenshotOpen) {
-            screenshotOpen = false;
-        } else {
-            armFlyoutGuard();
-            closeStart();
-            closeAllFlyouts("screenshot");
-            screenshotOpen = true;
-        }
-    }
-
-    function closeScreenshot() {
-        screenshotOpen = false;
     }
 
     function openSnipFreeze(path, mode) {

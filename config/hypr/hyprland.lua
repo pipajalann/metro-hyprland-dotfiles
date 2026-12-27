@@ -516,31 +516,71 @@ hl.bind(mainMod .. " + SHIFT + right", hl.dsp.window.swap({ direction = "right" 
 hl.bind(mainMod .. " + SHIFT + up",    hl.dsp.window.swap({ direction = "up" }))
 hl.bind(mainMod .. " + SHIFT + down",  hl.dsp.window.swap({ direction = "down" }))
 
--- Virtual Desktop Navigation (r+1 / r-1 steps cleanly across pages and can open a new page on the right)
-hl.bind(mainMod .. " + CTRL + right",  hl.dsp.focus({ workspace = "r+1" }))
-hl.bind(mainMod .. " + CTRL + left",   hl.dsp.focus({ workspace = "r-1" }))
+-- Virtual Desktop Navigation (horizontal slide vs vertical slidevert)
+local wsAnimStyle = "slide"
+local wsAnimResetTimer = nil
+wsAnimResetTimer = hl.timer(function()
+    wsAnimResetTimer:set_enabled(false)
+    if wsAnimStyle ~= "slide" then
+        wsAnimStyle = "slide"
+        hl.animation({ leaf = "workspaces", enabled = true, speed = 2.5, bezier = "metro", style = "slide" })
+    end
+end, { timeout = 350, type = "repeat" })
+wsAnimResetTimer:set_enabled(false)
 
--- Move / separate active window across pages (creates a new page on the right when needed)
-hl.bind(mainMod .. " + ALT + right",          hl.dsp.window.move({ workspace = "r+1" }))
-hl.bind(mainMod .. " + ALT + left",           hl.dsp.window.move({ workspace = "r-1" }))
-hl.bind(mainMod .. " + CTRL + SHIFT + right", hl.dsp.window.move({ workspace = "r+1" }))
-hl.bind(mainMod .. " + CTRL + SHIFT + left",  hl.dsp.window.move({ workspace = "r-1" }))
+local function switchWorkspaceAnimated(target, style, moveWin)
+    if wsAnimStyle ~= style then
+        wsAnimStyle = style
+        hl.animation({ leaf = "workspaces", enabled = true, speed = 2.5, bezier = "metro", style = style })
+    end
+    if style ~= "slide" then
+        wsAnimResetTimer:set_enabled(false)
+        wsAnimResetTimer:set_enabled(true)
+    else
+        wsAnimResetTimer:set_enabled(false)
+    end
+    if moveWin then
+        hl.dispatch(hl.dsp.window.move({ workspace = target }))
+    else
+        hl.dispatch(hl.dsp.focus({ workspace = target }))
+    end
+end
+
+-- Quick One-Hand Workspace Navigation:
+--   Super + 1 / 2 -> Back / Next (Horizontal slide)
+--   Super + 3 / 4 -> Up / Down   (Vertical slidevert)
+hl.bind(mainMod .. " + 1",         function() switchWorkspaceAnimated("r-1", "slide",     false) end)
+hl.bind(mainMod .. " + 2",         function() switchWorkspaceAnimated("r+1", "slide",     false) end)
+hl.bind(mainMod .. " + 3",         function() switchWorkspaceAnimated("r-1", "slidevert", false) end)
+hl.bind(mainMod .. " + 4",         function() switchWorkspaceAnimated("r+1", "slidevert", false) end)
+hl.bind(mainMod .. " + SHIFT + 1", function() switchWorkspaceAnimated("r-1", "slide",     true)  end)
+hl.bind(mainMod .. " + SHIFT + 2", function() switchWorkspaceAnimated("r+1", "slide",     true)  end)
+hl.bind(mainMod .. " + SHIFT + 3", function() switchWorkspaceAnimated("r-1", "slidevert", true)  end)
+hl.bind(mainMod .. " + SHIFT + 4", function() switchWorkspaceAnimated("r+1", "slidevert", true)  end)
+
+-- Virtual Desktop Arrow Navigation (always horizontal slide)
+hl.bind(mainMod .. " + CTRL + right",         function() switchWorkspaceAnimated("r+1", "slide", false) end)
+hl.bind(mainMod .. " + CTRL + left",          function() switchWorkspaceAnimated("r-1", "slide", false) end)
+hl.bind(mainMod .. " + ALT + right",          function() switchWorkspaceAnimated("r+1", "slide", true)  end)
+hl.bind(mainMod .. " + ALT + left",           function() switchWorkspaceAnimated("r-1", "slide", true)  end)
+hl.bind(mainMod .. " + CTRL + SHIFT + right", function() switchWorkspaceAnimated("r+1", "slide", true)  end)
+hl.bind(mainMod .. " + CTRL + SHIFT + left",  function() switchWorkspaceAnimated("r-1", "slide", true)  end)
 hl.bind(mainMod .. " + SHIFT + N",            hl.dsp.window.move({ workspace = "empty" }))
 
--- Workspaces 1–9
-for i = 1, 9 do
-    hl.bind(mainMod .. " + " .. i,         hl.dsp.focus({ workspace = i }))
-    hl.bind(mainMod .. " + SHIFT + " .. i, hl.dsp.window.move({ workspace = i }))
+-- Direct Workspace Jump 5–9
+for i = 5, 9 do
+    hl.bind(mainMod .. " + " .. i,         function() switchWorkspaceAnimated(i, "slide", false) end)
+    hl.bind(mainMod .. " + SHIFT + " .. i, function() switchWorkspaceAnimated(i, "slide", true)  end)
 end
 
 -- Mouse Workspace Scroll & Drag/Resize
 hl.bind(mainMod .. " + mouse_down", function()
     superTapArmed = false
-    hl.dispatch(hl.dsp.focus({ workspace = "r+1" }))
+    switchWorkspaceAnimated("r+1", "slide", false)
 end)
 hl.bind(mainMod .. " + mouse_up", function()
     superTapArmed = false
-    hl.dispatch(hl.dsp.focus({ workspace = "r-1" }))
+    switchWorkspaceAnimated("r-1", "slide", false)
 end)
 hl.bind(mainMod .. " + mouse:272",          hl.dsp.window.drag(),                              { mouse = true })
 hl.bind(mainMod .. " + mouse:273",          hl.dsp.window.resize(),                            { mouse = true })

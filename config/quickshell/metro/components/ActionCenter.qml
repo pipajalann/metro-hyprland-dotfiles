@@ -92,9 +92,6 @@ PanelWindow {
         ThemeState.refreshPortCount();
     }
 
-    function svgUri(svg) {
-        return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
-    }
 
     function toggleAirplane() {
         const next = !airplaneOn;
@@ -169,7 +166,7 @@ PanelWindow {
             height: 17
             sourceSize: Qt.size(17, 17)
             source: qtRoot.iconSvg.length > 0
-                ? panel.svgUri(qtRoot.iconSvg.replace(/#ffffff/gi, qtRoot.fgHex))
+                ? MetroIcons.uri(qtRoot.iconSvg.replace(/#ffffff/gi, qtRoot.fgHex))
                 : ""
         }
 
@@ -241,7 +238,7 @@ PanelWindow {
                 width: 12
                 height: 12
                 sourceSize: Qt.size(12, 12)
-                source: panel.svgUri(
+                source: MetroIcons.uri(
                     '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
                     ((qtRoot.active || moreM.containsMouse) ? ThemeState.hiAccentText : ThemeState.textMuted.toString()) +
                     '" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>'
@@ -419,7 +416,7 @@ PanelWindow {
                                     } else if (vol > 0) {
                                         waves = '<path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>';
                                     }
-                                    return panel.svgUri(
+                                    return MetroIcons.uri(
                                         '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
                                         col + '" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>' + waves + '</svg>'
                                     );
@@ -460,7 +457,7 @@ PanelWindow {
                                     width: 12
                                     height: 12
                                     sourceSize: Qt.size(12, 12)
-                                    source: panel.svgUri(
+                                    source: MetroIcons.uri(
                                         '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
                                         (audMoreM.containsMouse ? ThemeState.hiAccentText : ThemeState.text.toString()) +
                                         '" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>'
@@ -546,7 +543,7 @@ PanelWindow {
                                 width: 16
                                 height: 16
                                 sourceSize: Qt.size(16, 16)
-                                source: panel.svgUri(
+                                source: MetroIcons.uri(
                                     '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
                                     ThemeState.text.toString() +
                                     '" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'
@@ -582,7 +579,7 @@ PanelWindow {
                                         width: 11
                                         height: 11
                                         sourceSize: Qt.size(22, 22)
-                                        source: panel.svgUri(
+                                        source: MetroIcons.uri(
                                             '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
                                             (ThemeState.nightLightEnabled ? ThemeState.hiAccentText : ThemeState.textMuted.toString()) +
                                             '" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>'
@@ -728,7 +725,7 @@ PanelWindow {
                             width: 20
                             height: 20
                             sourceSize: Qt.size(20, 20)
-                            source: panel.svgUri(
+                            source: MetroIcons.uri(
                                 '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
                                 ThemeState.accentColor.toString() +
                                 '" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>'
@@ -779,7 +776,7 @@ PanelWindow {
                                 width: 14
                                 height: 14
                                 sourceSize: Qt.size(14, 14)
-                                source: panel.svgUri(
+                                source: MetroIcons.uri(
                                     '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="' +
                                     ThemeState.text.toString() +
                                     '"><polygon points="19 20 9 12 19 4 19 20"/><rect x="5" y="4" width="2.5" height="16"/></svg>'
@@ -808,7 +805,7 @@ PanelWindow {
                                 width: 14
                                 height: 14
                                 sourceSize: Qt.size(14, 14)
-                                source: panel.svgUri(
+                                source: MetroIcons.uri(
                                     SystemState.isPlaying
                                         ? '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="' + ThemeState.hiAccentText + '"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>'
                                         : '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="' +
@@ -837,7 +834,7 @@ PanelWindow {
                                 width: 14
                                 height: 14
                                 sourceSize: Qt.size(14, 14)
-                                source: panel.svgUri(
+                                source: MetroIcons.uri(
                                     '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="' +
                                     ThemeState.text.toString() +
                                     '"><polygon points="5 4 15 12 5 20 5 4"/><rect x="16.5" y="4" width="2.5" height="16"/></svg>'
@@ -889,7 +886,7 @@ PanelWindow {
                                 width: 15
                                 height: 15
                                 sourceSize: Qt.size(15, 15)
-                                source: panel.svgUri(
+                                source: MetroIcons.uri(
                                     '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
                                     ThemeState.accentColor.toString() +
                                     '" stroke-width="2"><line x1="12" y1="2" x2="12" y2="19"/><polyline points="9 5 12 2 15 5"/><circle cx="12" cy="20" r="2"/><path d="M12 14l5-3V8"/><rect x="15.5" y="5.5" width="3" height="3"/><path d="M12 16l-5-3v-2"/><circle cx="7" cy="9.5" r="1.5"/></svg>'

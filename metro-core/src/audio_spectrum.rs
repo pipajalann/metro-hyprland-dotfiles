@@ -19,20 +19,20 @@ struct FftTables {
 impl FftTables {
     fn new() -> Self {
         let mut hann = [0.0f64; FFT_SIZE];
-        for i in 0..FFT_SIZE {
-            hann[i] = 0.5 * (1.0 - (2.0 * PI * (i as f64) / ((FFT_SIZE - 1) as f64)).cos());
+        for (i, slot) in hann.iter_mut().enumerate() {
+            *slot = 0.5 * (1.0 - (2.0 * PI * (i as f64) / ((FFT_SIZE - 1) as f64)).cos());
         }
 
         let bits = FFT_SIZE.trailing_zeros();
         let mut bitrev = [0usize; FFT_SIZE];
-        for i in 0..FFT_SIZE {
+        for (i, slot) in bitrev.iter_mut().enumerate() {
             let mut r = 0usize;
             let mut x = i;
             for _ in 0..bits {
                 r = (r << 1) | (x & 1);
                 x >>= 1;
             }
-            bitrev[i] = r;
+            *slot = r;
         }
 
         let mut twiddles = Vec::new();
@@ -53,14 +53,14 @@ impl FftTables {
         let max_bin: usize = FFT_SIZE / 2 - 1;
         let mut band_ranges = [(0usize, 0usize, 0.0f64); NUM_BANDS];
         let mut prev_end = min_bin;
-        for b in 0..NUM_BANDS {
+        for (b, slot) in band_ranges.iter_mut().enumerate() {
             let ratio = (max_bin as f64) / (min_bin as f64);
             let f1 = (min_bin as f64) * ratio.powf(((b + 1) as f64) / (NUM_BANDS as f64));
             let i0 = prev_end;
             let i1 = (f1.round() as usize).min(max_bin + 1).max(i0 + 1);
             prev_end = if i1 < max_bin { i1 } else { max_bin };
             let tilt = 0.85 + ((b as f64) / (NUM_BANDS as f64)) * 1.9;
-            band_ranges[b] = (i0, i1, tilt);
+            *slot = (i0, i1, tilt);
         }
 
         Self {
@@ -85,8 +85,7 @@ impl FftTables {
             let half = size >> 1;
             let mut start = 0usize;
             while start < FFT_SIZE {
-                for k in 0..half {
-                    let (wr, wi) = tw[k];
+                for (k, &(wr, wi)) in tw.iter().enumerate().take(half) {
                     let u_idx = start + k;
                     let v_idx = u_idx + half;
                     let vr = re[v_idx];
@@ -178,9 +177,9 @@ pub fn run() {
         for b in 0..NUM_BANDS {
             let (i0, i1, tilt) = tables.band_ranges[b];
             let mut s = 0.0f64;
-            for j in i0..i1 {
-                if mags[j] > s {
-                    s = mags[j];
+            for &m in &mags[i0..i1] {
+                if m > s {
+                    s = m;
                 }
             }
             let val = (s * 5.5 * tilt).ln_1p();

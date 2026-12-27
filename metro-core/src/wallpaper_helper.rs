@@ -53,7 +53,7 @@ fn list_wallpapers() -> Vec<Json> {
         }
     }
 
-    items.sort_by(|a, b| b.0.cmp(&a.0));
+    items.sort_by_key(|a| std::cmp::Reverse(a.0));
     items
         .into_iter()
         .take(30)

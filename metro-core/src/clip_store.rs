@@ -861,7 +861,7 @@ fn cmd_clear(paths: &ClipPaths) {
     with_history_lock(paths, || {
         let kept: Vec<Json> = load_history(paths)
             .into_iter()
-            .filter(|it| is_pinned(it))
+            .filter(is_pinned)
             .collect();
         let kept_len = kept.len() as i64;
         save_history(paths, kept);

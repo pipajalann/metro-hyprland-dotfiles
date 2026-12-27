@@ -167,7 +167,8 @@ pub fn run(args: &[String]) {
         // (sx, sy, lx, ly, t0)
         let mut one_start: Option<(f64, f64, f64, f64, Instant)> = None;
         // ([(slot, x, y); 2], t0)
-        let mut two_start: Option<([(i32, f64, f64); 2], Instant)> = None;
+        type TwoFingerStart = ([(i32, f64, f64); 2], Instant);
+        let mut two_start: Option<TwoFingerStart> = None;
 
         let mut buf: Vec<u8> = Vec::with_capacity(24 * 64);
         let mut tmp = [0u8; 24 * 64];

@@ -120,7 +120,7 @@ fn detect_mic_state() -> (bool, bool, Vec<String>) {
         for ln in blk.lines() {
             let t = ln.trim();
             if let Some(rest) = t.strip_prefix("Source:") {
-                let src_id = rest.trim().split_whitespace().next().unwrap_or("");
+                let src_id = rest.split_whitespace().next().unwrap_or("");
                 if let Some(sname) = source_names.get(src_id) {
                     if sname.ends_with(".monitor") || sname.contains(".monitor") {
                         is_monitor = true;

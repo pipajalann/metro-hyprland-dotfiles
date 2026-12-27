@@ -94,14 +94,13 @@ fn cmd_status() {
     let res = sys::run_cmd("fprintd-list", &[&user], None, 5000);
     let out = format!("{}\n{}", res.stdout, res.stderr);
     let low = out.to_lowercase();
-    if !low.contains("found 0 devices") && !low.contains("no devices available") {
-        if low.contains("device at ")
+    if !low.contains("found 0 devices") && !low.contains("no devices available")
+        && (low.contains("device at ")
             || low.contains("using device ")
-            || low.contains("fingerprints for user")
+            || low.contains("fingerprints for user"))
         {
             has_device = true;
         }
-    }
 
     for ln in out.lines() {
         let t = ln.trim();
@@ -288,7 +287,7 @@ fn cmd_enroll(finger: &str) {
                 break;
             }
             buf.push_str(&String::from_utf8_lossy(&tmp[..n as usize]));
-            while let Some(cut) = buf.find(|c| c == '\n' || c == '\r') {
+            while let Some(cut) = buf.find(['\n', '\r']) {
                 let ln = buf[..cut].trim().to_string();
                 buf.drain(..=cut);
                 if ln.is_empty() {

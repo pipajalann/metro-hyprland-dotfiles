@@ -156,15 +156,15 @@ impl TlsContext {
         unsafe {
             let ssl = (self.api.ssl_new)(self.ctx);
             if ssl.is_null() {
-                return Err(io::Error::new(io::ErrorKind::Other, "SSL_new failed"));
+                return Err(io::Error::other("SSL_new failed"));
             }
             if (self.api.ssl_set_fd)(ssl, fd) != 1 {
                 (self.api.ssl_free)(ssl);
-                return Err(io::Error::new(io::ErrorKind::Other, "SSL_set_fd failed"));
+                return Err(io::Error::other("SSL_set_fd failed"));
             }
             if (self.api.ssl_accept)(ssl) != 1 {
                 (self.api.ssl_free)(ssl);
-                return Err(io::Error::new(io::ErrorKind::Other, "TLS handshake failed"));
+                return Err(io::Error::other("TLS handshake failed"));
             }
             let _ = stream.set_read_timeout(None);
             let _ = stream.set_write_timeout(None);
@@ -304,7 +304,7 @@ impl Write for ConnStream {
 
 pub fn base64_encode(input: &[u8]) -> String {
     const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-    let mut out = String::with_capacity((input.len() + 2) / 3 * 4);
+    let mut out = String::with_capacity(input.len().div_ceil(3) * 4);
     for chunk in input.chunks(3) {
         let b0 = chunk[0] as u32;
         let b1 = if chunk.len() > 1 { chunk[1] as u32 } else { 0 };
@@ -328,7 +328,7 @@ pub fn base64_encode(input: &[u8]) -> String {
 
 pub fn base64_url_encode_nopad(input: &[u8]) -> String {
     const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
-    let mut out = String::with_capacity((input.len() * 4 + 2) / 3);
+    let mut out = String::with_capacity((input.len() * 4).div_ceil(3));
     for chunk in input.chunks(3) {
         let b0 = chunk[0] as u32;
         let b1 = if chunk.len() > 1 { chunk[1] as u32 } else { 0 };

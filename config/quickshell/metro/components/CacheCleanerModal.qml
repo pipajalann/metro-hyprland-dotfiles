@@ -34,13 +34,6 @@ PanelWindow {
     property string resultMsg: ""
     property bool resultIsErr: false
 
-    function formatBytes(b) {
-        const n = Number(b) || 0;
-        if (n <= 0) return "0 MB";
-        if (n < 1024 * 1024) return Math.max(1, Math.round(n / 1024)) + " KB";
-        if (n < 1024 * 1024 * 1024) return (n / (1024 * 1024)).toFixed(1) + " MB";
-        return (n / (1024 * 1024 * 1024)).toFixed(2) + " GB";
-    }
 
     function refreshStatus() {
         loading = true;
@@ -117,14 +110,14 @@ PanelWindow {
                     if (d.sysCancelled) {
                         win.resultIsErr = true;
                         win.resultMsg = freed > 0
-                            ? ("User cache freed " + win.formatBytes(freed) + " (system clean cancelled)")
+                            ? ("User cache freed " + SystemState.formatBytes(freed, "0 MB") + " (system clean cancelled)")
                             : "System clean cancelled";
                     } else {
                         win.resultIsErr = false;
                         win.resultMsg = freed > 0
-                            ? ("Freed " + win.formatBytes(freed) + " safely")
+                            ? ("Freed " + SystemState.formatBytes(freed, "0 MB") + " safely")
                             : "Already clean";
-                        ThemeState.showToast(freed > 0 ? ("Cache cleaned: " + win.formatBytes(freed)) : "Cache already clean");
+                        ThemeState.showToast(freed > 0 ? ("Cache cleaned: " + SystemState.formatBytes(freed, "0 MB")) : "Cache already clean");
                     }
                 } catch (e) {
                     win.resultIsErr = true;
@@ -295,7 +288,7 @@ PanelWindow {
                             }
 
                             Text {
-                                text: win.loading ? "..." : win.formatBytes(modelData.val)
+                                text: win.loading ? "..." : SystemState.formatBytes(modelData.val, "0 MB")
                                 color: modelData.val > 0 ? ThemeState.accentColor : ThemeState.textMuted
                                 font.family: ThemeState.fontMono
                                 font.pixelSize: 12
@@ -372,7 +365,7 @@ PanelWindow {
                         Layout.fillWidth: true
                         text: win.loading
                             ? "Scanning..."
-                            : ("Reclaimable: " + win.formatBytes(win.totalReclaim))
+                            : ("Reclaimable: " + SystemState.formatBytes(win.totalReclaim, "0 MB"))
                         color: ThemeState.text
                         font.family: ThemeState.fontMono
                         font.pixelSize: 13

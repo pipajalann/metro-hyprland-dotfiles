@@ -91,8 +91,10 @@ PanelWindow {
             title: "WORKSPACES (PAGES)",
             col: 1,
             items: [
-                { keys: ["Super", "1..9"],           desc: "Jump to Page 1–9",                       kw: "halaman desktop" },
-                { keys: ["Super", "Shift", "1..9"],  desc: "Move Window to Page 1–9",                kw: "pindah halaman" },
+                { keys: ["Super", "1 / 2"],          desc: "Back / Next Page (Horizontal Slide)",    kw: "halaman desktop kiri kanan back next" },
+                { keys: ["Super", "3 / 4"],          desc: "Up / Down Page (Vertical Slide)",        kw: "halaman desktop atas bawah vertikal" },
+                { keys: ["Super", "Shift", "1..4"],  desc: "Move Window (1/2 Horiz, 3/4 Vert)",      kw: "pindah jendela halaman atas bawah kiri kanan" },
+                { keys: ["Super", "5..9"],           desc: "Jump to Page 5–9 (+ Shift Move)",        kw: "halaman desktop langsung" },
                 { keys: ["Super", "Ctrl", "← / →"],  desc: "Prev / Next Page",                       kw: "geser halaman kiri kanan" },
                 { keys: ["Super", "Alt", "← / →"],   desc: "Move Window Prev/Next (+ Ctrl+Shift)",   kw: "pindah jendela halaman" },
                 { keys: ["Super", "Shift", "N"],     desc: "Move Window to New Page",                kw: "halaman baru kosong" },

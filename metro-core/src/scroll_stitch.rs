@@ -62,7 +62,7 @@ impl RgbFrame {
         }
         let rgb = raw[i..i + expected].to_vec();
         let mut gray = Vec::with_capacity(w * h);
-        for px in rgb.chunks_exact(3) {
+        for px in rgb.as_chunks::<3>().0 {
             // Standard BT.601 luminance matching Pillow .convert("L")
             let y = ((px[0] as u32 * 299 + px[1] as u32 * 587 + px[2] as u32 * 114 + 500) / 1000) as u8;
             gray.push(y);
@@ -96,13 +96,13 @@ fn detect_sticky_bands(prev: &RgbFrame, curr: &RgbFrame) -> (usize, usize) {
     let span = (x1 - x0).max(1) as f64;
 
     let mut row_diff = vec![0.0f64; h];
-    for y in 0..h {
+    for (y, diff_slot) in row_diff.iter_mut().enumerate() {
         let off = y * w;
         let mut sum: u64 = 0;
         for x in x0..x1 {
             sum += (prev.gray[off + x] as i32 - curr.gray[off + x] as i32).unsigned_abs() as u64;
         }
-        row_diff[y] = sum as f64 / span;
+        *diff_slot = sum as f64 / span;
     }
 
     let max_top = (h as f64 * 0.35) as usize;
@@ -123,6 +123,7 @@ fn detect_sticky_bands(prev: &RgbFrame, curr: &RgbFrame) -> (usize, usize) {
     (sticky_top, sticky_bot)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn band_mad(
     prev: &RgbFrame,
     curr: &RgbFrame,

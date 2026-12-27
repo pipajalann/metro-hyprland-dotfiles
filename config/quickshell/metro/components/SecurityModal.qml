@@ -80,9 +80,6 @@ FloatingWindow {
         return "";
     }
 
-    function svgUri(svg) {
-        return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
-    }
 
     function refreshStatus() {
         loadingStatus = true;
@@ -790,7 +787,7 @@ FloatingWindow {
                         width: 92
                         height: 92
                         sourceSize: Qt.size(184, 184)
-                        source: win.svgUri(
+                        source: MetroIcons.uri(
                             '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
                             (win.enrollIsWarn ? '#f0a30a' : (win.enrollPulse ? ThemeState.text.toString() : ThemeState.accentColor.toString())) +
                             '" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">' +
@@ -865,7 +862,7 @@ FloatingWindow {
                         width: 76
                         height: 76
                         sourceSize: Qt.size(152, 152)
-                        source: win.svgUri(
+                        source: MetroIcons.uri(
                             '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
                             ThemeState.accentColor.toString() +
                             '" stroke-width="1.8" stroke-linecap="square" stroke-linejoin="miter">' +
@@ -949,7 +946,7 @@ FloatingWindow {
                                 height: 48
                                 sourceSize: Qt.size(96, 96)
                                 opacity: win.hasDevice ? 1.0 : 0.45
-                                source: win.svgUri(
+                                source: MetroIcons.uri(
                                     '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
                                     (win.hasDevice ? ThemeState.accentColor.toString() : '#f0a30a') +
                                     '" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">' +

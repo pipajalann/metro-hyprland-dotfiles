@@ -73,9 +73,6 @@ PanelWindow {
         }
     ]
 
-    function svgUri(svg) {
-        return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
-    }
 
     function refreshStatus() {
         if (!statusProc.running) statusProc.running = true;
@@ -242,7 +239,7 @@ PanelWindow {
                         width: 15
                         height: 15
                         sourceSize: Qt.size(15, 15)
-                        source: panel.svgUri(
+                        source: MetroIcons.uri(
                             '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
                             (refDispM.containsMouse ? '#ffffff' : ThemeState.text.toString()) +
                             '" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>'
@@ -316,7 +313,7 @@ PanelWindow {
                         width: 18
                         height: 18
                         sourceSize: Qt.size(18, 18)
-                        source: panel.svgUri(
+                        source: MetroIcons.uri(
                             '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
                             (ThemeState.presentationModeActive ? '#ffffff' : ThemeState.accentColor.toString()) +
                             '" stroke-width="2"><rect x="2" y="3" width="20" height="14"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>'
@@ -405,7 +402,7 @@ PanelWindow {
                                 width: 22
                                 height: 22
                                 sourceSize: Qt.size(22, 22)
-                                source: panel.svgUri(
+                                source: MetroIcons.uri(
                                     '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
                                     (modeCard.isActive ? '#ffffff' : ThemeState.text.toString()) +
                                     '" stroke-width="1.8">' + modeCard.modelData.icon + '</svg>'

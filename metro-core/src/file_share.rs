@@ -552,8 +552,8 @@ fn handle_client(mut stream: TcpStream, state: Arc<Mutex<ShareState>>) {
             Ok(())
         })();
 
-        if write_ok.is_ok() && written == length {
-            if fs::rename(&tmp, &dest).is_ok() {
+        if write_ok.is_ok() && written == length
+            && fs::rename(&tmp, &dest).is_ok() {
                 let name = dest
                     .file_name()
                     .and_then(|x| x.to_str())
@@ -568,7 +568,6 @@ fn handle_client(mut stream: TcpStream, state: Arc<Mutex<ShareState>>) {
                 write_simple(&mut stream, 200, "OK", "application/json", b"{\"ok\":true}");
                 return;
             }
-        }
         let _ = fs::remove_file(&tmp);
         write_simple(&mut stream, 500, "Error", "text/plain", b"Error");
         return;
@@ -620,7 +619,7 @@ pub fn run() {
     let shut_in = Arc::clone(&shutdown);
     thread::spawn(move || {
         let stdin = io::stdin();
-        for line in stdin.lock().lines().flatten() {
+        for line in stdin.lock().lines().map_while(Result::ok) {
             let cmd = line.trim();
             if cmd.is_empty() {
                 continue;
