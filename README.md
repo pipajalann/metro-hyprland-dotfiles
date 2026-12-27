@@ -14,8 +14,11 @@
 
 ## Visual Overview
 
-### Desktop Metro UI (Start Screen & 52px Right Taskbar)
+### Desktop Metro UI — Color Mode (Start Screen, 52px Right Taskbar & Live Borderless Privacy Icons)
 ![Desktop Metro UI Preview](docs/assets/metro-preview.svg)
+
+### High-Contrast Monochrome Mode (`Super + Shift + M` — Stark B&W Shell, Vivid Semantic Alerts)
+![Desktop Metro UI Monochrome Preview](docs/assets/metro-monochrome-preview.svg)
 
 ### Boot & Startup Pipeline (Power On → Desktop)
 ![Boot and Startup Pipeline](docs/assets/startup-flow.svg)
@@ -97,8 +100,9 @@ Every always-on daemon, UI helper, flyout backend, capture stitcher, hotspot hel
 │       └── assets/                  # Embedded screen.html & cam.html web UIs
 ├── docs/
 │   ├── assets/
-│   │   ├── metro-preview.svg        # Desktop Metro UI layout mockup
-│   │   └── startup-flow.svg         # Boot & startup pipeline diagram
+│   │   ├── metro-preview.svg            # Desktop Metro UI Color Mode mockup (with live privacy icons)
+│   │   ├── metro-monochrome-preview.svg # High-Contrast Monochrome Mode mockup (Super + Shift + M)
+│   │   └── startup-flow.svg             # Boot & startup pipeline diagram
 │   ├── KEYBINDS.md                  # Full keyboard shortcuts & gesture reference
 │   └── ARCHITECTURE.md              # Detailed layer, service & script reference
 ├── config/
