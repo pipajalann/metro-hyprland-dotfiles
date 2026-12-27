@@ -208,7 +208,7 @@ EOF
             start)
                 TS_IP=$(tailscale ip -4 2>/dev/null | head -n1 || true)
                 if [ -z "$TS_IP" ]; then
-                    toast "Connect Tailscale first (tailscale up)"
+                    toast "Connect Tailscale first"
                     sync_metro
                     exit 1
                 fi
@@ -217,7 +217,7 @@ EOF
                 if is_screen_on; then
                     SCREEN_URL=$(screen_url_for_ip "$TS_IP")
                     share_url_to_phone "$SCREEN_URL"
-                    toast "Screen view ON: ${SCREEN_URL} (30m)"
+                    toast "Screen view ON"
                 else
                     toast "Failed to start screen view"
                 fi
@@ -225,7 +225,7 @@ EOF
             open)
                 TS_IP=$(tailscale ip -4 2>/dev/null | head -n1 || true)
                 if [ -z "$TS_IP" ]; then
-                    toast "Connect Tailscale first (tailscale up)"
+                    toast "Connect Tailscale first"
                     sync_metro
                     exit 1
                 fi
@@ -278,7 +278,7 @@ EOF
             start)
                 TS_IP=$(tailscale ip -4 2>/dev/null | head -n1 || true)
                 if [ -z "$TS_IP" ]; then
-                    toast "Connect Tailscale first (tailscale up)"
+                    toast "Connect Tailscale first"
                     sync_metro
                     exit 1
                 fi
@@ -286,7 +286,7 @@ EOF
                 sync_metro
                 if is_cam_on; then
                     CAM_URL=$(cam_url_for_ip "$TS_IP")
-                    toast "Camera live: ${CAM_URL} (30m)"
+                    toast "Camera live"
                 else
                     toast "Failed to start camera stream"
                 fi
@@ -294,7 +294,7 @@ EOF
             open)
                 TS_IP=$(tailscale ip -4 2>/dev/null | head -n1 || true)
                 if [ -z "$TS_IP" ]; then
-                    toast "Connect Tailscale first (tailscale up)"
+                    toast "Connect Tailscale first"
                     sync_metro
                     exit 1
                 fi

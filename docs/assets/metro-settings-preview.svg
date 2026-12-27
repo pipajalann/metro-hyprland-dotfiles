@@ -1,0 +1,172 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <style>
+      .sans { font-family: 'Selawik', 'Segoe UI', system-ui, -apple-system, sans-serif; }
+      .light { font-family: 'Selawik Light', 'Segoe UI Light', 'Selawik', system-ui, sans-serif; }
+      .mono { font-family: 'Hack', 'JetBrains Mono', ui-monospace, monospace; }
+    </style>
+  </defs>
+
+  <!-- Pure Metro Black Canvas -->
+  <rect width="1280" height="720" fill="#000000"/>
+
+  <!-- ========================================================= -->
+  <!-- TOP HEADER: start (muted) / settings (active) + badge     -->
+  <!-- ========================================================= -->
+  <text x="24" y="50" class="light" font-size="34" font-weight="300" fill="#5e5e5e">start</text>
+  <text x="106" y="50" class="light" font-size="34" font-weight="300" fill="#ffffff">settings</text>
+
+  <!-- Top-right User Badge -->
+  <text x="1184" y="34" text-anchor="end" class="sans" font-size="11.5" font-weight="500" fill="#e6e6e6">user@cachyos</text>
+  <text x="1184" y="48" text-anchor="end" class="sans" font-size="10" fill="#7a7a7a">Metro Shell</text>
+  <rect x="1194" y="20" width="30" height="30" fill="#60a917"/>
+  <text x="1209" y="39" text-anchor="middle" class="sans" font-size="12" font-weight="700" fill="#ffffff">CS</text>
+
+  <!-- ========================================================= -->
+  <!-- LEFT SETTINGS NAVIGATION                                  -->
+  <!-- ========================================================= -->
+  <g transform="translate(26, 280)">
+    <!-- Active Item: LOOK -->
+    <rect x="0" y="2" width="10" height="10" fill="#60a917"/>
+    <text x="20" y="24" class="sans" font-size="30" font-weight="700" fill="#ffffff" letter-spacing="0.5">LOOK</text>
+
+    <!-- Inactive Items -->
+    <text x="0" y="66" class="sans" font-size="19" font-weight="600" fill="#5c5c5c" letter-spacing="0.5">WALLPAPER</text>
+    <text x="0" y="106" class="sans" font-size="19" font-weight="600" fill="#5c5c5c" letter-spacing="0.5">SHELL</text>
+    <text x="0" y="146" class="sans" font-size="19" font-weight="600" fill="#5c5c5c" letter-spacing="0.5">SECURITY</text>
+    <text x="0" y="186" class="sans" font-size="19" font-weight="600" fill="#5c5c5c" letter-spacing="0.5">KEYBINDS</text>
+  </g>
+
+  <!-- ========================================================= -->
+  <!-- RIGHT SETTINGS CONTENT: LOOK — APPEARANCE & TILES         -->
+  <!-- ========================================================= -->
+  <g transform="translate(470, 268)">
+    <!-- Section Kicker -->
+    <text x="0" y="0" class="mono" font-size="9.5" font-weight="600" fill="#888888" letter-spacing="1.4">LOOK</text>
+    <text x="44" y="0" class="mono" font-size="9.5" font-weight="600" fill="#888888" letter-spacing="1.4">APPEARANCE &amp; TILES</text>
+
+    <!-- Row 1: shell theme -->
+    <g transform="translate(0, 38)">
+      <text x="0" y="6" class="light" font-size="16" font-weight="300" fill="#9a9a9a">shell theme</text>
+      <rect x="150" y="-14" width="56" height="28" fill="#60a917"/>
+      <text x="178" y="4" text-anchor="middle" class="sans" font-size="9.5" font-weight="700" fill="#ffffff" letter-spacing="0.6">DARK</text>
+      <text x="240" y="4" text-anchor="middle" class="sans" font-size="9.5" font-weight="600" fill="#b8b8b8" letter-spacing="0.6">LIGHT</text>
+    </g>
+
+    <!-- Row 2: live tiles -->
+    <g transform="translate(0, 88)">
+      <text x="0" y="6" class="light" font-size="16" font-weight="300" fill="#9a9a9a">live tiles</text>
+      <rect x="150" y="-14" width="74" height="28" fill="#60a917"/>
+      <text x="187" y="4" text-anchor="middle" class="sans" font-size="9.5" font-weight="700" fill="#ffffff" letter-spacing="0.6">LIVE FLIP</text>
+      <text x="260" y="4" text-anchor="middle" class="sans" font-size="9.5" font-weight="600" fill="#b8b8b8" letter-spacing="0.6">STATIC</text>
+    </g>
+
+    <!-- Row 3: app icons -->
+    <g transform="translate(0, 138)">
+      <text x="0" y="6" class="light" font-size="16" font-weight="300" fill="#9a9a9a">app icons</text>
+      <text x="180" y="4" text-anchor="middle" class="sans" font-size="9.5" font-weight="600" fill="#b8b8b8" letter-spacing="0.6">SMART</text>
+      <rect x="220" y="-14" width="60" height="28" fill="#60a917"/>
+      <text x="250" y="4" text-anchor="middle" class="sans" font-size="9.5" font-weight="700" fill="#ffffff" letter-spacing="0.6">MONO</text>
+      <text x="318" y="4" text-anchor="middle" class="sans" font-size="9.5" font-weight="600" fill="#b8b8b8" letter-spacing="0.6">COLOR</text>
+    </g>
+
+    <!-- Row 4: accent color (8 Metro Swatches, Lime selected) -->
+    <g transform="translate(0, 188)">
+      <text x="0" y="6" class="light" font-size="16" font-weight="300" fill="#9a9a9a">accent color</text>
+      <rect x="150" y="-14" width="28" height="28" fill="#00aba9"/>
+      <rect x="185" y="-14" width="28" height="28" fill="#1ba1e2"/>
+      <rect x="220" y="-14" width="28" height="28" fill="#60a917" stroke="#ffffff" stroke-width="2"/>
+      <rect x="255" y="-14" width="28" height="28" fill="#e51400"/>
+      <rect x="290" y="-14" width="28" height="28" fill="#fa6800"/>
+      <rect x="325" y="-14" width="28" height="28" fill="#d80073"/>
+      <rect x="360" y="-14" width="28" height="28" fill="#6a00ff"/>
+      <rect x="395" y="-14" width="28" height="28" fill="#f0a30a"/>
+    </g>
+  </g>
+
+  <!-- ========================================================= -->
+  <!-- RIGHT VERTICAL TASKBAR (Color Mode + Live Privacy Icons)  -->
+  <!-- ========================================================= -->
+  <g transform="translate(1245, 0)">
+    <rect width="35" height="720" fill="#121212"/>
+    <line x1="0" y1="0" x2="0" y2="720" stroke="#262626" stroke-width="1"/>
+
+    <!-- Start Button (Lime #60a917) -->
+    <rect x="0" y="0" width="35" height="35" fill="#60a917"/>
+    <g transform="translate(17.5, 17.5) scale(0.55)">
+      <polygon points="-14,-6 -6,-16 10,-16 4,-7 -4,-7 -8,0 -4,7 10,7 6,16 -6,16 -14,6" fill="#ffffff"/>
+      <circle cx="11" cy="-7" r="2.6" fill="#ffffff"/>
+      <circle cx="15" cy="1" r="2.2" fill="#ffffff"/>
+    </g>
+
+    <!-- Running Apps -->
+    <rect x="4" y="42" width="27" height="27" fill="#1b1b1b"/>
+    <rect x="30" y="51" width="1.8" height="9" fill="#888888"/>
+    <g transform="translate(17.5, 55.5)">
+      <circle r="6" fill="none" stroke="#e0e0e0" stroke-width="1.3"/>
+      <circle r="3.4" fill="none" stroke="#e0e0e0" stroke-width="1.2"/>
+    </g>
+
+    <rect x="4" y="75" width="27" height="27" fill="#202020"/>
+    <rect x="29" y="81" width="2.5" height="15" fill="#60a917"/>
+    <polygon points="17.5,82 12.5,95 15,95 17.5,88 20,95 22.5,95" fill="#60a917"/>
+    <text x="6" y="100" class="sans" font-size="7" font-weight="700" fill="#60a917">2</text>
+
+    <rect x="4" y="108" width="27" height="27" fill="#1b1b1b"/>
+    <rect x="30" y="117" width="1.8" height="9" fill="#888888"/>
+    <g transform="translate(17.5, 121.5) scale(0.46)">
+      <path d="M-12,-10 c-4,4 -6,12 -5,19 c4,3 8,4 11,4 l2,-3 c-3,-1 -5,-2 -5,-2 s4,2 9,2 s9,-2 9,-2 s-2,1 -5,2 l2,3 c3,0 7,-1 11,-4 c1,-7 -1,-15 -5,-19 c-3,-2 -6,-3 -8,-3 l-1,2 c-2,-0.5 -4,-0.5 -6,0 l-1,-2 c-2,0 -5,1 -8,3 z" fill="#e0e0e0"/>
+      <circle cx="-5.5" cy="1" r="2.6" fill="#1b1b1b"/>
+      <circle cx="5.5" cy="1" r="2.6" fill="#1b1b1b"/>
+    </g>
+
+    <!-- Vertical Workspace Bars -->
+    <rect x="16" y="342" width="3" height="16" fill="#60a917"/>
+    <rect x="16.5" y="363" width="2" height="8" fill="#555555"/>
+    <rect x="16.5" y="376" width="2" height="8" fill="#555555"/>
+
+    <!-- Live Borderless Red Outline Privacy Icons (Cam / Remote / Rec / Mic) -->
+    <g transform="translate(11.5, 536) scale(0.5)" fill="none" stroke="#e51400" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter">
+      <rect x="2" y="6" width="14" height="12"/>
+      <polygon points="16 10 22 7 22 17 16 14"/>
+    </g>
+    <g transform="translate(11.5, 556) scale(0.5)" fill="none" stroke="#e51400" stroke-width="2.2" stroke-linecap="square">
+      <rect x="2" y="3" width="20" height="14"/>
+      <line x1="8" y1="21" x2="16" y2="21"/>
+      <line x1="12" y1="17" x2="12" y2="21"/>
+      <path d="M6.5 13.5a5 5 0 0 1 5-5"/>
+      <circle cx="6.5" cy="13.5" r="1.4" fill="#e51400" stroke="none"/>
+    </g>
+    <g transform="translate(11.5, 576) scale(0.5)">
+      <circle cx="12" cy="12" r="8.5" fill="none" stroke="#e51400" stroke-width="2.2"/>
+      <circle cx="12" cy="12" r="4" fill="#e51400"/>
+    </g>
+    <g transform="translate(11.5, 596) scale(0.5)" fill="none" stroke="#e51400" stroke-width="2.2" stroke-linecap="square">
+      <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/>
+      <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+      <line x1="12" y1="19" x2="12" y2="22"/>
+    </g>
+
+    <!-- System Tray Chevron (<) -->
+    <polyline points="19,619 15.5,622.5 19,626" fill="none" stroke="#888888" stroke-width="1.3" stroke-linecap="square"/>
+
+    <!-- Bottom Status Icons -->
+    <g transform="translate(17.5, 642)" fill="none" stroke="#ffffff" stroke-width="1.3">
+      <path d="M-5.5,-1 Q0,-6 5.5,-1 M-3.5,1.5 Q0,-1.5 3.5,1.5"/>
+      <circle cx="0" cy="4" r="0.9" fill="#ffffff" stroke="none"/>
+    </g>
+    <g transform="translate(17.5, 661)" fill="none" stroke="#ffffff" stroke-width="1.3">
+      <polygon points="-5,-2 -2,-2 1.5,-5 1.5,5 -2,2 -5,2"/>
+      <path d="M4,-2.5 Q6,0 4,2.5"/>
+    </g>
+    <g transform="translate(17.5, 678)">
+      <rect x="-6.5" y="-3.5" width="11.5" height="7" fill="none" stroke="#ffffff" stroke-width="1.2"/>
+      <rect x="5" y="-1.5" width="1.6" height="3" fill="#ffffff"/>
+      <rect x="-5" y="-2" width="7" height="4" fill="#ffffff"/>
+    </g>
+
+    <!-- Clock & Date -->
+    <text x="17.5" y="702" text-anchor="middle" class="sans" font-size="8.5" font-weight="600" fill="#ffffff">23:27</text>
+    <text x="17.5" y="713" text-anchor="middle" class="sans" font-size="7" fill="#888888">27/12</text>
+  </g>
+</svg>

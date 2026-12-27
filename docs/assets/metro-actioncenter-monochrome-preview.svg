@@ -1,0 +1,298 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <style>
+      .sans { font-family: 'Selawik', 'Segoe UI', system-ui, -apple-system, sans-serif; }
+      .light { font-family: 'Selawik Light', 'Segoe UI Light', 'Selawik', system-ui, sans-serif; }
+      .mono { font-family: 'Hack', 'JetBrains Mono', ui-monospace, monospace; }
+    </style>
+  </defs>
+
+  <!-- Pure Black Desktop Workspace Wallpaper with Centered Monochrome CachyOS Emblem -->
+  <rect width="1280" height="720" fill="#000000"/>
+
+  <!-- Centered Monochrome CachyOS Geometric Emblem (centered in workspace x=0..981, cx=490, cy=360) -->
+  <g transform="translate(490, 360) scale(3.4)">
+    <polygon points="-14,-6 -6,-16 10,-16 4,-7 -4,-7 -8,0 -4,7 10,7 6,16 -6,16 -14,6" fill="#ffffff" opacity="0.90"/>
+    <circle cx="11" cy="-7" r="2.6" fill="#ffffff" opacity="0.90"/>
+    <circle cx="15" cy="1" r="2.2" fill="#ffffff" opacity="0.65"/>
+    <circle cx="11" cy="8" r="1.8" fill="#ffffff" opacity="0.45"/>
+  </g>
+
+  <!-- ========================================================= -->
+  <!-- ACTION CENTER FLYOUT (Monochrome Mode — x=981..1245)      -->
+  <!-- ========================================================= -->
+  <g transform="translate(981, 0)">
+    <rect width="264" height="720" fill="#080808"/>
+    <line x1="0" y1="0" x2="0" y2="720" stroke="#242424" stroke-width="1"/>
+
+    <!-- Clock & Date Header -->
+    <text x="16" y="72" class="light" font-size="46" font-weight="300" fill="#ffffff">23:28</text>
+    <text x="16" y="96" class="sans" font-size="11.5" fill="#9a9a9a">Sunday, 27 December 2026</text>
+
+    <!-- Volume Slider Row -->
+    <g transform="translate(16, 122)">
+      <g transform="translate(0, 0)" fill="none" stroke="#ffffff" stroke-width="1.6">
+        <polygon points="0,4 4,4 9,0 9,14 4,10 0,10"/>
+        <path d="M12,3 Q15,7 12,11"/>
+        <path d="M15,1 Q19,7 15,13"/>
+      </g>
+      <text x="26" y="10" class="sans" font-size="11" font-weight="600" fill="#ffffff">Volume</text>
+      <text x="218" y="10" text-anchor="end" class="sans" font-size="10.5" font-weight="600" fill="#ffffff">90%</text>
+      <polyline points="225,4 229,7.5 225,11" fill="none" stroke="#888888" stroke-width="1.2"/>
+      <!-- Slider Track + Pure White Fill + Thumb -->
+      <rect x="0" y="27" width="232" height="3" fill="#2a2a2a"/>
+      <rect x="0" y="27" width="140" height="3" fill="#ffffff"/>
+      <rect x="138" y="21" width="4" height="15" fill="#ffffff"/>
+    </g>
+
+    <!-- Brightness Slider Row -->
+    <g transform="translate(16, 172)">
+      <g transform="translate(6, 7)" fill="none" stroke="#ffffff" stroke-width="1.3">
+        <circle cx="0" cy="0" r="3"/>
+        <line x1="0" y1="-6" x2="0" y2="-4.5"/>
+        <line x1="0" y1="4.5" x2="0" y2="6"/>
+        <line x1="-6" y1="0" x2="-4.5" y2="0"/>
+        <line x1="4.5" y1="0" x2="6" y2="0"/>
+      </g>
+      <text x="20" y="10" class="sans" font-size="10.5" font-weight="600" fill="#ffffff">Brightness</text>
+      <rect x="166" y="-2" width="40" height="17" fill="#181818" stroke="#2c2c2c" stroke-width="1"/>
+      <text x="186" y="9.5" text-anchor="middle" class="sans" font-size="8.5" fill="#aaaaaa">Night</text>
+      <text x="232" y="10" text-anchor="end" class="sans" font-size="10.5" font-weight="600" fill="#ffffff">44%</text>
+      <rect x="0" y="27" width="232" height="3" fill="#2a2a2a"/>
+      <rect x="0" y="27" width="102" height="3" fill="#ffffff"/>
+      <rect x="100" y="21" width="4" height="15" fill="#ffffff"/>
+    </g>
+
+    <!-- Mini Media Player Card -->
+    <g transform="translate(16, 222)">
+      <rect width="232" height="50" fill="#141414" stroke="#262626" stroke-width="1"/>
+      <rect x="8" y="8" width="34" height="34" fill="#222222"/>
+      <g transform="translate(25, 25)" fill="none" stroke="#ffffff" stroke-width="1.5">
+        <path d="M-3,4 v-7 l7,-2 v7"/>
+        <circle cx="-5" cy="4" r="2" fill="#ffffff"/>
+        <circle cx="2" cy="2" r="2" fill="#ffffff"/>
+      </g>
+      <text x="50" y="22" class="sans" font-size="10" font-weight="600" fill="#ffffff">Now Playing — FFT</text>
+      <text x="50" y="35" class="sans" font-size="8.5" fill="#888888">PipeWire Media</text>
+      <g transform="translate(178, 25)" fill="#cccccc">
+        <rect x="-4" y="-3.5" width="1.4" height="7"/>
+        <polygon points="2,-3.5 -2.5,0 2,3.5"/>
+        <polygon points="15,-4.5 15,4.5 22,0" fill="#ffffff"/>
+        <polygon points="34,-3.5 38.5,0 34,3.5"/>
+        <rect x="38.5" y="-3.5" width="1.4" height="7"/>
+      </g>
+    </g>
+
+    <!-- QUICK ACTIONS Header + Hardware Telemetry -->
+    <text x="16" y="308" class="sans" font-size="8.5" font-weight="700" fill="#7a7a7a" letter-spacing="0.8">QUICK ACTIONS</text>
+    <text x="248" y="308" text-anchor="end" class="mono" font-size="8.5" fill="#888888">CPU 47°C   2500 RPM</text>
+
+    <!-- ===================================================== -->
+    <!-- 3x4 QUICK ACTIONS GRID (Stark Pure White Active)      -->
+    <!-- ===================================================== -->
+    <g transform="translate(16, 318)">
+      <!-- ROW 1 -->
+      <!-- 1. Wi-Fi (Active Pure White #ffffff + Black Text/Icon) -->
+      <g transform="translate(0, 0)">
+        <rect width="74" height="94" fill="#ffffff"/>
+        <polyline points="64,7 67,10 64,13" fill="none" stroke="#333333" stroke-width="1.1"/>
+        <g transform="translate(15, 16)" fill="none" stroke="#000000" stroke-width="1.4">
+          <path d="M-6,0 Q0,-6 6,0 M-3.5,2.5 Q0,-1 3.5,2.5"/>
+          <circle cx="0" cy="5.5" r="1" fill="#000000" stroke="none"/>
+        </g>
+        <text x="8" y="72" class="sans" font-size="9.5" font-weight="700" fill="#000000">Wi-Fi</text>
+        <text x="8" y="85" class="sans" font-size="8" fill="#333333">Home Wi-Fi</text>
+      </g>
+
+      <!-- 2. Bluetooth (Off) -->
+      <g transform="translate(79, 0)">
+        <rect width="74" height="94" fill="#161616" stroke="#262626" stroke-width="1"/>
+        <polyline points="64,7 67,10 64,13" fill="none" stroke="#777777" stroke-width="1.1"/>
+        <polyline points="11,11 18,18 14,22 14,8 18,12 11,19" fill="none" stroke="#ffffff" stroke-width="1.3"/>
+        <text x="8" y="72" class="sans" font-size="9.5" font-weight="600" fill="#ffffff">Bluetooth</text>
+        <text x="8" y="85" class="sans" font-size="8" fill="#888888">Off</text>
+      </g>
+
+      <!-- 3. Hotspot (Off) -->
+      <g transform="translate(158, 0)">
+        <rect width="74" height="94" fill="#161616" stroke="#262626" stroke-width="1"/>
+        <polyline points="64,7 67,10 64,13" fill="none" stroke="#777777" stroke-width="1.1"/>
+        <g transform="translate(15, 16)" fill="none" stroke="#ffffff" stroke-width="1.3">
+          <circle cx="0" cy="0" r="1.4" fill="#ffffff"/>
+          <path d="M-3.5,-3 a4.5,4.5 0 0 0 0,6 M3.5,-3 a4.5,4.5 0 0 1 0,6"/>
+        </g>
+        <text x="8" y="72" class="sans" font-size="9.5" font-weight="600" fill="#ffffff">Hotspot</text>
+        <text x="8" y="85" class="sans" font-size="8" fill="#888888">Off</text>
+      </g>
+
+      <!-- ROW 2 -->
+      <!-- 4. Flight mode -->
+      <g transform="translate(0, 99)">
+        <rect width="74" height="94" fill="#161616" stroke="#262626" stroke-width="1"/>
+        <path d="M9,15 l11,-4 l-4,11 l-2,-4 z" fill="none" stroke="#ffffff" stroke-width="1.3"/>
+        <text x="8" y="72" class="sans" font-size="9.5" font-weight="600" fill="#ffffff">Flight mode</text>
+        <text x="8" y="85" class="sans" font-size="8" fill="#888888">Off</text>
+      </g>
+
+      <!-- 5. Audio (Active Pure White #ffffff + Black Text/Icon) -->
+      <g transform="translate(79, 99)">
+        <rect width="74" height="94" fill="#ffffff"/>
+        <polyline points="64,7 67,10 64,13" fill="none" stroke="#333333" stroke-width="1.1"/>
+        <g transform="translate(10, 11)" fill="none" stroke="#000000" stroke-width="1.4">
+          <polygon points="0,3 3,3 7,0 7,10 3,7 0,7"/>
+          <path d="M9.5,2.5 Q12,5 9.5,7.5"/>
+        </g>
+        <text x="8" y="72" class="sans" font-size="9.5" font-weight="700" fill="#000000">Audio</text>
+        <text x="8" y="85" class="sans" font-size="8" fill="#333333">90%</text>
+      </g>
+
+      <!-- 6. Keep awake -->
+      <g transform="translate(158, 99)">
+        <rect width="74" height="94" fill="#161616" stroke="#262626" stroke-width="1"/>
+        <g transform="translate(10, 12)" fill="none" stroke="#ffffff" stroke-width="1.3">
+          <rect x="0" y="0" width="9" height="8"/>
+          <path d="M9,2 h2.5 a1.5,1.5 0 0 1 0,4 h-2.5"/>
+        </g>
+        <text x="8" y="72" class="sans" font-size="9.5" font-weight="600" fill="#ffffff">Keep awake</text>
+        <text x="8" y="85" class="sans" font-size="8" fill="#888888">Off</text>
+      </g>
+
+      <!-- ROW 3 -->
+      <!-- 7. Power mode -->
+      <g transform="translate(0, 198)">
+        <rect width="74" height="94" fill="#161616" stroke="#262626" stroke-width="1"/>
+        <polygon points="15,9 10,17 14,17 12,24 19,15 15,15" fill="none" stroke="#ffffff" stroke-width="1.3"/>
+        <text x="8" y="72" class="sans" font-size="9.5" font-weight="600" fill="#ffffff">Power mode</text>
+        <text x="8" y="85" class="sans" font-size="8" fill="#888888">Balanced</text>
+      </g>
+
+      <!-- 8. Quiet hours -->
+      <g transform="translate(79, 198)">
+        <rect width="74" height="94" fill="#161616" stroke="#262626" stroke-width="1"/>
+        <path d="M16,10 a6,6 0 1 0 5,9 a4.5,4.5 0 1 1 -5,-9 z" fill="none" stroke="#ffffff" stroke-width="1.3"/>
+        <text x="8" y="72" class="sans" font-size="9.5" font-weight="600" fill="#ffffff">Quiet hours</text>
+        <text x="8" y="85" class="sans" font-size="8" fill="#888888">Off</text>
+      </g>
+
+      <!-- 9. Clipboard -->
+      <g transform="translate(158, 198)">
+        <rect width="74" height="94" fill="#161616" stroke="#262626" stroke-width="1"/>
+        <g transform="translate(10, 10)" fill="none" stroke="#ffffff" stroke-width="1.3">
+          <rect x="0" y="2" width="10" height="12"/>
+          <rect x="3" y="0" width="4" height="3" fill="#161616"/>
+        </g>
+        <text x="8" y="84" class="sans" font-size="9.5" font-weight="600" fill="#ffffff">Clipboard</text>
+      </g>
+
+      <!-- ROW 4 -->
+      <!-- 10. Connect -->
+      <g transform="translate(0, 297)">
+        <rect width="74" height="94" fill="#161616" stroke="#262626" stroke-width="1"/>
+        <polyline points="64,7 67,10 64,13" fill="none" stroke="#777777" stroke-width="1.1"/>
+        <rect x="11" y="10" width="8" height="13" fill="none" stroke="#ffffff" stroke-width="1.3"/>
+        <text x="8" y="72" class="sans" font-size="9.5" font-weight="600" fill="#ffffff">Connect</text>
+        <text x="8" y="85" class="sans" font-size="8" fill="#888888">Share / Phone</text>
+      </g>
+
+      <!-- 11. Local Ports (Active Pure White #ffffff + Black Text/Icon) -->
+      <g transform="translate(79, 297)">
+        <rect width="74" height="94" fill="#ffffff"/>
+        <polyline points="64,7 67,10 64,13" fill="none" stroke="#333333" stroke-width="1.1"/>
+        <g transform="translate(10, 11)" fill="none" stroke="#000000" stroke-width="1.3">
+          <rect x="0" y="0" width="11" height="4.5"/>
+          <rect x="0" y="6.5" width="11" height="4.5"/>
+        </g>
+        <text x="8" y="72" class="sans" font-size="9.5" font-weight="700" fill="#000000">Local Ports</text>
+        <text x="8" y="85" class="sans" font-size="8" fill="#333333">2 active</text>
+      </g>
+
+      <!-- 12. All settings -->
+      <g transform="translate(158, 297)">
+        <rect width="74" height="94" fill="#161616" stroke="#262626" stroke-width="1"/>
+        <g transform="translate(15, 16)" fill="none" stroke="#ffffff" stroke-width="1.3">
+          <circle cx="0" cy="0" r="2.6"/>
+          <circle cx="0" cy="0" r="5.5" stroke-dasharray="2.2 2"/>
+        </g>
+        <text x="8" y="84" class="sans" font-size="9.5" font-weight="600" fill="#ffffff">All settings</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- ========================================================= -->
+  <!-- RIGHT VERTICAL TASKBAR (Monochrome + Live Privacy Icons)  -->
+  <!-- ========================================================= -->
+  <g transform="translate(1245, 0)">
+    <rect width="35" height="720" fill="#0c0c0c"/>
+    <line x1="0" y1="0" x2="0" y2="720" stroke="#242424" stroke-width="1"/>
+
+    <!-- Start Button (Stark Pure White + Black CachyOS logo) -->
+    <rect x="0" y="0" width="35" height="35" fill="#ffffff"/>
+    <g transform="translate(17.5, 17.5) scale(0.55)">
+      <polygon points="-14,-6 -6,-16 10,-16 4,-7 -4,-7 -8,0 -4,7 10,7 6,16 -6,16 -14,6" fill="#000000"/>
+      <circle cx="11" cy="-7" r="2.6" fill="#000000"/>
+      <circle cx="15" cy="1" r="2.2" fill="#000000"/>
+    </g>
+
+    <!-- Running Apps -->
+    <rect x="4" y="42" width="27" height="27" fill="#181818"/>
+    <rect x="30" y="51" width="1.8" height="9" fill="#888888"/>
+    <g transform="translate(17.5, 55.5)">
+      <circle r="6" fill="none" stroke="#e0e0e0" stroke-width="1.3"/>
+      <circle r="3.4" fill="none" stroke="#e0e0e0" stroke-width="1.2"/>
+    </g>
+
+    <rect x="4" y="75" width="27" height="27" fill="#202020"/>
+    <rect x="29" y="81" width="2.5" height="15" fill="#ffffff"/>
+    <polygon points="17.5,82 12.5,95 15,95 17.5,88 20,95 22.5,95" fill="#ffffff"/>
+    <text x="6" y="100" class="sans" font-size="7" font-weight="700" fill="#ffffff">2</text>
+
+    <!-- Workspace Bars -->
+    <rect x="16" y="342" width="3" height="16" fill="#ffffff"/>
+    <rect x="16.5" y="363" width="2" height="8" fill="#555555"/>
+    <rect x="16.5" y="376" width="2" height="8" fill="#555555"/>
+
+    <!-- Live Borderless Red Outline Privacy Icons (Cam / Remote / Rec / Mic) -->
+    <g transform="translate(11.5, 536) scale(0.5)" fill="none" stroke="#e51400" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter">
+      <rect x="2" y="6" width="14" height="12"/>
+      <polygon points="16 10 22 7 22 17 16 14"/>
+    </g>
+    <g transform="translate(11.5, 556) scale(0.5)" fill="none" stroke="#e51400" stroke-width="2.2" stroke-linecap="square">
+      <rect x="2" y="3" width="20" height="14"/>
+      <line x1="8" y1="21" x2="16" y2="21"/>
+      <line x1="12" y1="17" x2="12" y2="21"/>
+      <path d="M6.5 13.5a5 5 0 0 1 5-5"/>
+      <circle cx="6.5" cy="13.5" r="1.4" fill="#e51400" stroke="none"/>
+    </g>
+    <g transform="translate(11.5, 576) scale(0.5)">
+      <circle cx="12" cy="12" r="8.5" fill="none" stroke="#e51400" stroke-width="2.2"/>
+      <circle cx="12" cy="12" r="4" fill="#e51400"/>
+    </g>
+    <g transform="translate(11.5, 596) scale(0.5)" fill="none" stroke="#e51400" stroke-width="2.2" stroke-linecap="square">
+      <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/>
+      <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+      <line x1="12" y1="19" x2="12" y2="22"/>
+    </g>
+
+    <!-- System Tray Chevron -->
+    <polyline points="19,619 15.5,622.5 19,626" fill="none" stroke="#888888" stroke-width="1.3" stroke-linecap="square"/>
+
+    <!-- Bottom Status Icons -->
+    <g transform="translate(17.5, 642)" fill="none" stroke="#ffffff" stroke-width="1.3">
+      <path d="M-5.5,-1 Q0,-6 5.5,-1 M-3.5,1.5 Q0,-1.5 3.5,1.5"/>
+      <circle cx="0" cy="4" r="0.9" fill="#ffffff" stroke="none"/>
+    </g>
+    <g transform="translate(17.5, 661)" fill="none" stroke="#ffffff" stroke-width="1.3">
+      <polygon points="-5,-2 -2,-2 1.5,-5 1.5,5 -2,2 -5,2"/>
+      <path d="M4,-2.5 Q6,0 4,2.5"/>
+    </g>
+    <g transform="translate(17.5, 678)">
+      <rect x="-6.5" y="-3.5" width="11.5" height="7" fill="none" stroke="#e51400" stroke-width="1.3"/>
+      <rect x="5" y="-1.5" width="1.6" height="3" fill="#e51400"/>
+      <rect x="-5" y="-2" width="2" height="4" fill="#e51400"/>
+    </g>
+
+    <!-- Clock & Date -->
+    <text x="17.5" y="702" text-anchor="middle" class="sans" font-size="8.5" font-weight="600" fill="#e51400">23:28</text>
+    <text x="17.5" y="713" text-anchor="middle" class="sans" font-size="7" fill="#888888">27/12</text>
+  </g>
+</svg>

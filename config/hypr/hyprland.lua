@@ -372,7 +372,7 @@ hl.bind(mainMod .. " + SHIFT + grave", function()
         hl.dispatch(hl.dsp.window.resize({ x = tw, y = th }))
         hl.dispatch(hl.dsp.window.move({ x = tx, y = ty }))
         hl.dispatch(hl.dsp.window.move({ workspace = "special:scratch", silent = true }))
-        hl.exec_cmd("qs ipc -c metro call metro showToast 'Stashed " .. label:gsub("'", "") .. " (Super + ~)'")
+        hl.exec_cmd("qs ipc -c metro call metro showToast 'Stashed " .. label:gsub("'", "") .. "'")
     end
 end)
 

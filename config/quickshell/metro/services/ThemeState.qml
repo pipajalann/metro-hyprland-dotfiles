@@ -558,7 +558,7 @@ Singleton {
     function toggleNightLight() {
         nightLightEnabled = !nightLightEnabled;
         saveState();
-        showToast(nightLightEnabled ? ("Night Light ON (" + nightLightTemp + "K)") : "Night Light OFF");
+        showToast(nightLightEnabled ? "Night Light ON" : "Night Light OFF");
     }
 
     function setNightLightTemp(tempK) {
@@ -576,7 +576,7 @@ Singleton {
         if (hotspotAutoOff === next) return;
         hotspotAutoOff = next;
         saveState();
-        showToast(next ? "Hotspot auto-off (10m) ON" : "Hotspot auto-off OFF");
+        showToast(next ? "Hotspot auto-off ON" : "Hotspot auto-off OFF");
         if (hotspotActive && !hotspotBusy) {
             restartHotspot();
         }
@@ -624,7 +624,7 @@ Singleton {
     function setLiveFlip(enabled) {
         liveFlipEnabled = enabled;
         saveState();
-        showToast(enabled ? "Live Flip enabled" : "Static mode (low GPU)");
+        showToast(enabled ? "Live Flip enabled" : "Static mode");
     }
 
     function setAutoHideTaskbar(enabled) {
@@ -665,7 +665,7 @@ Singleton {
         }
         if (on) {
             Quickshell.execDetached([root.gpuGameModeScript, "on"]);
-            showToast("Game Mode ON (Performance + GPU Boost)");
+            showToast("Game Mode ON");
         } else {
             Quickshell.execDetached([root.gpuGameModeScript, "off"]);
             if (restoreHypr) {
@@ -709,7 +709,7 @@ Singleton {
         } else if (wasAnyMode && !nowAnyMode) {
             dndEnabled = _preModeDnd;
         }
-        showToast(on ? "Presentation Mode ON (DND + Keep Awake)" : "Presentation Mode OFF");
+        showToast(on ? "Presentation Mode ON" : "Presentation Mode OFF");
     }
 
     function togglePresentationMode() {
@@ -731,7 +731,7 @@ Singleton {
     function setWallpaperColor(hex) {
         const clean = (hex || "").trim();
         if (!/^#[0-9a-fA-F]{6}$/.test(clean)) {
-            showToast("Invalid hex color (use #RRGGBB)");
+            showToast("Invalid hex color");
             return;
         }
         wallpaperPath = "";

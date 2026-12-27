@@ -14,11 +14,23 @@
 
 ## Visual Overview
 
-### Desktop Metro UI — Color Mode (Start Screen, 52px Right Taskbar & Live Borderless Privacy Icons)
-![Desktop Metro UI Preview](docs/assets/metro-preview.svg)
+### Start Screen & 52px Right Taskbar (Live Borderless Privacy Icons)
 
-### High-Contrast Monochrome Mode (`Super + Shift + M` — Stark B&W Shell, Vivid Semantic Alerts)
-![Desktop Metro UI Monochrome Preview](docs/assets/metro-monochrome-preview.svg)
+| Color Mode | High-Contrast Monochrome (`Super + Shift + M`) |
+| :---: | :---: |
+| ![Start Screen Color](docs/assets/metro-preview.svg) | ![Start Screen Monochrome](docs/assets/metro-monochrome-preview.svg) |
+
+### Settings (`Super + I`)
+
+| Color Mode | High-Contrast Monochrome (`Super + Shift + M`) |
+| :---: | :---: |
+| ![Settings Color](docs/assets/metro-settings-preview.svg) | ![Settings Monochrome](docs/assets/metro-settings-monochrome-preview.svg) |
+
+### Action Center & Right Taskbar (Workspace Overlay)
+
+| Color Mode | High-Contrast Monochrome (`Super + Shift + M`) |
+| :---: | :---: |
+| ![Action Center Color](docs/assets/metro-actioncenter-preview.svg) | ![Action Center Monochrome](docs/assets/metro-actioncenter-monochrome-preview.svg) |
 
 ### Boot & Startup Pipeline (Power On → Desktop)
 ![Boot and Startup Pipeline](docs/assets/startup-flow.svg)
@@ -100,9 +112,13 @@ Every always-on daemon, UI helper, flyout backend, capture stitcher, hotspot hel
 │       └── assets/                  # Embedded screen.html & cam.html web UIs
 ├── docs/
 │   ├── assets/
-│   │   ├── metro-preview.svg            # Desktop Metro UI Color Mode mockup (with live privacy icons)
-│   │   ├── metro-monochrome-preview.svg # High-Contrast Monochrome Mode mockup (Super + Shift + M)
-│   │   └── startup-flow.svg             # Boot & startup pipeline diagram
+│   │   ├── metro-preview.svg                       # Start Screen & Taskbar (Color Mode)
+│   │   ├── metro-monochrome-preview.svg            # Start Screen & Taskbar (Monochrome Mode)
+│   │   ├── metro-settings-preview.svg              # Settings View & Taskbar (Color Mode)
+│   │   ├── metro-settings-monochrome-preview.svg   # Settings View & Taskbar (Monochrome Mode)
+│   │   ├── metro-actioncenter-preview.svg          # Action Center & Taskbar over Workspace (Color)
+│   │   ├── metro-actioncenter-monochrome-preview.svg # Action Center & Taskbar over Workspace (Monochrome)
+│   │   └── startup-flow.svg                        # Boot & startup pipeline diagram
 │   ├── KEYBINDS.md                  # Full keyboard shortcuts & gesture reference
 │   └── ARCHITECTURE.md              # Detailed layer, service & script reference
 ├── config/

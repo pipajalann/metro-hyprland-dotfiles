@@ -103,7 +103,7 @@ PanelWindow {
 
         if (item.id === "hibernate" && !hibernateAvailable) {
             confirmIndex = -1;
-            ThemeState.showToast("Hibernate unavailable (no disk swap)");
+            ThemeState.showToast("Hibernate unavailable");
             return;
         }
 

@@ -62,7 +62,7 @@ run_ocr_on_file() {
             fi
         else
             local CHARS="${#TEXT}"
-            qs ipc -c metro call metro showToast "Text copied (${CHARS} chars)" >/dev/null 2>&1 || \
+            qs ipc -c metro call metro showToast "Text copied" >/dev/null 2>&1 || \
                 notify-send -a "OCR" -t 4000 "Text copied" "${CHARS} characters copied to clipboard"
         fi
     else

@@ -367,7 +367,7 @@ PanelWindow {
         const cleaned = stripTrackingUrl(raw);
         Quickshell.execDetached(["sh", "-c", "printf '%s' \"$1\" | wl-copy", "sh", cleaned]);
         ThemeState.closeClipboard();
-        ThemeState.showToast(cleaned === (raw || "").trim() ? "URL already clean (copied)" : "Copied clean URL");
+        ThemeState.showToast(cleaned === (raw || "").trim() ? "URL already clean" : "Copied clean URL");
     }
 
     function searchWebItem(raw) {
@@ -466,7 +466,7 @@ PanelWindow {
                 try {
                     const parsed = JSON.parse(text.trim() || "{}");
                     panel.recordingPaused = !!parsed.paused;
-                    ThemeState.showToast(panel.recordingPaused ? "Clipboard paused (Incognito)" : "Clipboard recording resumed");
+                    ThemeState.showToast(panel.recordingPaused ? "Clipboard paused" : "Clipboard resumed");
                 } catch (e) {}
             }
         }
@@ -542,7 +542,7 @@ PanelWindow {
                     const parsed = JSON.parse(text.trim() || "{}");
                     kept = Number(parsed.keptPinned) || 0;
                 } catch (e) {}
-                ThemeState.showToast(kept > 0 ? ("Cleared unpinned (" + kept + " pinned kept)") : "Clipboard cleared");
+                ThemeState.showToast(kept > 0 ? "Cleared unpinned" : "Clipboard cleared");
                 panel.reloadList();
             }
         }

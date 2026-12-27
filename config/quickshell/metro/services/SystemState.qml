@@ -90,7 +90,7 @@ Singleton {
         if (_osdArmed && _lastAudioSinkName.length > 0 && curName.length > 0 && curName !== _lastAudioSinkName) {
             if (_lastAudioSinkWasExternal && !curExternal) {
                 Quickshell.execDetached(["playerctl", "-a", "pause"]);
-                ThemeState.showToast("Headset unplugged — media paused");
+                ThemeState.showToast("Headset unplugged");
             }
             if (!curExternal && audioSink && audioSink.audio && audioSink.audio.volume > 1.0) {
                 audioSink.audio.volume = 1.0;
@@ -313,7 +313,7 @@ Singleton {
         onExited: function(exitCode) {
             if (exitCode === 0) {
                 root.chargeStopThreshold = targetStop;
-                ThemeState.showToast(targetStop <= 85 ? "Battery Care ON (85% limit)" : "Battery Care OFF (100% full)");
+                ThemeState.showToast(targetStop <= 85 ? "Battery Care ON" : "Battery Care OFF");
             } else {
                 ThemeState.showToast("Run setup script once to enable Battery Care");
             }
@@ -358,7 +358,7 @@ Singleton {
                         dimmed = true;
                     }
                     if (_osdArmed) {
-                        ThemeState.showToast(dimmed ? "On Battery: Power Saver • 44%" : "On Battery: Power Saver");
+                        ThemeState.showToast("On Battery: Power Saver");
                     }
                 } else {
                     // Plugged in -> Balanced + restore pre-battery brightness if it was auto-dimmed
@@ -372,7 +372,7 @@ Singleton {
                         _preBatteryBrightness = -1;
                     }
                     if (_osdArmed) {
-                        ThemeState.showToast(restoredPct > 0 ? ("AC Power: Balanced • " + restoredPct + "%") : "AC Power: Balanced");
+                        ThemeState.showToast("AC Power: Balanced");
                     }
                 }
             }
@@ -744,7 +744,7 @@ Singleton {
         if (manualKeepAwake) {
             manualKeepAwake = false;
             if (autoKeepAwake) {
-                ThemeState.showToast("Keep awake: Auto (" + autoKeepAwakeReason + ")");
+                ThemeState.showToast("Keep awake: Auto");
                 return;
             }
             keepAwakeProc.running = false;
