@@ -613,12 +613,26 @@ PanelWindow {
 
                 // Raw Text Editor Mode
                 Flickable {
+                    id: notesBodyFlick
                     visible: !panel.checklistMode
                     anchors.fill: parent
                     anchors.margins: 2
                     clip: true
+                    flickableDirection: Flickable.VerticalFlick
                     contentWidth: width
                     contentHeight: Math.max(height, bodyInput.implicitHeight + 16)
+
+                    WheelHandler {
+                        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                        onWheel: function(ev) {
+                            const maxY = Math.max(0, notesBodyFlick.contentHeight - notesBodyFlick.height);
+                            if (maxY <= 0) return;
+                            let dy = ev.pixelDelta.y;
+                            if (dy === 0) dy = (ev.angleDelta.y / 120.0) * 72.0;
+                            notesBodyFlick.contentY = Math.max(0, Math.min(maxY, notesBodyFlick.contentY - dy));
+                            ev.accepted = true;
+                        }
+                    }
 
                     ScrollBar.vertical: ScrollBar {
                         width: 4

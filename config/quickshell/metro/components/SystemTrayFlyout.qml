@@ -230,13 +230,27 @@ PanelWindow {
         // VIEW B: NATIVE DBUS MENU FOR SELECTED TRAY APP
         // =========================================================
         Flickable {
+            id: trayMenuFlick
             visible: trayMenuPanel.inMenuMode
             anchors.fill: parent
             anchors.margins: 6
+            flickableDirection: Flickable.VerticalFlick
             contentWidth: width
-            contentHeight: menuContentCol.implicitHeight
+            contentHeight: Math.max(menuContentCol.height, menuContentCol.implicitHeight)
             clip: true
             boundsBehavior: Flickable.StopAtBounds
+
+            WheelHandler {
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                onWheel: function(ev) {
+                    const maxY = Math.max(0, trayMenuFlick.contentHeight - trayMenuFlick.height);
+                    if (maxY <= 0) return;
+                    let dy = ev.pixelDelta.y;
+                    if (dy === 0) dy = (ev.angleDelta.y / 120.0) * 72.0;
+                    trayMenuFlick.contentY = Math.max(0, Math.min(maxY, trayMenuFlick.contentY - dy));
+                    ev.accepted = true;
+                }
+            }
 
             ScrollBar.vertical: ScrollBar {
                 width: 3

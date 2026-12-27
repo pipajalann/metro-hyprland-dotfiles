@@ -391,12 +391,26 @@ PanelWindow {
                     Layout.fillHeight: true
 
                     Flickable {
+                        id: kbFlick
                         visible: win.hasResults
                         anchors.fill: parent
                         clip: true
+                        flickableDirection: Flickable.VerticalFlick
                         contentWidth: width
-                        contentHeight: colsRow.implicitHeight + 8
+                        contentHeight: Math.max(colsRow.height, colsRow.implicitHeight) + 12
                         boundsBehavior: Flickable.StopAtBounds
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                            onWheel: function(ev) {
+                                const maxY = Math.max(0, kbFlick.contentHeight - kbFlick.height);
+                                if (maxY <= 0) return;
+                                let dy = ev.pixelDelta.y;
+                                if (dy === 0) dy = (ev.angleDelta.y / 120.0) * 100.0;
+                                kbFlick.contentY = Math.max(0, Math.min(maxY, kbFlick.contentY - dy));
+                                ev.accepted = true;
+                            }
+                        }
 
                         ScrollBar.vertical: ScrollBar {
                             width: 4

@@ -455,8 +455,11 @@ Rectangle {
         ThemeState.closeStart();
     }
 
-    // === Daftar Aplikasi A-Z + Top Apps untuk Full-Page Metro Grid ===
+    // === Daftar Aplikasi A-Z + Top Apps untuk Full-Page Metro Grid (lazy: 0 work saat Search tertutup!) ===
     readonly property var searchModel: {
+        if (!ThemeState.searchOpen) {
+            return { groups: [], flat: [], bestIndex: -1, count: 0 };
+        }
         const rawEntries = DesktopEntries.applications.values;
         const q = ThemeState.searchQuery.trim().toLowerCase();
         const filtered = [];
@@ -722,7 +725,7 @@ Rectangle {
             return;
         }
         if (ThemeState.activeTab === "system") {
-            if (settingsView.handleKey(event)) {
+            if (settingsLoader.item && settingsLoader.item.handleKey(event)) {
                 event.accepted = true;
                 return;
             }
@@ -1930,10 +1933,23 @@ Rectangle {
                             readonly property int tileW: Math.floor((width - 24 - (cols - 1) * 12) / cols)
                             anchors.fill: parent
                             clip: true
+                            flickableDirection: Flickable.VerticalFlick
                             contentWidth: width
-                            contentHeight: groupsCol.implicitHeight + 24
+                            contentHeight: Math.max(groupsCol.height, groupsCol.implicitHeight) + 28
                             boundsBehavior: Flickable.StopAtBounds
                             visible: root.searchModel.groups.length > 0
+
+                            WheelHandler {
+                                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                                onWheel: function(ev) {
+                                    const maxY = Math.max(0, appGridFlick.contentHeight - appGridFlick.height);
+                                    if (maxY <= 0) return;
+                                    let dy = ev.pixelDelta.y;
+                                    if (dy === 0) dy = (ev.angleDelta.y / 120.0) * 110.0;
+                                    appGridFlick.contentY = Math.max(0, Math.min(maxY, appGridFlick.contentY - dy));
+                                    ev.accepted = true;
+                                }
+                            }
 
                             ScrollBar.vertical: ScrollBar {
                                 width: 4
@@ -2050,6 +2066,7 @@ Rectangle {
                                                         anchors.fill: parent
                                                         hoverEnabled: true
                                                         acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                                        propagateComposedEvents: true
                                                         cursorShape: Qt.PointingHandCursor
                                                         onEntered: root.selectedRowIndex = appTileCard.modelData.flatIndex
                                                         onClicked: function(mouse) {
@@ -2088,21 +2105,28 @@ Rectangle {
             }
 
             // -------------------------------------
-            // VIEW 2: SETTINGS (TYPOGRAPHIC METRO SIDEBAR)
+            // VIEW 2: SETTINGS (Lazy-loaded ONLY when Settings tab is open!)
             // -------------------------------------
-            SettingsView {
-                id: settingsView
+            Loader {
+                id: settingsLoader
                 anchors.fill: parent
-                visible: ThemeState.activeTab === "system"
-                wallpaperGallery: root.wallpaperGallery
-                screenRatio: (root.width > 0 && root.height > 0) ? (root.width / root.height) : (16.0 / 9.0)
-                onFocusReturned: root.forceActiveFocus()
+                active: ThemeState.activeTab === "system" && root.visible && ThemeState.overlayOpen
+                sourceComponent: SettingsView {
+                    anchors.fill: parent
+                    visible: true
+                    wallpaperGallery: root.wallpaperGallery
+                    screenRatio: (root.width > 0 && root.height > 0) ? (root.width / root.height) : (16.0 / 9.0)
+                    onFocusReturned: root.forceActiveFocus()
+                }
             }
         }
     }
 
-    // === MODAL KLIK KANAN KUSTOMISASI TILE (GANTI APLIKASI & WARNA) ===
-    TileEditorModal {
+    // === MODAL KLIK KANAN KUSTOMISASI TILE (Lazy-loaded ONLY when editing a tile!) ===
+    Loader {
+        id: tileEditorLoader
         anchors.fill: parent
+        active: ThemeState.editingTileSlot.length > 0
+        source: "TileEditorModal.qml"
     }
 }

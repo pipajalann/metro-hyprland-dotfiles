@@ -376,12 +376,26 @@ PanelWindow {
 
                 // === AUTO-SIZED TRANSLATED TEXT ===
                 Flickable {
+                    id: trOutFlick
                     Layout.fillWidth: true
                     Layout.preferredHeight: win.bodyH
                     Layout.fillHeight: true
                     clip: true
+                    flickableDirection: Flickable.VerticalFlick
                     contentWidth: width
                     contentHeight: outText.implicitHeight
+
+                    WheelHandler {
+                        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                        onWheel: function(ev) {
+                            const maxY = Math.max(0, trOutFlick.contentHeight - trOutFlick.height);
+                            if (maxY <= 0) return;
+                            let dy = ev.pixelDelta.y;
+                            if (dy === 0) dy = (ev.angleDelta.y / 120.0) * 68.0;
+                            trOutFlick.contentY = Math.max(0, Math.min(maxY, trOutFlick.contentY - dy));
+                            ev.accepted = true;
+                        }
+                    }
 
                     ScrollBar.vertical: ScrollBar {
                         width: 4

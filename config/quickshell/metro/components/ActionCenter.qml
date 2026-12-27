@@ -26,7 +26,7 @@ PanelWindow {
 
     WlrLayershell.namespace: "metro-actioncenter"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+    WlrLayershell.keyboardFocus: ThemeState.actionCenterOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     property bool wifiEnabled: SystemState.wifiConnected
     property bool airplaneOn: false

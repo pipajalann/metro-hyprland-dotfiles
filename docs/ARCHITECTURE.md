@@ -4,7 +4,7 @@
 
 ## 1. Boot & Login Layer (`system/` & `setup-*.sh`)
 
-- **Silent Boot (`setup-silent-boot.sh`)**: Early KMS (`i915` in `/etc/mkinitcpio.conf`), silent GRUB (`fbcon=nodefer console=tty3 quiet splash` + silenced `10_linux` echo lines), Plymouth (`cachyos-bootanimation`, `ShowDelay=0`, `--retain-splash`), and clean `/dev/tty1` handoff.
+- **Silent Boot (`setup-silent-boot.sh`)**: Early KMS (`i915` in `/etc/mkinitcpio.conf`), silent GRUB (`fbcon=nodefer quiet splash loglevel=3 systemd.show_status=false` + silenced `10_linux` echo lines), Plymouth (`cachyos-bootanimation`, `ShowDelay=0`, `--retain-splash`), `ShowStatus=no`, `kernel.printk=0`, and clean `/dev/tty1` handoff.
 - **Metro Greeter (`system/greetd/metro-greeter/shell.qml` + `setup-greeter-fp.sh`)**: Minimal Quickshell `greetd` login UI displaying only a clean fingerprint icon at idle and password sensor squares while typing, with `fprintd.service` pre-warmed and `pam_fprintd.so max-tries=3 timeout=10`.
 - **System Polish (`fix-system-polish.sh`)**: Disables conflicting `thermald` when `throttled` is active, prevents mDNS port conflicts (`MulticastDNS=no` in `systemd-resolved`, keeping `avahi-daemon`), hardens `BAT0` udev rules, trims Snapper retention limits, and hardens `metro-hotspot-ctl` (disables Intel `iwlwifi` power-save during AP mode, opens KDE Connect + Tailscale direct ports).
 

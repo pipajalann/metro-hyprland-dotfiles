@@ -1019,14 +1019,28 @@ FloatingWindow {
 
                     // Boxless saved fingerprints list (Fingerprint 1, Fingerprint 2, ...)
                     Flickable {
+                        id: savedFpFlick
                         visible: win.enrolledFingers.length > 0
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         Layout.topMargin: 8
                         clip: true
+                        flickableDirection: Flickable.VerticalFlick
                         contentWidth: width
-                        contentHeight: savedFpCol.implicitHeight + 8
+                        contentHeight: Math.max(savedFpCol.height, savedFpCol.implicitHeight) + 8
                         boundsBehavior: Flickable.StopAtBounds
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                            onWheel: function(ev) {
+                                const maxY = Math.max(0, savedFpFlick.contentHeight - savedFpFlick.height);
+                                if (maxY <= 0) return;
+                                let dy = ev.pixelDelta.y;
+                                if (dy === 0) dy = (ev.angleDelta.y / 120.0) * 72.0;
+                                savedFpFlick.contentY = Math.max(0, Math.min(maxY, savedFpFlick.contentY - dy));
+                                ev.accepted = true;
+                            }
+                        }
 
                         Column {
                             id: savedFpCol

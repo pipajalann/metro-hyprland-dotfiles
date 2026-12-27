@@ -750,9 +750,22 @@ PanelWindow {
                     visible: panel.wifiEnabled
                     anchors.fill: parent
                     clip: true
+                    flickableDirection: Flickable.VerticalFlick
                     contentWidth: width
-                    contentHeight: netCol.implicitHeight
+                    contentHeight: Math.max(netCol.height, netCol.implicitHeight)
                     boundsBehavior: Flickable.StopAtBounds
+
+                    WheelHandler {
+                        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                        onWheel: function(ev) {
+                            const maxY = Math.max(0, wifiFlick.contentHeight - wifiFlick.height);
+                            if (maxY <= 0) return;
+                            let dy = ev.pixelDelta.y;
+                            if (dy === 0) dy = (ev.angleDelta.y / 120.0) * 90.0;
+                            wifiFlick.contentY = Math.max(0, Math.min(maxY, wifiFlick.contentY - dy));
+                            ev.accepted = true;
+                        }
+                    }
 
                     ScrollBar.vertical: ScrollBar {
                         width: 4

@@ -555,9 +555,22 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
+            flickableDirection: Flickable.VerticalFlick
             contentWidth: width
             contentHeight: Math.max(height, detailWrapper.implicitHeight + 56)
             boundsBehavior: Flickable.StopAtBounds
+
+            WheelHandler {
+                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                onWheel: function(ev) {
+                    const maxY = Math.max(0, detailFlick.contentHeight - detailFlick.height);
+                    if (maxY <= 0) return;
+                    let dy = ev.pixelDelta.y;
+                    if (dy === 0) dy = (ev.angleDelta.y / 120.0) * 100.0;
+                    detailFlick.contentY = Math.max(0, Math.min(maxY, detailFlick.contentY - dy));
+                    ev.accepted = true;
+                }
+            }
 
             ScrollBar.vertical: ScrollBar {
                 width: 4

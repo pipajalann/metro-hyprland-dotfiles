@@ -24,7 +24,7 @@ PanelWindow {
 
     WlrLayershell.namespace: "metro-clipboard"
     WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+    WlrLayershell.keyboardFocus: ThemeState.clipboardOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     readonly property string coreBin: Quickshell.env("HOME") + "/.local/bin/metro-core"
     readonly property string ocrScriptPath: Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/ocr-screen.sh"
@@ -188,6 +188,7 @@ PanelWindow {
     }
 
     readonly property var filteredEmojis: {
+        if (!panel.visible || ThemeState.clipboardTab !== "emoji") return [];
         const q = emojiQuery.trim().toLowerCase();
         const cat = emojiCategory;
         const out = [];
@@ -800,6 +801,18 @@ PanelWindow {
                         spacing: 8
                         model: panel.filteredItems
 
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                            onWheel: function(ev) {
+                                const maxY = Math.max(0, clipList.contentHeight - clipList.height);
+                                if (maxY <= 0) return;
+                                let dy = ev.pixelDelta.y;
+                                if (dy === 0) dy = (ev.angleDelta.y / 120.0) * 90.0;
+                                clipList.contentY = Math.max(0, Math.min(maxY, clipList.contentY - dy));
+                                ev.accepted = true;
+                            }
+                        }
+
                         ScrollBar.vertical: ScrollBar {
                             width: 4
                             policy: ScrollBar.AsNeeded
@@ -1293,6 +1306,18 @@ PanelWindow {
                         cellWidth: Math.floor(width / 6)
                         cellHeight: 50
                         model: panel.filteredEmojis
+
+                        WheelHandler {
+                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                            onWheel: function(ev) {
+                                const maxY = Math.max(0, emojiGrid.contentHeight - emojiGrid.height);
+                                if (maxY <= 0) return;
+                                let dy = ev.pixelDelta.y;
+                                if (dy === 0) dy = (ev.angleDelta.y / 120.0) * 90.0;
+                                emojiGrid.contentY = Math.max(0, Math.min(maxY, emojiGrid.contentY - dy));
+                                ev.accepted = true;
+                            }
+                        }
 
                         ScrollBar.vertical: ScrollBar {
                             width: 4

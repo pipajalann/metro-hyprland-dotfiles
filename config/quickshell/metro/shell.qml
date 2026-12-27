@@ -322,7 +322,7 @@ ShellRoot {
 
     Loader {
         id: clipLoader
-        active: ThemeState.clipboardOpen
+        active: true
         source: "components/ClipboardFlyout.qml"
     }
 
@@ -340,7 +340,7 @@ ShellRoot {
 
     Loader {
         id: actionCenterLoader
-        active: ThemeState.actionCenterOpen
+        active: true
         source: "components/ActionCenter.qml"
     }
 
@@ -640,11 +640,11 @@ ShellRoot {
     }
 
     // =====================================================
-    // 3. OVERLAY LAUNCHER (Lazy-loaded saat Start Screen dibuka -> hemat RAM saat idle)
+    // 3. OVERLAY LAUNCHER (Warm persistent PanelWindow -> <5ms instant Start; heavy subviews lazy-loaded)
     // =====================================================
     Loader {
         id: startOverlayLoader
-        active: ThemeState.overlayOpen
+        active: true
         sourceComponent: PanelWindow {
             anchors {
                 top: true
@@ -659,7 +659,7 @@ ShellRoot {
 
             WlrLayershell.namespace: "metro-overlay"
             WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+            WlrLayershell.keyboardFocus: ThemeState.overlayOpen ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
             StartScreenView {
                 anchors.fill: parent

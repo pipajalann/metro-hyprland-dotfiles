@@ -491,11 +491,24 @@ PanelWindow {
                 Flickable {
                     id: clientFlick
                     anchors.fill: parent
+                    flickableDirection: Flickable.VerticalFlick
                     contentWidth: width
-                    contentHeight: clientCol.implicitHeight
+                    contentHeight: Math.max(clientCol.height, clientCol.implicitHeight)
                     boundsBehavior: Flickable.StopAtBounds
                     clip: true
                     visible: ThemeState.hotspotActive && panel.clients.length > 0
+
+                    WheelHandler {
+                        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                        onWheel: function(ev) {
+                            const maxY = Math.max(0, clientFlick.contentHeight - clientFlick.height);
+                            if (maxY <= 0) return;
+                            let dy = ev.pixelDelta.y;
+                            if (dy === 0) dy = (ev.angleDelta.y / 120.0) * 84.0;
+                            clientFlick.contentY = Math.max(0, Math.min(maxY, clientFlick.contentY - dy));
+                            ev.accepted = true;
+                        }
+                    }
 
                     ScrollBar.vertical: ScrollBar {
                         width: 4

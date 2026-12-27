@@ -39,8 +39,10 @@ desired = [
     ("rd.udev.log_level", "3"),
     ("vt.global_cursor_default", "0"),
     ("fbcon", "nodefer"),
-    ("console", "tty3"),
 ]
+
+# Remove console=tty* because explicit console= forces Plymouth into text details mode!
+tokens = [t for t in tokens if not t.startswith("console=")]
 
 for key, val in desired:
     if val is None:
@@ -101,6 +103,8 @@ import re, sys
 
 path = sys.argv[1]
 text = open(path, "r", encoding="utf-8").read()
+# Remove UseSimpledrm=1 so Plymouth attaches cleanly to native i915 Early KMS instead of ephemeral simpledrm
+text = re.sub(r"^UseSimpledrm=.*\n?", "", text, flags=re.M)
 if re.search(r"^ShowDelay=", text, re.M):
     text = re.sub(r"^ShowDelay=.*$", "ShowDelay=0", text, flags=re.M)
 else:
@@ -123,13 +127,45 @@ ExecStart=-/usr/bin/plymouth quit --retain-splash
 EOF
 chmod 644 /etc/systemd/system/plymouth-quit.service.d/retain-splash.conf
 
+mkdir -p /etc/systemd/system.conf.d
+cat > /etc/systemd/system.conf.d/99-silent-boot.conf << 'EOF'
+[Manager]
+ShowStatus=no
+DefaultTimeoutStopSec=10s
+EOF
+chmod 644 /etc/systemd/system.conf.d/99-silent-boot.conf
+
+mkdir -p /etc/sysctl.d
+cat > /etc/sysctl.d/99-silent-printk.conf << 'EOF'
+kernel.printk = 0 0 0 0
+EOF
+chmod 644 /etc/sysctl.d/99-silent-printk.conf
+sysctl -q -p /etc/sysctl.d/99-silent-printk.conf || true
+
+systemctl disable getty@tty1.service >/dev/null 2>&1 || true
+
 mkdir -p /etc/systemd/system/greetd.service.d
 cat > /etc/systemd/system/greetd.service.d/silent.conf << 'EOF'
+[Unit]
+Wants=fprintd.service
+
 [Service]
 StandardOutput=null
 StandardError=null
+TTYVTDisallocate=yes
+ExecStartPre=-/usr/bin/sh -c "printf '\033[H\033[2J\033[3J\033[?25l' > /dev/tty1 2>/dev/null || true"
+ExecStopPost=-/usr/bin/sh -c "printf '\033[H\033[2J\033[3J\033[?25l' > /dev/tty1 2>/dev/null || true"
 EOF
 chmod 644 /etc/systemd/system/greetd.service.d/silent.conf
+
+for unit in plymouth-poweroff.service plymouth-reboot.service; do
+    mkdir -p "/etc/systemd/system/${unit}.d"
+    cat > "/etc/systemd/system/${unit}.d/silent-tty1.conf" << 'EOF'
+[Service]
+ExecStartPre=-/usr/bin/sh -c "printf '\033[H\033[2J\033[3J\033[?25l' > /dev/tty1 2>/dev/null || true"
+EOF
+    chmod 644 "/etc/systemd/system/${unit}.d/silent-tty1.conf"
+done
 systemctl daemon-reload
 
 echo "[6/7] Silencing /etc/greetd/start-greeter.sh & ensuring /etc/greetd/start-session.sh..."

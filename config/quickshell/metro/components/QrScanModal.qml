@@ -379,13 +379,27 @@ PanelWindow {
 
                 // === URL / TEXT / ERROR CONTENT ===
                 Flickable {
+                    id: qrOutFlick
                     visible: !(win.ok && win.kind === "wifi")
                     Layout.fillWidth: true
                     Layout.preferredHeight: win.bodyH
                     Layout.fillHeight: true
                     clip: true
+                    flickableDirection: Flickable.VerticalFlick
                     contentWidth: width
                     contentHeight: outText.implicitHeight
+
+                    WheelHandler {
+                        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                        onWheel: function(ev) {
+                            const maxY = Math.max(0, qrOutFlick.contentHeight - qrOutFlick.height);
+                            if (maxY <= 0) return;
+                            let dy = ev.pixelDelta.y;
+                            if (dy === 0) dy = (ev.angleDelta.y / 120.0) * 68.0;
+                            qrOutFlick.contentY = Math.max(0, Math.min(maxY, qrOutFlick.contentY - dy));
+                            ev.accepted = true;
+                        }
+                    }
 
                     ScrollBar.vertical: ScrollBar {
                         width: 4
