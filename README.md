@@ -16,6 +16,7 @@ Hyprland 0.57+ Lua · Quickshell QML · IBM Carbon Icons · Rust `metro-core`
 
 <p>
   <a href="#showcase">Showcase</a> &nbsp;·&nbsp;
+  <a href="#metro-companion-phone-pwa">Companion PWA</a> &nbsp;·&nbsp;
   <a href="#features">Features</a> &nbsp;·&nbsp;
   <a href="#rust-engine">Rust Engine</a> &nbsp;·&nbsp;
   <a href="#installation">Installation</a> &nbsp;·&nbsp;
@@ -56,6 +57,20 @@ Hyprland 0.57+ Lua · Quickshell QML · IBM Carbon Icons · Rust `metro-core`
 <br />
 <img src="docs/assets/startup-flow.svg" alt="Boot and Startup Pipeline" width="100%" />
 </details>
+
+---
+
+## Metro Companion (Phone PWA)
+
+Unlike traditional desktop rices that stop at the laptop screen, **Desktop Metro UI** ships with a built-in **installable phone companion app** powered by `metro-core companion` (`:8764`) over free **Tailscale HTTPS** — **no APK, no Play Store, no third-party cloud, and no open LAN ports**.
+
+<img src="docs/assets/metro-companion-preview.svg" alt="Metro Companion — Phone PWA Dashboard" width="100%" />
+
+- **Works from Anywhere** — Runs over free Tailscale Personal (WireGuard TLS 1.3), so you can control your laptop from mobile data or another Wi-Fi network.
+- **Single-Origin Fullscreen Remote** — Tap **Screen Live** (`/screen/`) for 30 FPS H.264 PiP + Prompt Bar + Stealth Lock, or **Camera** (`/cam/`) for 720p + 2-way PipeWire Intercom — all inside the same PWA with **one login**.
+- **Native Android Share Sheet (`share_target`)** — Share links, text, or files from any Android app directly to your laptop's clipboard or `~/Downloads/`.
+- **Live Theme Sync & Zero-Rebuild Custom UI** — Automatically inherits your laptop's Metro accent color from `state.json`. Want your own phone layout? Copy `metro-core/src/assets/{companion,screen,cam}.html` to `~/.config/quickshell/metro/web/` and refresh on your phone — no Rust rebuild required.
+- **1-Minute Guided Setup** — Open **Action Center → Connect**, click **CONNECT TAILSCALE** → **ENABLE HTTPS (PWA)** → tap **QR**, scan in Chrome Android, and tap **INSTALL**.
 
 ---
 
@@ -123,17 +138,6 @@ sudo pacman -S brightnessctl wireplumber pipewire-pulse playerctl networkmanager
 ```
 
 - **Fonts**: `Selawik` / `Selawik Light` (UI) · `Hack` (Monospace)
-
-</details>
-
-<details>
-<summary><strong>Phone Companion Setup (1-Minute Guided Flow)</strong></summary>
-
-1. Open **Action Center → Connect** on the laptop — the panel automatically detects your Tailscale & HTTPS status.
-2. Click **CONNECT TAILSCALE** (signs in via browser) → enable *MagicDNS* & *HTTPS Certificates* on your free Tailscale account → click **ENABLE HTTPS (PWA)**.
-3. Tap **QR** in the Connect panel, scan with Chrome on your phone (with Tailscale connected), enter the shown login once, and tap **INSTALL** to add **Metro Companion** to your Home Screen & Android Share Sheet.
-
-> To customize the phone UI live without recompiling Rust, copy `metro-core/src/assets/{companion,screen,cam}.html` to `~/.config/quickshell/metro/web/` and refresh on your phone.
 
 </details>
 
