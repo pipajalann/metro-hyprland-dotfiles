@@ -2,8 +2,8 @@
 
 # Desktop Metro UI
 
-**A pure flat, Windows Phone / Metro-inspired Wayland desktop shell.**  
-Built on **Hyprland 0.57+ (Lua)**, **Quickshell (QML)**, **IBM Carbon Icons**, and a **zero-crate Rust engine (`metro-core`)**.
+**Pure flat Windows Phone / Metro desktop shell for Wayland.**  
+Hyprland 0.57+ Lua · Quickshell QML · IBM Carbon Icons · Rust `metro-core`
 
 <p>
   <img src="https://img.shields.io/badge/Hyprland-0.57%2B%20Lua-00aba9?style=flat-square" alt="Hyprland" />
@@ -35,23 +35,21 @@ Built on **Hyprland 0.57+ (Lua)**, **Quickshell (QML)**, **IBM Carbon Icons**, a
 
 > Press **`Super + Shift + M`** anytime to toggle **High-Contrast Monochrome Mode** on the WM & shell while keeping all application windows in full color.
 
-### Start Screen & Right Taskbar
+### Start Screen — Monochrome (`Super + Shift + M`)
 
-| Color Mode | Monochrome Mode (`Super + Shift + M`) |
-| :---: | :---: |
-| ![Start Screen Color](docs/assets/metro-preview.svg) | ![Start Screen Monochrome](docs/assets/metro-monochrome-preview.svg) |
+<img src="docs/assets/metro-monochrome-preview.svg" alt="Start Screen Monochrome" width="100%" />
 
 ### Action Center & Workspace Overlay
 
-| Color Mode | Monochrome Mode (`Super + Shift + M`) |
-| :---: | :---: |
-| ![Action Center Color](docs/assets/metro-actioncenter-preview.svg) | ![Action Center Monochrome](docs/assets/metro-actioncenter-monochrome-preview.svg) |
+<img src="docs/assets/metro-actioncenter-preview.svg" alt="Action Center Color" width="100%" />
+
+<img src="docs/assets/metro-actioncenter-monochrome-preview.svg" alt="Action Center Monochrome" width="100%" />
 
 ### Metro Settings (`Super + I`)
 
-| Color Mode | Monochrome Mode (`Super + Shift + M`) |
-| :---: | :---: |
-| ![Settings Color](docs/assets/metro-settings-preview.svg) | ![Settings Monochrome](docs/assets/metro-settings-monochrome-preview.svg) |
+<img src="docs/assets/metro-settings-preview.svg" alt="Settings Color" width="100%" />
+
+<img src="docs/assets/metro-settings-monochrome-preview.svg" alt="Settings Monochrome" width="100%" />
 
 <details>
 <summary><strong>Boot &amp; Startup Pipeline</strong> (Power On → Silent Boot → Greeter → Desktop)</summary>
@@ -63,16 +61,14 @@ Built on **Hyprland 0.57+ (Lua)**, **Quickshell (QML)**, **IBM Carbon Icons**, a
 
 ## Features
 
-| Area | Highlights |
-| :--- | :--- |
-| **Pure Flat Metro Design** | `0px` corner radius, zero blur/shadow overhead, **100% verbatim IBM Carbon Icons (`32×32`)**, customizable shell opacity (`40–100%`), Dark/Light themes, custom accents, and shell-only Monochrome Mode. |
-| **Right Vertical Taskbar** | `52px` auto-hide bar with Start button, **Windows-style hover window switcher** for grouped apps (`2+` windows), animated 3-sheet stacked workspace switcher, borderless red privacy/kill-switch icons (Cam, Remote, Rec, Mic), USB tray, and Carbon battery. |
-| **Desktop Home & Lockscreen** | Minimalist click-through Desktop Home (clock, weather, media thumbnail — auto-hides whenever any window is open), Dolphin right-click *Set as Metro Wallpaper*, and a **2-stage Windows-style slide-up Lockscreen** (`WlSessionLock` + PAM + Fingerprint + Profile Photo). |
-| **Action Center & Connectivity** | Merged Brightness ↔ Night Light slider, 150% headset volume boost, smart Wi-Fi auto-rescan, quiet Bluetooth known-device A2DP auto-connect, on-demand KDE Connect, AC ↔ Battery auto-power switching, and `400ms` touchscreen long-press everywhere. |
-| **Hyprland 0.57+ Lua** | Directional workspace animations (`Super + 1/2` horizontal, `Super + 3/4` vertical), Auto Game Mode (iGPU boost + 0 gaps/animations + DND), Zen Mode, smart workspace compaction, and `cursor.no_warps = true`. |
-| **Capture & Productivity** | Freeze Snip (`Super + Shift + S`) with annotation editor, scrolling stitcher, OCR (`Super + Shift + T`), Instant Screen Translate (`Super + Alt + T`), QR Reader, Pixel Ruler, Smart Clipboard (`Super + V`), Quick Notes (`Super + N`), File Drop QR, and Local Ports Monitor. |
-| **Tailscale Remote Suite** | Zero open LAN ports: 30 FPS H.264 fMP4 Android PiP Screen View (`:8766`) with Prompt Bar, Stealth Lock (`0%` LCD + input lock), 2-way clipboard/upload, and 720p 2-way PipeWire Camera Intercom (`:8765`). |
-| **Sub-1 GB Idle Footprint** | **~770–840 MB** fresh desktop stack — 100% Zero-Python runtime, lazy-loaded flyouts/shaders, native `udisks2` 1-click USB mount/eject, and warm `<5ms` Start Screen & Action Center. |
+- **Pure Flat Metro Design** — `0px` corner radius, zero blur/shadow overhead, **100% verbatim IBM Carbon Icons (`32×32`)**, customizable shell opacity (`40–100%`), Dark/Light themes, custom accents, and shell-only Monochrome Mode.
+- **Right Vertical Taskbar** — `52px` auto-hide bar with Start button, **Windows-style hover window switcher** for grouped apps (`2+` windows), animated 3-sheet stacked workspace switcher, borderless red privacy/kill-switch icons (Cam, Remote, Rec, Mic), USB tray, and Carbon battery.
+- **Desktop Home & Lockscreen** — Minimalist click-through Desktop Home (clock, weather, media thumbnail — auto-hides whenever any window is open), Dolphin right-click *Set as Metro Wallpaper*, and a **2-stage Windows-style slide-up Lockscreen** (`WlSessionLock` + PAM + Fingerprint + Profile Photo) matched 1:1 with the `greetd` boot greeter.
+- **Action Center & Connectivity** — Merged Brightness ↔ Night Light slider, 150% headset volume boost, smart Wi-Fi auto-rescan, quiet Bluetooth known-device A2DP auto-connect, on-demand KDE Connect, AC ↔ Battery auto-power switching, custom startup sound, and `400ms` touchscreen long-press everywhere.
+- **Hyprland 0.57+ Lua** — Directional workspace animations (`Super + 1/2` horizontal, `Super + 3/4` vertical), Auto Game Mode (iGPU boost + 0 gaps/animations + DND), Zen Mode, smart workspace compaction, and `cursor.no_warps = true`.
+- **Capture & Productivity** — Freeze Snip (`Super + Shift + S`) with annotation editor, scrolling stitcher, OCR (`Super + Shift + T`), Instant Screen Translate (`Super + Alt + T`), QR Reader, Pixel Ruler, Smart Clipboard (`Super + V`), Quick Notes (`Super + N`), File Drop QR, and Local Ports Monitor.
+- **Tailscale Remote Suite** — Zero open LAN ports: 30 FPS H.264 fMP4 Android PiP Screen View (`:8766`) with Prompt Bar, Stealth Lock (`0%` LCD + input lock), 2-way clipboard/upload, and 720p 2-way PipeWire Camera Intercom (`:8765`).
+- **Sub-1 GB Idle Footprint** — **~770–840 MB** fresh desktop stack — 100% Zero-Python runtime, lazy-loaded flyouts/shaders, native `udisks2` 1-click USB mount/eject, and warm `<5ms` Start Screen & Action Center.
 
 ---
 
@@ -87,13 +83,11 @@ It links only against `libc`, `libm`, and `libgcc_s`, loading OpenSSL dynamicall
 
 <br />
 
-| Category | Subcommands | Highlights & Verified Benchmarks |
-| :--- | :--- | :--- |
-| **Always-On Daemons** | `touch-gestures`, `hw-watch`, `audio-spectrum` | Raw evdev MT Protocol B (**19.6×** faster, ~1–2 MB RSS), parallel PipeWire/USB scanner (**7.5×** faster), 512-pt radix-2 FFT visualizer |
-| **Clipboard, Notes & Capture** | `clip-store`, `notes`, `translate`, `qr-scan`, `album-colors`, `scroll-stitch` | `clip-store` (**30–51×** faster, 1.4–7 ms), atomic Quick Notes + checklists, EN ↔ ID Translate, screen QR Reader, `album-colors` (**56.3×** faster, 6 ms), raw PPM scroll stitcher |
-| **Tailscale Remote Suite** | `screen-stream`, `cam-stream`, `file-share` | Zero-copy `Arc<Vec<u8>>` 30 FPS H.264 fMP4 PiP + Prompt Bar + Stealth Lock + `CLIP`/`UPLOAD`, 720p MJPEG + 2-way Intercom, 4 GB File Drop QR |
-| **Connectivity & Audio** | `wifi-connect`, `bt-helper`, `hotspot-helper`, `kdeconnect-helper`, `audio-helper`, `ports-helper` | `audio-helper` (**4.4×** faster, 51 ms), `ports-helper` (**5.3–6.8×** faster, 18–22 ms), POSIX PTY Bluetooth agent (`auto-connect` + `--repair`), Hotspot telemetry & QR |
-| **System & Desktop** | `display-helper`, `security-helper`, `cache-cleaner`, `wallpaper-helper`, `weather`, `notif-focus`, `agy-notify` | `wallpaper-helper` (**25.6×** faster, 5 ms), `security-helper` (**7.1×** faster, 22 ms), `display-helper` (**2.8×** faster), fprintd PTY enrollment, Open-Meteo + BeaconDB weather |
+- **Always-On Daemons** (`touch-gestures`, `hw-watch`, `audio-spectrum`) — Raw evdev MT Protocol B (**19.6×** faster, ~1–2 MB RSS), parallel PipeWire/USB scanner (**7.5×** faster), 512-pt radix-2 FFT visualizer.
+- **Clipboard, Notes & Capture** (`clip-store`, `notes`, `translate`, `qr-scan`, `album-colors`, `scroll-stitch`) — `clip-store` (**30–51×** faster, 1.4–7 ms), atomic Quick Notes + checklists, EN ↔ ID Translate, screen QR Reader, `album-colors` (**56.3×** faster, 6 ms), raw PPM scroll stitcher.
+- **Tailscale Remote Suite** (`screen-stream`, `cam-stream`, `file-share`) — Zero-copy `Arc<Vec<u8>>` 30 FPS H.264 fMP4 PiP + Prompt Bar + Stealth Lock + `CLIP`/`UPLOAD`, 720p MJPEG + 2-way Intercom, 4 GB File Drop QR.
+- **Connectivity & Audio** (`wifi-connect`, `bt-helper`, `hotspot-helper`, `kdeconnect-helper`, `audio-helper`, `ports-helper`) — `audio-helper` (**4.4×** faster, 51 ms), `ports-helper` (**5.3–6.8×** faster, 18–22 ms), POSIX PTY Bluetooth agent (`auto-connect` + `--repair`), Hotspot telemetry & QR.
+- **System & Desktop** (`display-helper`, `security-helper`, `cache-cleaner`, `wallpaper-helper`, `weather`, `notif-focus`, `agy-notify`) — `wallpaper-helper` (**25.6×** faster, 5 ms), `security-helper` (**7.1×** faster, 22 ms), `display-helper` (**2.8×** faster), fprintd PTY enrollment, Open-Meteo + BeaconDB weather.
 
 </details>
 
