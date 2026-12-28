@@ -332,7 +332,7 @@ PanelWindow {
         if (dev.connected) {
             if (zombieAudio) {
                 opts.push({
-                    label: "Attach Audio (A2DP)",
+                    label: "Connect Audio",
                     action: function() {
                         panel.connectDevice(dev.address, devName, false);
                     }

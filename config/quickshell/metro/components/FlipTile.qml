@@ -117,13 +117,35 @@ Item {
         }
     }
 
+    Timer {
+        id: flipHoldTimer
+        interval: 400
+        repeat: false
+        onTriggered: {
+            if (mouseArea.pressed && !mouseArea.holdFired) {
+                mouseArea.holdFired = true;
+                root.rightClicked();
+            }
+        }
+    }
+
     MouseArea {
         id: mouseArea
         anchors.fill: parent
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.PointingHandCursor
+        property bool holdFired: false
+        onPressed: function(mouse) {
+            holdFired = false;
+            if (mouse.button === Qt.LeftButton) flipHoldTimer.restart();
+        }
+        onReleased: flipHoldTimer.stop()
+        onCanceled: { flipHoldTimer.stop(); holdFired = false; }
+        onExited: if (pressed) flipHoldTimer.stop()
         onClicked: function(mouse) {
+            flipHoldTimer.stop();
+            if (holdFired) { holdFired = false; return; }
             if (mouse.button === Qt.RightButton) {
                 root.rightClicked();
             } else {

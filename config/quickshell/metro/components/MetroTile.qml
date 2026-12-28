@@ -58,13 +58,35 @@ Rectangle {
         font.weight: Font.Normal
     }
 
+    Timer {
+        id: tileHoldTimer
+        interval: 400
+        repeat: false
+        onTriggered: {
+            if (mouseArea.pressed && !mouseArea.holdFired) {
+                mouseArea.holdFired = true;
+                root.rightClicked();
+            }
+        }
+    }
+
     MouseArea {
         id: mouseArea
         anchors.fill: parent
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         cursorShape: Qt.PointingHandCursor
+        property bool holdFired: false
+        onPressed: function(mouse) {
+            holdFired = false;
+            if (mouse.button === Qt.LeftButton) tileHoldTimer.restart();
+        }
+        onReleased: tileHoldTimer.stop()
+        onCanceled: { tileHoldTimer.stop(); holdFired = false; }
+        onExited: if (pressed) tileHoldTimer.stop()
         onClicked: function(mouse) {
+            tileHoldTimer.stop();
+            if (holdFired) { holdFired = false; return; }
             if (mouse.button === Qt.RightButton) {
                 root.rightClicked();
             } else {

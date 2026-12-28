@@ -139,11 +139,9 @@ PanelWindow {
         property string subTitle: ""
         property string iconSvg: ""
         property bool active: false
-        property bool hasMore: false
         property bool keyFocused: false
         signal clicked()
         signal rightClicked(real gx, real gy)
-        signal moreClicked()
         signal wheelMoved(int deltaY)
 
         readonly property string fgHex: active ? ThemeState.hiAccentText : ThemeState.text.toString()
@@ -151,11 +149,14 @@ PanelWindow {
         Layout.fillWidth: true
         Layout.fillHeight: true
         radius: 0
-        border.width: keyFocused ? 2 : (active ? 0 : 1)
+        scale: tileM.pressed ? 0.97 : 1.0
+        border.width: keyFocused ? 2 : (active ? 0 : (ThemeState.shellOpacity < 0.99 ? 0 : 1))
         border.color: keyFocused ? ThemeState.text : (tileM.containsMouse ? ThemeState.hiAccent : ThemeState.flyoutSubBorder)
         color: active
             ? ThemeState.hiAccent
             : (tileM.containsMouse ? ThemeState.flyoutCardHover : ThemeState.flyoutCardBg)
+
+        Behavior on scale { NumberAnimation { duration: 80; easing.type: Easing.OutQuad } }
 
         Image {
             anchors.top: parent.top
@@ -200,13 +201,55 @@ PanelWindow {
             }
         }
 
+        Timer {
+            id: holdTimer
+            interval: 400
+            repeat: false
+            onTriggered: {
+                if (tileM.pressed && !tileM.holdFired) {
+                    tileM.holdFired = true;
+                    const pt = qtRoot.mapToItem(rootRect, tileM.holdX, tileM.holdY);
+                    qtRoot.rightClicked(pt.x, pt.y);
+                }
+            }
+        }
+
         MouseArea {
             id: tileM
             anchors.fill: parent
             hoverEnabled: true
             acceptedButtons: Qt.LeftButton | Qt.RightButton
             cursorShape: Qt.PointingHandCursor
+            property bool holdFired: false
+            property real holdX: 0
+            property real holdY: 0
+
+            onPressed: function(mouse) {
+                holdFired = false;
+                if (mouse.button === Qt.LeftButton) {
+                    holdX = mouse.x;
+                    holdY = mouse.y;
+                    holdTimer.restart();
+                }
+            }
+            onReleased: {
+                holdTimer.stop();
+            }
+            onCanceled: {
+                holdTimer.stop();
+                holdFired = false;
+            }
+            onExited: {
+                if (pressed) {
+                    holdTimer.stop();
+                }
+            }
             onClicked: function(mouse) {
+                holdTimer.stop();
+                if (holdFired) {
+                    holdFired = false;
+                    return;
+                }
                 if (mouse.button === Qt.RightButton) {
                     const pt = qtRoot.mapToItem(rootRect, mouse.x, mouse.y);
                     qtRoot.rightClicked(pt.x, pt.y);
@@ -218,39 +261,6 @@ PanelWindow {
                 if (wheel.angleDelta.y !== 0) {
                     qtRoot.wheelMoved(wheel.angleDelta.y);
                 }
-            }
-        }
-
-        // Top-right chevron for sub-panels
-        Rectangle {
-            visible: qtRoot.hasMore
-            anchors.top: parent.top
-            anchors.right: parent.right
-            width: 28
-            height: 28
-            radius: 0
-            color: moreM.containsMouse
-                ? (qtRoot.active ? Qt.rgba(0, 0, 0, 0.16) : ThemeState.hiAccent)
-                : "transparent"
-
-            Image {
-                anchors.centerIn: parent
-                width: 12
-                height: 12
-                sourceSize: Qt.size(12, 12)
-                source: MetroIcons.uri(
-                    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                    ((qtRoot.active || moreM.containsMouse) ? ThemeState.hiAccentText : ThemeState.textMuted.toString()) +
-                    '" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>'
-                )
-            }
-
-            MouseArea {
-                id: moreM
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: qtRoot.moreClicked()
             }
         }
     }
@@ -400,42 +410,84 @@ PanelWindow {
                             Layout.fillWidth: true
                             spacing: 10
 
-                            Image {
-                                width: 16
-                                height: 16
-                                sourceSize: Qt.size(32, 32)
-                                source: {
-                                    const muted = SystemState.audioMuted;
-                                    const vol = SystemState.volumePercent;
-                                    const col = muted ? ThemeState.dangerColor : (SystemState.volumeBoosted ? ThemeState.warningColor : ThemeState.text.toString());
-                                    let waves = "";
-                                    if (muted) {
-                                        waves = '<line x1="16" y1="9" x2="22" y2="15"/><line x1="22" y1="9" x2="16" y2="15"/>';
-                                    } else if (vol >= 50) {
-                                        waves = '<path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>';
-                                    } else if (vol > 0) {
-                                        waves = '<path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>';
+                            // Combined Volume header (tap = Mute/Unmute, hold/right-click = Audio panel)
+                            Item {
+                                id: volHeaderBtn
+                                Layout.fillWidth: true
+                                implicitHeight: 22
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    spacing: 10
+
+                                    Image {
+                                        Layout.preferredWidth: 18
+                                        Layout.preferredHeight: 18
+                                        Layout.alignment: Qt.AlignVCenter
+                                        sourceSize: Qt.size(36, 36)
+                                        fillMode: Image.PreserveAspectFit
+                                        smooth: true
+                                        source: {
+                                            const muted = SystemState.audioMuted;
+                                            const vol = SystemState.volumePercent;
+                                            const col = muted ? ThemeState.dangerColor : (SystemState.volumeBoosted ? ThemeState.warningColor : ThemeState.text.toString());
+                                            let waves = "";
+                                            if (muted) {
+                                                waves = '<line x1="16" y1="9" x2="22" y2="15"/><line x1="22" y1="9" x2="16" y2="15"/>';
+                                            } else if (vol >= 50) {
+                                                waves = '<path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>';
+                                            } else if (vol > 0) {
+                                                waves = '<path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>';
+                                            }
+                                            return MetroIcons.uri(
+                                                '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
+                                                col + '" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>' + waves + '</svg>'
+                                            );
+                                        }
                                     }
-                                    return MetroIcons.uri(
-                                        '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                                        col + '" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>' + waves + '</svg>'
-                                    );
+
+                                    Text {
+                                        text: SystemState.audioMuted ? "Muted" : "Volume"
+                                        color: SystemState.audioMuted ? ThemeState.dangerColor : (panel.kbFocus === 0 ? ThemeState.hiAccent : ThemeState.text)
+                                        font.family: ThemeState.fontFamily
+                                        font.pixelSize: 13
+                                        font.weight: (panel.kbFocus === 0 || SystemState.audioMuted) ? Font.Bold : Font.Medium
+                                        Layout.fillWidth: true
+                                    }
+                                }
+
+                                Timer {
+                                    id: volHoldTimer
+                                    interval: 400
+                                    repeat: false
+                                    onTriggered: {
+                                        if (volHeaderM.pressed && !volHeaderM.holdFired) {
+                                            volHeaderM.holdFired = true;
+                                            ThemeState.toggleAudio();
+                                        }
+                                    }
                                 }
 
                                 MouseArea {
+                                    id: volHeaderM
                                     anchors.fill: parent
+                                    hoverEnabled: true
+                                    acceptedButtons: Qt.LeftButton | Qt.RightButton
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: SystemState.toggleMute()
+                                    property bool holdFired: false
+                                    onPressed: function(mouse) {
+                                        holdFired = false;
+                                        if (mouse.button === Qt.LeftButton) volHoldTimer.restart();
+                                    }
+                                    onReleased: volHoldTimer.stop()
+                                    onCanceled: { volHoldTimer.stop(); holdFired = false; }
+                                    onClicked: function(mouse) {
+                                        volHoldTimer.stop();
+                                        if (holdFired) { holdFired = false; return; }
+                                        if (mouse.button === Qt.RightButton) ThemeState.toggleAudio();
+                                        else SystemState.toggleMute();
+                                    }
                                 }
-                            }
-
-                            Text {
-                                text: "Volume"
-                                color: panel.kbFocus === 0 ? ThemeState.hiAccent : ThemeState.text
-                                font.family: ThemeState.fontFamily
-                                font.pixelSize: 13
-                                font.weight: panel.kbFocus === 0 ? Font.Bold : Font.Medium
-                                Layout.fillWidth: true
                             }
 
                             Text {
@@ -444,30 +496,9 @@ PanelWindow {
                                 font.family: ThemeState.fontFamily
                                 font.pixelSize: 13
                                 font.weight: Font.DemiBold
-                            }
-
-                            Rectangle {
-                                width: 22
-                                height: 22
-                                radius: 0
-                                color: audMoreM.containsMouse ? ThemeState.hiAccent : "transparent"
-
-                                Image {
-                                    anchors.centerIn: parent
-                                    width: 12
-                                    height: 12
-                                    sourceSize: Qt.size(12, 12)
-                                    source: MetroIcons.uri(
-                                        '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                                        (audMoreM.containsMouse ? ThemeState.hiAccentText : ThemeState.text.toString()) +
-                                        '" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>'
-                                    )
-                                }
 
                                 MouseArea {
-                                    id: audMoreM
                                     anchors.fill: parent
-                                    hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: ThemeState.toggleAudio()
                                 }
@@ -539,60 +570,110 @@ PanelWindow {
                             Layout.fillWidth: true
                             spacing: 10
 
-                            Image {
-                                width: 16
-                                height: 16
-                                sourceSize: Qt.size(16, 16)
-                                source: MetroIcons.uri(
-                                    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                                    ThemeState.text.toString() +
-                                    '" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'
-                                )
-                            }
-
-                            Text {
-                                text: "Brightness"
-                                color: panel.kbFocus === 1 ? ThemeState.hiAccent : ThemeState.text
-                                font.family: ThemeState.fontFamily
-                                font.pixelSize: 13
-                                font.weight: panel.kbFocus === 1 ? Font.Bold : Font.Medium
+                            // Combined Brightness / Night Light header (alternates every 3.5s while open; tap = toggle Night Light, hold/right-click = warmth)
+                            Item {
+                                id: brightNightBtn
                                 Layout.fillWidth: true
-                            }
-
-                            // Night Light toggle (Left-click: ON/OFF, Right-click: pick warmth 3500K-5000K)
-                            Rectangle {
-                                id: nlBtn
-                                implicitWidth: nlRow.implicitWidth + 14
                                 implicitHeight: 22
-                                radius: 0
-                                color: ThemeState.nightLightEnabled
-                                    ? ThemeState.hiAccent
-                                    : (nlM.containsMouse ? ThemeState.flyoutCardHover : ThemeState.flyoutCardBg)
+                                property bool showNightPhase: false
 
-                                Row {
-                                    id: nlRow
-                                    anchors.centerIn: parent
-                                    spacing: 5
+                                function openNightMenu(mx, my) {
+                                    const pt = brightNightBtn.mapToItem(rootRect, mx, my);
+                                    ctxMenu.open(pt.x, pt.y, [
+                                        { label: (ThemeState.nightLightEnabled && ThemeState.nightLightTemp === 3500 ? "✓ " : "") + "Warm 3500K", action: function() { ThemeState.setNightLightTemp(3500); } },
+                                        { label: (ThemeState.nightLightEnabled && ThemeState.nightLightTemp === 4000 ? "✓ " : "") + "Balanced 4000K", action: function() { ThemeState.setNightLightTemp(4000); } },
+                                        { label: (ThemeState.nightLightEnabled && ThemeState.nightLightTemp === 4500 ? "✓ " : "") + "Soft 4500K", action: function() { ThemeState.setNightLightTemp(4500); } },
+                                        { label: (ThemeState.nightLightEnabled && ThemeState.nightLightTemp === 5000 ? "✓ " : "") + "Mild 5000K", action: function() { ThemeState.setNightLightTemp(5000); } },
+                                        { label: ThemeState.nightLightEnabled ? "Turn off Night Light" : "Turn on Night Light", action: function() { ThemeState.toggleNightLight(); } }
+                                    ]);
+                                }
+
+                                Timer {
+                                    id: nightCycleTimer
+                                    interval: 3500
+                                    repeat: true
+                                    running: panel.visible
+                                    onTriggered: brightNightBtn.showNightPhase = !brightNightBtn.showNightPhase
+                                }
+
+                                Connections {
+                                    target: panel
+                                    function onVisibleChanged() {
+                                        if (panel.visible) brightNightBtn.showNightPhase = false;
+                                    }
+                                }
+
+                                RowLayout {
+                                    id: brightPhaseRow
+                                    anchors.fill: parent
+                                    spacing: 10
+                                    opacity: brightNightBtn.showNightPhase ? 0.0 : 1.0
+                                    Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
                                     Image {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        width: 11
-                                        height: 11
-                                        sourceSize: Qt.size(22, 22)
+                                        Layout.preferredWidth: 18
+                                        Layout.preferredHeight: 18
+                                        Layout.alignment: Qt.AlignVCenter
+                                        sourceSize: Qt.size(36, 36)
+                                        fillMode: Image.PreserveAspectFit
+                                        smooth: true
                                         source: MetroIcons.uri(
                                             '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                                            (ThemeState.nightLightEnabled ? ThemeState.hiAccentText : ThemeState.textMuted.toString()) +
+                                            ThemeState.text.toString() +
+                                            '" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'
+                                        )
+                                    }
+
+                                    Text {
+                                        text: "Brightness"
+                                        color: panel.kbFocus === 1 ? ThemeState.hiAccent : ThemeState.text
+                                        font.family: ThemeState.fontFamily
+                                        font.pixelSize: 13
+                                        font.weight: panel.kbFocus === 1 ? Font.Bold : Font.Medium
+                                        Layout.fillWidth: true
+                                    }
+                                }
+
+                                RowLayout {
+                                    id: nightPhaseRow
+                                    anchors.fill: parent
+                                    spacing: 10
+                                    opacity: brightNightBtn.showNightPhase ? 1.0 : 0.0
+                                    Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+
+                                    Image {
+                                        Layout.preferredWidth: 18
+                                        Layout.preferredHeight: 18
+                                        Layout.alignment: Qt.AlignVCenter
+                                        sourceSize: Qt.size(36, 36)
+                                        fillMode: Image.PreserveAspectFit
+                                        smooth: true
+                                        source: MetroIcons.uri(
+                                            '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
+                                            (ThemeState.nightLightEnabled ? ThemeState.hiAccent.toString() : ThemeState.text.toString()) +
                                             '" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>'
                                         )
                                     }
 
                                     Text {
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: ThemeState.nightLightEnabled ? (ThemeState.nightLightTemp + "K") : "Night"
-                                        color: ThemeState.nightLightEnabled ? ThemeState.hiAccentText : ThemeState.textMuted
+                                        text: ThemeState.nightLightEnabled ? ("Night " + ThemeState.nightLightTemp + "K") : "Night Light"
+                                        color: ThemeState.nightLightEnabled ? ThemeState.hiAccent : (panel.kbFocus === 1 ? ThemeState.hiAccent : ThemeState.text)
                                         font.family: ThemeState.fontFamily
-                                        font.pixelSize: 10
-                                        font.weight: Font.DemiBold
+                                        font.pixelSize: 13
+                                        font.weight: (panel.kbFocus === 1 || ThemeState.nightLightEnabled) ? Font.Bold : Font.Medium
+                                        Layout.fillWidth: true
+                                    }
+                                }
+
+                                Timer {
+                                    id: nlHoldTimer
+                                    interval: 400
+                                    repeat: false
+                                    onTriggered: {
+                                        if (nlM.pressed && !nlM.holdFired) {
+                                            nlM.holdFired = true;
+                                            brightNightBtn.openNightMenu(nlM.holdX, nlM.holdY);
+                                        }
                                     }
                                 }
 
@@ -602,18 +683,28 @@ PanelWindow {
                                     hoverEnabled: true
                                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                                     cursorShape: Qt.PointingHandCursor
+                                    property bool holdFired: false
+                                    property real holdX: 0
+                                    property real holdY: 0
+                                    onPressed: function(mouse) {
+                                        holdFired = false;
+                                        if (mouse.button === Qt.LeftButton) {
+                                            holdX = mouse.x;
+                                            holdY = mouse.y;
+                                            nlHoldTimer.restart();
+                                        }
+                                    }
+                                    onReleased: nlHoldTimer.stop()
+                                    onCanceled: { nlHoldTimer.stop(); holdFired = false; }
                                     onClicked: function(mouse) {
+                                        nlHoldTimer.stop();
+                                        if (holdFired) { holdFired = false; return; }
                                         if (mouse.button === Qt.RightButton) {
-                                            const pt = nlBtn.mapToItem(rootRect, mouse.x, mouse.y);
-                                            ctxMenu.open(pt.x, pt.y, [
-                                                { label: (ThemeState.nightLightEnabled && ThemeState.nightLightTemp === 3500 ? "✓ " : "") + "Warm (3500K)", action: function() { ThemeState.setNightLightTemp(3500); } },
-                                                { label: (ThemeState.nightLightEnabled && ThemeState.nightLightTemp === 4000 ? "✓ " : "") + "Balanced (4000K)", action: function() { ThemeState.setNightLightTemp(4000); } },
-                                                { label: (ThemeState.nightLightEnabled && ThemeState.nightLightTemp === 4500 ? "✓ " : "") + "Soft (4500K)", action: function() { ThemeState.setNightLightTemp(4500); } },
-                                                { label: (ThemeState.nightLightEnabled && ThemeState.nightLightTemp === 5000 ? "✓ " : "") + "Mild (5000K)", action: function() { ThemeState.setNightLightTemp(5000); } },
-                                                { label: ThemeState.nightLightEnabled ? "Turn off Night Light" : "Turn on Night Light", action: function() { ThemeState.toggleNightLight(); } }
-                                            ]);
+                                            brightNightBtn.openNightMenu(mouse.x, mouse.y);
                                         } else {
                                             ThemeState.toggleNightLight();
+                                            brightNightBtn.showNightPhase = true;
+                                            nightCycleTimer.restart();
                                         }
                                     }
                                 }
@@ -1052,11 +1143,9 @@ PanelWindow {
                         keyFocused: panel.kbFocus === 2
                         subTitle: (panel.wifiEnabled && SystemState.wifiConnected) ? SystemState.wifiSsid : (panel.wifiEnabled ? "On" : "Off")
                         active: panel.wifiEnabled
-                        hasMore: true
                         iconSvg: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="19.5" r="1" fill="#ffffff"/></svg>'
                         onClicked: panel.toggleWifiRadio()
                         onRightClicked: ThemeState.toggleWifi()
-                        onMoreClicked: ThemeState.toggleWifi()
                     }
 
                     QuickTile {
@@ -1064,11 +1153,9 @@ PanelWindow {
                         keyFocused: panel.kbFocus === 3
                         subTitle: panel.btConnectedLabel.length > 0 ? panel.btConnectedLabel : (panel.btEnabled ? "On" : "Off")
                         active: panel.btEnabled
-                        hasMore: true
                         iconSvg: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/></svg>'
                         onClicked: panel.toggleBtPower()
                         onRightClicked: ThemeState.toggleBluetooth()
-                        onMoreClicked: ThemeState.toggleBluetooth()
                     }
 
                     QuickTile {
@@ -1076,11 +1163,9 @@ PanelWindow {
                         keyFocused: panel.kbFocus === 4
                         subTitle: ThemeState.hotspotBusy ? "Starting..." : (ThemeState.hotspotActive ? ThemeState.hotspotSsid : "Off")
                         active: ThemeState.hotspotActive
-                        hasMore: true
                         iconSvg: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2"><circle cx="12" cy="12" r="2" fill="#ffffff"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49"/><path d="M7.76 16.24a6 6 0 0 1 0-8.49"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M4.93 19.07a10 10 0 0 1 0-14.14"/></svg>'
                         onClicked: ThemeState.toggleHotspot()
                         onRightClicked: ThemeState.toggleHotspotPanel()
-                        onMoreClicked: ThemeState.toggleHotspotPanel()
                     }
 
                     QuickTile {
@@ -1097,11 +1182,9 @@ PanelWindow {
                         keyFocused: panel.kbFocus === 6
                         subTitle: SystemState.audioMuted ? "Off" : (SystemState.volumePercent + "%")
                         active: !SystemState.audioMuted
-                        hasMore: true
                         iconSvg: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>' + (SystemState.audioMuted ? '<line x1="16" y1="9" x2="22" y2="15"/><line x1="22" y1="9" x2="16" y2="15"/>' : '<path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>') + '</svg>'
                         onClicked: SystemState.toggleMute()
                         onRightClicked: ThemeState.toggleAudio()
-                        onMoreClicked: ThemeState.toggleAudio()
                         onWheelMoved: function(dy) {
                             SystemState.stepVolumeBy2(dy);
                         }
@@ -1168,14 +1251,12 @@ PanelWindow {
                         keyFocused: panel.kbFocus === 11
                         subTitle: ThemeState.kdeConnectConnected ? (ThemeState.kdeConnectSummary || "Connected") : "Share / Phone"
                         active: ThemeState.kdeConnectConnected
-                        hasMore: true
                         iconSvg: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="1"/><line x1="11" y1="18" x2="13" y2="18"/></svg>'
                         onClicked: ThemeState.toggleKdeConnect()
-                        onMoreClicked: ThemeState.toggleKdeConnect()
                         onRightClicked: function(gx, gy) {
                             ctxMenu.open(gx, gy, [
                                 {
-                                    label: "File Drop (QR Share)",
+                                    label: "File Drop",
                                     action: function() { ThemeState.toggleFileShare(); }
                                 },
                                 {
@@ -1190,12 +1271,10 @@ PanelWindow {
                         title: "Local Ports"
                         keyFocused: panel.kbFocus === 12
                         subTitle: ThemeState.activeDevPortCount > 0 ? (ThemeState.activeDevPortCount + " active") : "Idle"
-                        hasMore: true
                         active: ThemeState.activeDevPortCount > 0
                         iconSvg: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2"><rect x="3" y="4" width="18" height="6"/><rect x="3" y="14" width="18" height="6"/><line x1="7" y1="7" x2="7.01" y2="7"/><line x1="7" y1="17" x2="7.01" y2="17"/></svg>'
                         onClicked: ThemeState.togglePorts()
                         onRightClicked: ThemeState.togglePorts()
-                        onMoreClicked: ThemeState.togglePorts()
                     }
 
                     QuickTile {

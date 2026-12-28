@@ -82,6 +82,19 @@
       <rect x="360" y="-14" width="28" height="28" fill="#6a00ff"/>
       <rect x="395" y="-14" width="28" height="28" fill="#f0a30a"/>
     </g>
+
+    <!-- Row 5: opacity -->
+    <g transform="translate(0, 238)">
+      <text x="0" y="6" class="light" font-size="16" font-weight="300" fill="#9a9a9a">opacity</text>
+      <text x="164" y="4" text-anchor="middle" class="sans" font-size="13" font-weight="600" fill="#b8b8b8">−</text>
+      <rect x="182" y="-14" width="46" height="28" fill="none" stroke="#2a2a2a" stroke-width="1"/>
+      <text x="205" y="4" text-anchor="middle" class="mono" font-size="10.5" font-weight="700" fill="#ffffff">100%</text>
+      <text x="242" y="4" text-anchor="middle" class="sans" font-size="13" font-weight="600" fill="#b8b8b8">+</text>
+      <rect x="262" y="-14" width="48" height="28" fill="#60a917"/>
+      <text x="286" y="4" text-anchor="middle" class="sans" font-size="9.5" font-weight="700" fill="#ffffff">100%</text>
+      <text x="334" y="4" text-anchor="middle" class="sans" font-size="9.5" font-weight="600" fill="#b8b8b8">85%</text>
+      <text x="378" y="4" text-anchor="middle" class="sans" font-size="9.5" font-weight="600" fill="#b8b8b8">70%</text>
+    </g>
   </g>
 
   <!-- ========================================================= -->

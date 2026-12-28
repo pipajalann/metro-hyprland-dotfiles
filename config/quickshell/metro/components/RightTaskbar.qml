@@ -562,16 +562,39 @@ PanelWindow {
                         font.weight: Font.Bold
                     }
 
+                    Timer {
+                        id: slotHoldTimer
+                        interval: 400
+                        repeat: false
+                        onTriggered: {
+                            if (slotMouse.pressed && !slotMouse.holdFired) {
+                                slotMouse.holdFired = true;
+                                const d = appSlot.modelData;
+                                ThemeState.togglePin(d.key, d.name, d.icon, d.cmd);
+                            }
+                        }
+                    }
+
                     MouseArea {
                         id: slotMouse
                         anchors.fill: parent
                         hoverEnabled: true
                         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                         cursorShape: Qt.PointingHandCursor
+                        property bool holdFired: false
                         onContainsMouseChanged: {
                             bar.tipFor(appSlot, appSlot.modelData.name, containsMouse);
                         }
+                        onPressed: function(mouse) {
+                            holdFired = false;
+                            if (mouse.button === Qt.LeftButton) slotHoldTimer.restart();
+                        }
+                        onReleased: slotHoldTimer.stop()
+                        onCanceled: { slotHoldTimer.stop(); holdFired = false; }
+                        onExited: if (pressed) slotHoldTimer.stop()
                         onClicked: function(mouse) {
+                            slotHoldTimer.stop();
+                            if (holdFired) { holdFired = false; return; }
                             const d = appSlot.modelData;
                             if (mouse.button === Qt.RightButton) {
                                 ThemeState.togglePin(d.key, d.name, d.icon, d.cmd);
@@ -832,18 +855,40 @@ PanelWindow {
                     )
                 }
 
+                Timer {
+                    id: micHoldTimer
+                    interval: 400
+                    repeat: false
+                    onTriggered: {
+                        if (micMouse.pressed && !micMouse.holdFired) {
+                            micMouse.holdFired = true;
+                            ThemeState.toggleAudio();
+                        }
+                    }
+                }
+
                 MouseArea {
                     id: micMouse
                     anchors.fill: parent
                     hoverEnabled: true
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                     cursorShape: Qt.PointingHandCursor
+                    property bool holdFired: false
                     onContainsMouseChanged: {
                         const mApps = SystemState.micApps.length > 0 ? SystemState.micApps.join(", ") : "App";
-                        const label = (SystemState.micSourceMuted ? "Mic (Muted): " : "Mic: ") + mApps + "\nClick: Mute/Unmute   Right-click: Audio";
+                        const label = (SystemState.micSourceMuted ? "Mic (Muted): " : "Mic: ") + mApps + "\nClick: Mute/Unmute   Hold: Audio";
                         bar.tipFor(micTray, label, containsMouse);
                     }
+                    onPressed: function(mouse) {
+                        holdFired = false;
+                        if (mouse.button === Qt.LeftButton) micHoldTimer.restart();
+                    }
+                    onReleased: micHoldTimer.stop()
+                    onCanceled: { micHoldTimer.stop(); holdFired = false; }
+                    onExited: if (pressed) micHoldTimer.stop()
                     onClicked: function(mouse) {
+                        micHoldTimer.stop();
+                        if (holdFired) { holdFired = false; return; }
                         if (mouse.button === Qt.RightButton) {
                             ThemeState.toggleAudio();
                         } else {
@@ -942,12 +987,30 @@ PanelWindow {
                     }
                 }
 
+                Timer {
+                    id: usbHoldTimer
+                    interval: 400
+                    repeat: false
+                    onTriggered: {
+                        if (usbMouse.pressed && !usbMouse.holdFired) {
+                            usbMouse.holdFired = true;
+                            const list = SystemState.usbDrives || [];
+                            if (list.length === 1) {
+                                SystemState.ejectUsbDrive(list[0].dev, list[0].label);
+                            } else if (list.length > 1) {
+                                ThemeState.toggleActionCenter();
+                            }
+                        }
+                    }
+                }
+
                 MouseArea {
                     id: usbMouse
                     anchors.fill: parent
                     hoverEnabled: true
                     acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
                     cursorShape: Qt.PointingHandCursor
+                    property bool holdFired: false
                     onContainsMouseChanged: {
                         const list = SystemState.usbDrives || [];
                         const names = [];
@@ -955,11 +1018,20 @@ PanelWindow {
                             names.push(list[i].label + (list[i].size ? (" (" + list[i].size + ")") : ""));
                         }
                         const tip = names.length > 0
-                            ? ("USB: " + names.join(", ") + "\nClick: Open   Right-click: Safe Eject")
+                            ? ("USB: " + names.join(", ") + "\nClick: Open   Hold: Safe Eject")
                             : "USB Drive";
                         bar.tipFor(usbTray, tip, containsMouse);
                     }
+                    onPressed: function(mouse) {
+                        holdFired = false;
+                        if (mouse.button === Qt.LeftButton) usbHoldTimer.restart();
+                    }
+                    onReleased: usbHoldTimer.stop()
+                    onCanceled: { usbHoldTimer.stop(); holdFired = false; }
+                    onExited: if (pressed) usbHoldTimer.stop()
                     onClicked: function(mouse) {
+                        usbHoldTimer.stop();
+                        if (holdFired) { holdFired = false; return; }
                         const list = SystemState.usbDrives || [];
                         if (list.length === 0) return;
                         if (list.length > 1) {
@@ -1149,12 +1221,25 @@ PanelWindow {
                     }
                 }
 
+                Timer {
+                    id: clockHoldTimer
+                    interval: 400
+                    repeat: false
+                    onTriggered: {
+                        if (clockMouse.pressed && !clockMouse.holdFired) {
+                            clockMouse.holdFired = true;
+                            ThemeState.toggleDnd();
+                        }
+                    }
+                }
+
                 MouseArea {
                     id: clockMouse
                     anchors.fill: parent
                     hoverEnabled: true
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                     cursorShape: Qt.PointingHandCursor
+                    property bool holdFired: false
                     onContainsMouseChanged: {
                         const lines = [SystemState.dateStr];
                         const cnt = ThemeState.notificationHistory.length;
@@ -1165,7 +1250,16 @@ PanelWindow {
                         }
                         bar.tipFor(clockTray, lines.join("\n"), containsMouse);
                     }
+                    onPressed: function(mouse) {
+                        holdFired = false;
+                        if (mouse.button === Qt.LeftButton) clockHoldTimer.restart();
+                    }
+                    onReleased: clockHoldTimer.stop()
+                    onCanceled: { clockHoldTimer.stop(); holdFired = false; }
+                    onExited: if (pressed) clockHoldTimer.stop()
                     onClicked: function(mouse) {
+                        clockHoldTimer.stop();
+                        if (holdFired) { holdFired = false; return; }
                         if (mouse.button === Qt.RightButton) {
                             ThemeState.toggleDnd();
                         } else {

@@ -1337,7 +1337,7 @@ Item {
                         }
 
                         SettingRow {
-                            label: "auto power (ac/bat)"
+                            label: "auto power"
                             focused: view.isRowFocused(6)
 
                             SegButton {
@@ -1373,7 +1373,7 @@ Item {
                             focused: view.isRowFocused(8)
 
                             SegButton {
-                                text: "OPEN (SUPER+C)"
+                                text: "OPEN"
                                 keyFocused: view.isCellFocused(8, 0)
                                 onClicked: { view.focusInContent = true; view.focusedRow = 8; view.focusedCol = 0; ThemeState.toggleCacheCleaner(); }
                             }
@@ -1455,7 +1455,7 @@ Item {
                             focused: view.isRowFocused(0)
 
                             SegButton {
-                                text: "OPEN ALL (SUPER + /)"
+                                text: "OPEN ALL"
                                 active: true
                                 keyFocused: view.isCellFocused(0, 0)
                                 onClicked: { view.focusInContent = true; view.focusedRow = 0; view.focusedCol = 0; ThemeState.toggleKeybinds(); }
