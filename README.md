@@ -18,10 +18,9 @@ Hyprland 0.57+ Lua · Quickshell QML · IBM Carbon Icons · Rust `metro-core`
   <a href="#showcase">Showcase</a> &nbsp;·&nbsp;
   <a href="#metro-companion-phone-pwa">Companion PWA</a> &nbsp;·&nbsp;
   <a href="#features">Features</a> &nbsp;·&nbsp;
-  <a href="#rust-engine">Rust Engine</a> &nbsp;·&nbsp;
-  <a href="#installation">Installation</a> &nbsp;·&nbsp;
-  <a href="#documentation">Docs</a> &nbsp;·&nbsp;
-  <a href="#credits">Credits</a>
+  <a href="#requirements">Install</a> &nbsp;·&nbsp;
+  <a href="#troubleshooting">Troubleshooting</a> &nbsp;·&nbsp;
+  <a href="#credits--license">Credits</a>
 </p>
 
 <br />
@@ -105,6 +104,20 @@ It links only against `libc`, `libm`, and `libgcc_s`, loading OpenSSL dynamicall
 - **System & Desktop** (`display-helper`, `security-helper`, `cache-cleaner`, `wallpaper-helper`, `weather`, `notif-focus`, `agy-notify`) — `wallpaper-helper` (**25.6×** faster, 5 ms), `security-helper` (**7.1×** faster, 22 ms), `display-helper` (**2.8×** faster), fprintd PTY enrollment, Open-Meteo + BeaconDB weather.
 
 </details>
+
+---
+
+## Requirements
+
+- **Arch-based distro** — Arch Linux, CachyOS, or EndeavourOS (`pacman`).
+- **Hyprland 0.57+ (Lua)** — Config is written in native `hyprland.lua`; older `.conf`-only versions cannot load it.
+- **Quickshell (Qt 6)** — Powers the taskbar, Start Screen, Action Center, Settings, lockscreen, and greeter.
+- **Rust (`cargo`)** — Compiles the single zero-crate `metro-core` binary (`~/.local/bin/metro-core`).
+- **Fonts** — `Selawik` / `Selawik Light` (UI) and `Hack` (Monospace).
+- **Normal user with `sudo`** — Run `./install.sh` as your regular user, not `root`.
+
+> [!IMPORTANT]
+> GPU drivers are never modified by `install.sh`. Make sure your Intel, AMD, or NVIDIA Wayland drivers are installed before starting Hyprland.
 
 ---
 
@@ -208,10 +221,26 @@ sudo pacman -S brightnessctl wireplumber pipewire-pulse playerctl networkmanager
 
 ---
 
-## Credits
+## Troubleshooting
 
+- **Shell does not start or fails after an update** — Check logs with `qs log -c metro --tail 40`, then do a clean restart: `qs kill -c metro; hyprctl eval 'hl.exec_cmd("quickshell -c metro")'`.
+- **Quickshell warns about Qt version mismatch** — Rebuild your `quickshell` package against the newly updated system Qt 6 libraries.
+- **Phone PWA does not show "Install app" or Camera mic fails** — Android Chrome requires valid HTTPS. Enable **MagicDNS** and **HTTPS Certificates** at `https://login.tailscale.com/admin/dns`, then click **ENABLE HTTPS (PWA)** inside **Action Center → Connect**.
+- **Laptop keyboard/touchpad stays locked after Stealth Lock** — Close and reopen the lid, or run `~/.config/quickshell/metro/scripts/remote-control.sh input unlock`.
+- **UI fonts look off** — Install `Selawik` and `Hack`, refresh the cache with `fc-cache -f`, and restart Quickshell.
+
+---
+
+## Credits & License
+
+### Credits
+
+- **Core Stack** — [Hyprland](https://hyprland.org) (Wayland compositor), [Quickshell](https://quickshell.outfoxxed.me) (Qt 6 / QML shell toolkit), and [Tailscale](https://tailscale.com) (WireGuard mesh & Let's Encrypt HTTPS).
 - **UI Icons** — [IBM Carbon Icons](https://carbondesignsystem.com/elements/icons/library/) (`@carbon/icons` v11.94.0, [carbon-design-system/carbon](https://github.com/carbon-design-system/carbon)), Copyright IBM Corp., licensed under [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0).
+- **Weather & Geolocation** — [Open-Meteo](https://open-meteo.com) and [BeaconDB](https://beacondb.net) (keyless, privacy-friendly).
+- **Design Inspiration** — Windows Phone 8 / Metro pure flat typography and live-tile language.
 
-## License
+### License
 
-Released under the [MIT + No Capture License (MITNC-1.1)](LICENSE) (`LicenseRef-MITNC-1.1`, Source-Available).
+Released under the [MIT + No Capture License (MITNC-1.1)](LICENSE) (`LicenseRef-MITNC-1.1`, Source-Available).  
+Free to use, copy, modify, and redistribute for personal or commercial use, subject to preserving the copyright/license notice and Section 2 No-Capture terms.
