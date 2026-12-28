@@ -133,50 +133,22 @@
       <circle cx="5.5" cy="1" r="2.6" fill="#1b1b1b"/>
     </g>
 
-    <!-- Vertical Workspace Bars -->
-    <rect x="16" y="342" width="3" height="16" fill="#60a917"/>
-    <rect x="16.5" y="363" width="2" height="8" fill="#555555"/>
-    <rect x="16.5" y="376" width="2" height="8" fill="#555555"/>
+    <!-- Live Borderless Red Outline Privacy Icons (IBM Carbon: video / media-cast / recording / microphone) -->
+    <g transform="translate(11.50, 514.00) scale(0.3750)" fill="#e51400"><path d="M21,26H4a2,2,0,0,1-2-2V8A2,2,0,0,1,4,6H21a2,2,0,0,1,2,2v4.06l5.42-3.87A1,1,0,0,1,30,9V23a1,1,0,0,1-1.58.81L23,19.94V24A2,2,0,0,1,21,26ZM4,8V24H21V18a1,1,0,0,1,1.58-.81L28,21.06V10.94l-5.42,3.87A1,1,0,0,1,21,14V8Z"/></g>
+    <g transform="translate(11.50, 533.00) scale(0.3750)" fill="#e51400"><path d="M2,26H5a3,3,0,0,0-3-3Z"/><path d="M9,26H7a5.0057,5.0057,0,0,0-5-5V19A7.0078,7.0078,0,0,1,9,26Z"/><path d="M13,26H11a9.01,9.01,0,0,0-9-9V15A11.0125,11.0125,0,0,1,13,26Z"/><path d="M28,26H15V24H28V8H4v5H2V8A2.0021,2.0021,0,0,1,4,6H28a2.0021,2.0021,0,0,1,2,2V24A2.0021,2.0021,0,0,1,28,26Z"/></g>
+    <g transform="translate(11.50, 552.00) scale(0.3750)" fill="#e51400"><path d="M16,4A12,12,0,1,1,4,16,12,12,0,0,1,16,4m0-2A14,14,0,1,0,30,16,14,14,0,0,0,16,2Z"/><path d="M16,12a4,4,0,1,1-4,4,4,4,0,0,1,4-4m0-2a6,6,0,1,0,6,6,6,6,0,0,0-6-6Z"/></g>
+    <g transform="translate(11.50, 571.00) scale(0.3750)" fill="#e51400"><path d="M23,14v3A7,7,0,0,1,9,17V14H7v3a9,9,0,0,0,8,8.94V28H11v2H21V28H17V25.94A9,9,0,0,0,25,17V14Z"/><path d="M16,22a5,5,0,0,0,5-5V7A5,5,0,0,0,11,7V17A5,5,0,0,0,16,22ZM13,7a3,3,0,0,1,6,0V17a3,3,0,0,1-6,0Z"/></g>
 
-    <!-- Live Borderless Red Outline Privacy Icons (Cam / Remote / Rec / Mic) -->
-    <g transform="translate(11.5, 536) scale(0.5)" fill="none" stroke="#e51400" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter">
-      <rect x="2" y="6" width="14" height="12"/>
-      <polygon points="16 10 22 7 22 17 16 14"/>
-    </g>
-    <g transform="translate(11.5, 556) scale(0.5)" fill="none" stroke="#e51400" stroke-width="2.2" stroke-linecap="square">
-      <rect x="2" y="3" width="20" height="14"/>
-      <line x1="8" y1="21" x2="16" y2="21"/>
-      <line x1="12" y1="17" x2="12" y2="21"/>
-      <path d="M6.5 13.5a5 5 0 0 1 5-5"/>
-      <circle cx="6.5" cy="13.5" r="1.4" fill="#e51400" stroke="none"/>
-    </g>
-    <g transform="translate(11.5, 576) scale(0.5)">
-      <circle cx="12" cy="12" r="8.5" fill="none" stroke="#e51400" stroke-width="2.2"/>
-      <circle cx="12" cy="12" r="4" fill="#e51400"/>
-    </g>
-    <g transform="translate(11.5, 596) scale(0.5)" fill="none" stroke="#e51400" stroke-width="2.2" stroke-linecap="square">
-      <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/>
-      <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
-      <line x1="12" y1="19" x2="12" y2="22"/>
-    </g>
+    <!-- System Tray Chevron (IBM Carbon chevron-left) -->
+    <g transform="translate(12.50, 592.00) scale(0.3125)" fill="#888888"><path d="M10 16 20 6 21.4 7.4 12.8 16 21.4 24.6 20 26z"/></g>
 
-    <!-- System Tray Chevron (<) -->
-    <polyline points="19,619 15.5,622.5 19,626" fill="none" stroke="#888888" stroke-width="1.3" stroke-linecap="square"/>
+    <!-- Workspace Page Icon (IBM Carbon WatsonHealthStackedScrolling_1 — right above Wi-Fi) -->
+    <g transform="translate(11.50, 613.00) scale(0.3750)" fill="#ffffff"><path d="M18,30H4a2,2,0,0,1-2-2V14a2,2,0,0,1,2-2H18a2,2,0,0,1,2,2V28A2,2,0,0,1,18,30ZM4,14V28H18V14Z"/><path d="M25,23H23V9H9V7H23a2,2,0,0,1,2,2Z"/><path d="M30,16H28V4H16V2H28a2,2,0,0,1,2,2Z"/></g>
 
-    <!-- Bottom Status Icons -->
-    <g transform="translate(17.5, 642)" fill="none" stroke="#ffffff" stroke-width="1.3">
-      <path d="M-5.5,-1 Q0,-6 5.5,-1 M-3.5,1.5 Q0,-1.5 3.5,1.5"/>
-      <circle cx="0" cy="4" r="0.9" fill="#ffffff" stroke="none"/>
-    </g>
-    <g transform="translate(17.5, 661)" fill="none" stroke="#ffffff" stroke-width="1.3">
-      <polygon points="-5,-2 -2,-2 1.5,-5 1.5,5 -2,2 -5,2"/>
-      <path d="M4,-2.5 Q6,0 4,2.5"/>
-    </g>
-    <g transform="translate(17.5, 678)">
-      <rect x="-6.5" y="-3.5" width="11.5" height="7" fill="none" stroke="#ffffff" stroke-width="1.2"/>
-      <rect x="5" y="-1.5" width="1.6" height="3" fill="#ffffff"/>
-      <rect x="-5" y="-2" width="7" height="4" fill="#ffffff"/>
-    </g>
+    <!-- Bottom Status Icons (IBM Carbon: wifi / volume-up / battery-full) -->
+    <g transform="translate(11.50, 637.00) scale(0.3750)" fill="#ffffff"><circle cx="16" cy="25" r="2"/><path d="M10.47,19.2334l1.4136,1.4131a5.9688,5.9688,0,0,1,8.2229-.0093L21.52,19.2236a7.9629,7.9629,0,0,0-11.05.01Z"/><path d="M6.229,14.9927l1.4136,1.4135a11.955,11.955,0,0,1,16.7041-.01L25.76,14.9829a13.9514,13.9514,0,0,0-19.5313.01Z"/><path d="M30,10.7412a19.94,19.94,0,0,0-28,0v.0225L3.4043,12.168a17.9336,17.9336,0,0,1,25.1811-.01L30,10.7432Z"/></g>
+    <g transform="translate(11.50, 655.00) scale(0.3750)" fill="#ffffff"><path d="M27.16,8.08,25.63,9.37a10,10,0,0,1-.29,13.23L26.81,24a12,12,0,0,0,.35-15.88Z"/><path d="M21.58,12a6,6,0,0,1-.18,7.94l1.47,1.36a8,8,0,0,0,.23-10.59Z"/><path d="M18,30a1,1,0,0,1-.71-.3L9.67,22H3a1,1,0,0,1-1-1H2V11a1,1,0,0,1,1-1H9.67l7.62-7.7a1,1,0,0,1,1.41,0A1,1,0,0,1,19,3V29A1,1,0,0,1,18,30ZM4,20h6.08a1,1,0,0,1,.71.3L17,26.57V5.43L10.79,11.7a1,1,0,0,1-.71.3H4Z"/></g>
+    <g transform="translate(11.00, 672.00) scale(0.4062)" fill="#ffffff"><path d="M24,24H6a2,2,0,0,1-2-2V10A2,2,0,0,1,6,8H24a2,2,0,0,1,2,2v1h1a2,2,0,0,1,2,2v6a2,2,0,0,1-2,2H26v1A2,2,0,0,1,24,24ZM6,10V22H24V19h3V13H24V10Z"/><path d="M11 9H19V23H11z" transform="rotate(90 15 16)"/></g>
 
     <!-- Clock & Date -->
     <text x="17.5" y="702" text-anchor="middle" class="sans" font-size="8.5" font-weight="600" fill="#ffffff">23:27</text>

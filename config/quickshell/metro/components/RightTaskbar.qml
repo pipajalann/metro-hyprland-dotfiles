@@ -984,7 +984,7 @@ PanelWindow {
                 }
             }
 
-            // Active Workspace Page Badge (Single Number — right above Wi-Fi)
+            // Workspace Page Switcher Icon (IBM Carbon WatsonHealthStackedScrolling_1 — 3 animated sheets)
             Rectangle {
                 id: wsBadge
                 anchors.horizontalCenter: parent.horizontalCenter
@@ -993,23 +993,79 @@ PanelWindow {
                 radius: 0
                 color: wsBadgeMouse.containsMouse ? ThemeState.surface2 : "transparent"
 
-                // Crisp Metro right-edge accent strip matching running app indicator
-                Rectangle {
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 3
-                    height: 16
-                    radius: 0
-                    color: ThemeState.hiAccent
+                readonly property int sheetCount: Math.max(1, Math.min(3, bar.activeWorkspaceId))
+                readonly property color iconCol: wsBadgeMouse.containsMouse ? ThemeState.hiAccent : ThemeState.text
+
+                // Subtle deck-shuffle pulse when switching among pages >= 3
+                SequentialAnimation {
+                    id: wsDeckPulse
+                    NumberAnimation { target: wsIconBox; property: "scale"; to: 0.88; duration: 70; easing.type: Easing.OutQuad }
+                    NumberAnimation { target: wsIconBox; property: "scale"; to: 1.0; duration: 140; easing.type: Easing.OutCubic }
                 }
 
-                Text {
+                Connections {
+                    target: bar
+                    function onActiveWorkspaceIdChanged() {
+                        if (bar.activeWorkspaceId >= 3) {
+                            wsDeckPulse.restart();
+                        }
+                    }
+                }
+
+                Item {
+                    id: wsIconBox
                     anchors.centerIn: parent
-                    text: String(bar.activeWorkspaceId)
-                    color: ThemeState.text
-                    font.family: ThemeState.fontFamily
-                    font.pixelSize: 13
-                    font.weight: Font.DemiBold
+                    anchors.horizontalCenterOffset: wsBadge.sheetCount === 1 ? 2.5 : (wsBadge.sheetCount === 2 ? 1.25 : 0)
+                    anchors.verticalCenterOffset: wsBadge.sheetCount === 1 ? -2.5 : (wsBadge.sheetCount === 2 ? -1.25 : 0)
+                    width: 16
+                    height: 16
+
+                    Behavior on anchors.horizontalCenterOffset { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                    Behavior on anchors.verticalCenterOffset { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+
+                    // Sheet 3 (back — slides out diagonally on Page 3+)
+                    Image {
+                        width: 16
+                        height: 16
+                        x: wsBadge.sheetCount >= 3 ? 0 : -3.5
+                        y: wsBadge.sheetCount >= 3 ? 0 : 3.5
+                        opacity: wsBadge.sheetCount >= 3 ? 1.0 : 0.0
+                        sourceSize: Qt.size(32, 32)
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        source: MetroIcons.glyph("workspaces-3", wsBadge.iconCol)
+
+                        Behavior on x { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                        Behavior on y { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                        Behavior on opacity { NumberAnimation { duration: 170; easing.type: Easing.OutCubic } }
+                    }
+
+                    // Sheet 2 (middle — slides out diagonally on Page 2+)
+                    Image {
+                        width: 16
+                        height: 16
+                        x: wsBadge.sheetCount >= 2 ? 0 : -3.5
+                        y: wsBadge.sheetCount >= 2 ? 0 : 3.5
+                        opacity: wsBadge.sheetCount >= 2 ? 1.0 : 0.0
+                        sourceSize: Qt.size(32, 32)
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        source: MetroIcons.glyph("workspaces-2", wsBadge.iconCol)
+
+                        Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                        Behavior on y { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                        Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                    }
+
+                    // Sheet 1 (front — always visible)
+                    Image {
+                        width: 16
+                        height: 16
+                        sourceSize: Qt.size(32, 32)
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        source: MetroIcons.glyph("workspaces-1", wsBadge.iconCol)
+                    }
                 }
 
                 Timer {
