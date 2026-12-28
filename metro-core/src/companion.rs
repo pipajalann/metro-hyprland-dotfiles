@@ -1,5 +1,6 @@
 use crate::http_tls::{self, ConnStream};
 use crate::json::{self, Json};
+use crate::sha256;
 use crate::sys;
 use std::fs::{self, File};
 use std::io::{Read, Write};
@@ -446,9 +447,123 @@ fn trigger_ring() {
     });
 }
 
+struct AuthConfig {
+    username: String,
+    password: String,
+    basic_token: String,
+    session_token: String,
+}
+
+impl AuthConfig {
+    fn from_pair(username: String, password: String) -> Self {
+        let basic_token = http_tls::base64_encode(format!("{}:{}", username, password).as_bytes());
+        let session_token =
+            sha256::sha256_hex(format!("metro-session-v1:{}:{}", username, password).as_bytes());
+        Self {
+            username,
+            password,
+            basic_token,
+            session_token,
+        }
+    }
+}
+
+fn check_cookie_auth(cookie_header: &str, expected_session: &str) -> bool {
+    for part in cookie_header.split(';') {
+        if let Some((k, v)) = part.trim().split_once('=') {
+            if k.trim() == "metro_session" {
+                return http_tls::ct_eq(v.trim().as_bytes(), expected_session.as_bytes());
+            }
+        }
+    }
+    false
+}
+
+fn is_authed(req: &http_tls::HttpRequest, auth: &AuthConfig) -> bool {
+    check_cookie_auth(req.header("cookie"), &auth.session_token)
+        || req.check_basic_auth(&auth.basic_token)
+}
+
+fn render_login_html(is_https: bool) -> String {
+    let accent = read_accent_color();
+    let host = http_tls::machine_hostname();
+    let tls_badge = if is_https { "HTTPS" } else { "HTTP" };
+    format!(
+        r##"<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<title>Metro Companion</title>
+<style>
+  :root{{--accent:{accent};}}
+  *{{box-sizing:border-box;}}
+  html,body{{margin:0;padding:0;background:#000;color:#fff;font-family:"Selawik","Segoe UI",system-ui,sans-serif;min-height:100vh;display:flex;align-items:center;justify-content:center;}}
+  .box{{width:100%;max-width:360px;padding:28px 22px;}}
+  .kicker{{display:inline-block;font-family:ui-monospace,monospace;font-size:10px;padding:2px 6px;border:1px solid var(--accent);color:var(--accent);letter-spacing:1px;}}
+  h1{{margin:10px 0 4px 0;font-size:32px;font-weight:300;letter-spacing:-0.4px;}}
+  .sub{{margin:0 0 24px 0;font-size:13px;color:#9a9a9a;}}
+  label{{display:block;font-size:11px;color:#9a9a9a;letter-spacing:0.8px;text-transform:uppercase;margin:14px 0 6px 0;}}
+  input{{width:100%;background:#121212;color:#fff;border:1px solid #2e2e2e;border-radius:0;padding:12px;font-size:15px;outline:none;}}
+  input:focus{{border-color:var(--accent);}}
+  button{{margin-top:20px;width:100%;background:var(--accent);color:#fff;border:none;border-radius:0;padding:13px;font-size:14px;font-weight:600;letter-spacing:0.6px;cursor:pointer;}}
+  #err{{margin-top:12px;font-size:12px;color:#e51400;min-height:16px;}}
+</style>
+</head>
+<body>
+  <div class="box">
+    <span class="kicker">{tls_badge}</span>
+    <h1>{host}</h1>
+    <p class="sub">Sign in once to unlock Metro Companion</p>
+    <form id="f">
+      <label for="u">Username</label>
+      <input id="u" name="username" autocomplete="username" autocapitalize="none" required>
+      <label for="p">Password</label>
+      <input id="p" name="password" type="password" autocomplete="current-password" required>
+      <button type="submit" id="btn">SIGN IN</button>
+      <div id="err"></div>
+    </form>
+  </div>
+<script>
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{{}});
+  document.getElementById('f').addEventListener('submit', async (e) => {{
+    e.preventDefault();
+    const btn = document.getElementById('btn');
+    const err = document.getElementById('err');
+    btn.disabled = true; err.textContent = '';
+    try {{
+      const res = await fetch('/api/login', {{
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {{'Content-Type': 'application/json'}},
+        body: JSON.stringify({{
+          username: document.getElementById('u').value.trim(),
+          password: document.getElementById('p').value
+        }})
+      }});
+      if (res.ok) {{ window.location.replace('/'); return; }}
+      err.textContent = 'Invalid username or password';
+    }} catch (_) {{ err.textContent = 'Connection error'; }}
+    btn.disabled = false;
+  }});
+</script>
+</body>
+</html>"##,
+        accent = accent,
+        host = host,
+        tls_badge = tls_badge
+    )
+}
+
 fn proxy_to_loopback(
     client: &mut ConnStream,
     req: &http_tls::HttpRequest,
+    basic_token: &str,
     backend_port: u16,
     sub_path: &str,
 ) {
@@ -478,13 +593,9 @@ fn proxy_to_loopback(
         format!("{}?{}", sub_path, req.query)
     };
     let mut head = format!(
-        "{} {} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nConnection: close\r\n",
-        req.method, target, backend_port
+        "{} {} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nAuthorization: Basic {}\r\nConnection: close\r\n",
+        req.method, target, backend_port, basic_token
     );
-    let auth = req.header("authorization");
-    if !auth.is_empty() {
-        head.push_str(&format!("Authorization: {}\r\n", auth));
-    }
     let ct = req.header("content-type");
     if !ct.is_empty() {
         head.push_str(&format!("Content-Type: {}\r\n", ct));
@@ -518,6 +629,7 @@ fn proxy_to_loopback(
 fn build_manifest_json() -> String {
     let accent = read_accent_color();
     Json::obj(vec![
+        ("id", Json::Str("/".into())),
         ("name", Json::Str("Metro Companion".into())),
         ("short_name", Json::Str("Metro".into())),
         ("start_url", Json::Str("/".into())),
@@ -533,13 +645,25 @@ fn build_manifest_json() -> String {
                     ("src", Json::Str("/icon-192.png".into())),
                     ("sizes", Json::Str("192x192".into())),
                     ("type", Json::Str("image/png".into())),
-                    ("purpose", Json::Str("any maskable".into())),
+                    ("purpose", Json::Str("any".into())),
+                ]),
+                Json::obj(vec![
+                    ("src", Json::Str("/icon-192.png".into())),
+                    ("sizes", Json::Str("192x192".into())),
+                    ("type", Json::Str("image/png".into())),
+                    ("purpose", Json::Str("maskable".into())),
                 ]),
                 Json::obj(vec![
                     ("src", Json::Str("/icon-512.png".into())),
                     ("sizes", Json::Str("512x512".into())),
                     ("type", Json::Str("image/png".into())),
-                    ("purpose", Json::Str("any maskable".into())),
+                    ("purpose", Json::Str("any".into())),
+                ]),
+                Json::obj(vec![
+                    ("src", Json::Str("/icon-512.png".into())),
+                    ("sizes", Json::Str("512x512".into())),
+                    ("type", Json::Str("image/png".into())),
+                    ("purpose", Json::Str("maskable".into())),
                 ]),
             ]),
         ),
@@ -720,7 +844,7 @@ fn run_action(action: &str) -> Result<String, String> {
 fn handle_client(
     mut stream: ConnStream,
     ts_ip: Arc<String>,
-    expected_token: Arc<String>,
+    auth: Arc<AuthConfig>,
     is_https: bool,
     shutdown_flag: Arc<AtomicBool>,
 ) {
@@ -830,11 +954,138 @@ fn handle_client(
                 }
                 continue;
             }
+            ("POST", "/api/login") => {
+                let raw = String::from_utf8_lossy(&req.body);
+                let parsed = json::parse(&raw).unwrap_or(Json::Null);
+                let u = parsed.get("username").and_then(|v| v.as_str()).unwrap_or("");
+                let p = parsed.get("password").and_then(|v| v.as_str()).unwrap_or("");
+                let ok = http_tls::ct_eq(u.as_bytes(), auth.username.as_bytes())
+                    && http_tls::ct_eq(p.as_bytes(), auth.password.as_bytes());
+                if ok {
+                    let sec = if is_https { "; Secure" } else { "" };
+                    let cookie = format!(
+                        "metro_session={}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000{}",
+                        auth.session_token, sec
+                    );
+                    let body = Json::obj(vec![("ok", Json::Bool(true))]).to_string_compact();
+                    if http_tls::write_response(
+                        &mut stream,
+                        200,
+                        "OK",
+                        Some("application/json"),
+                        &[("Set-Cookie", &cookie), ("Cache-Control", "no-store")],
+                        body.as_bytes(),
+                        close,
+                    )
+                    .is_err()
+                    {
+                        break;
+                    }
+                } else {
+                    let body = Json::obj(vec![
+                        ("ok", Json::Bool(false)),
+                        ("error", Json::Str("Invalid credentials".into())),
+                    ])
+                    .to_string_compact();
+                    if http_tls::write_response(
+                        &mut stream,
+                        401,
+                        "Unauthorized",
+                        Some("application/json"),
+                        &[("Cache-Control", "no-store")],
+                        body.as_bytes(),
+                        close,
+                    )
+                    .is_err()
+                    {
+                        break;
+                    }
+                }
+                if close {
+                    break;
+                }
+                continue;
+            }
+            ("POST", "/api/logout") => {
+                let sec = if is_https { "; Secure" } else { "" };
+                let cookie = format!(
+                    "metro_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0{}",
+                    sec
+                );
+                let body = Json::obj(vec![("ok", Json::Bool(true))]).to_string_compact();
+                if http_tls::write_response(
+                    &mut stream,
+                    200,
+                    "OK",
+                    Some("application/json"),
+                    &[("Set-Cookie", &cookie), ("Cache-Control", "no-store")],
+                    body.as_bytes(),
+                    close,
+                )
+                .is_err()
+                {
+                    break;
+                }
+                if close {
+                    break;
+                }
+                continue;
+            }
+            ("GET", "/") => {
+                // Always return 200 OK on start_url so Android Chrome mints a true WebAPK (no Chrome badge)
+                let html = if is_authed(&req, &auth) {
+                    render_companion_html(&ts_ip, is_https)
+                } else {
+                    render_login_html(is_https)
+                };
+                if http_tls::write_response(
+                    &mut stream,
+                    200,
+                    "OK",
+                    Some("text/html; charset=utf-8"),
+                    &[("Cache-Control", "no-store")],
+                    html.as_bytes(),
+                    close,
+                )
+                .is_err()
+                {
+                    break;
+                }
+                if close {
+                    break;
+                }
+                continue;
+            }
             _ => {}
         }
 
-        if !req.check_basic_auth(&expected_token) {
-            let _ = http_tls::write_401(&mut stream, "Metro Companion");
+        if !is_authed(&req, &auth) {
+            if req.path.starts_with("/api/") {
+                let body = Json::obj(vec![
+                    ("ok", Json::Bool(false)),
+                    ("error", Json::Str("Unauthorized".into())),
+                ])
+                .to_string_compact();
+                let _ = http_tls::write_response(
+                    &mut stream,
+                    401,
+                    "Unauthorized",
+                    Some("application/json"),
+                    &[("Cache-Control", "no-store")],
+                    body.as_bytes(),
+                    true,
+                );
+            } else {
+                let _ = http_tls::write_response(
+                    &mut stream,
+                    302,
+                    "Found",
+                    None,
+                    &[("Location", "/")],
+                    b"",
+                    true,
+                );
+            }
             break;
         }
 
@@ -856,7 +1107,7 @@ fn handle_client(
         }
         if let Some(rest) = req.path.strip_prefix("/screen/") {
             let sub = format!("/{}", rest);
-            proxy_to_loopback(&mut stream, &req, SCREEN_LOOPBACK_PORT, &sub);
+            proxy_to_loopback(&mut stream, &req, &auth.basic_token, SCREEN_LOOPBACK_PORT, &sub);
             break;
         }
         if req.path == "/cam" {
@@ -876,27 +1127,11 @@ fn handle_client(
         }
         if let Some(rest) = req.path.strip_prefix("/cam/") {
             let sub = format!("/{}", rest);
-            proxy_to_loopback(&mut stream, &req, CAM_LOOPBACK_PORT, &sub);
+            proxy_to_loopback(&mut stream, &req, &auth.basic_token, CAM_LOOPBACK_PORT, &sub);
             break;
         }
 
         match (req.method.as_str(), req.path.as_str()) {
-            ("GET", "/") => {
-                let html = render_companion_html(&ts_ip, is_https);
-                if http_tls::write_response(
-                    &mut stream,
-                    200,
-                    "OK",
-                    Some("text/html; charset=utf-8"),
-                    &[("Cache-Control", "no-store")],
-                    html.as_bytes(),
-                    close,
-                )
-                .is_err()
-                {
-                    break;
-                }
-            }
             ("GET", "/api/status") => {
                 let body = build_status_json(&ts_ip);
                 if http_tls::write_response(
@@ -1342,9 +1577,7 @@ pub fn run(args: &[String]) {
     };
 
     let (username, password) = http_tls::ensure_auth();
-    let expected_token = Arc::new(http_tls::base64_encode(
-        format!("{}:{}", username, password).as_bytes(),
-    ));
+    let auth_cfg = Arc::new(AuthConfig::from_pair(username, password));
     let tls_ctx = http_tls::load_tailscale_tls_context("companion");
     let is_https = tls_ctx.is_some();
 
@@ -1372,7 +1605,7 @@ pub fn run(args: &[String]) {
                 let _ = tcp.set_nonblocking(false);
                 let tls_c = tls_ctx.clone();
                 let ip_c = Arc::clone(&ts_ip_arc);
-                let tok_c = Arc::clone(&expected_token);
+                let auth_c = Arc::clone(&auth_cfg);
                 let flag_c = Arc::clone(&shutdown_flag);
                 thread::spawn(move || {
                     let conn = match tls_c {
@@ -1382,7 +1615,7 @@ pub fn run(args: &[String]) {
                         },
                         None => ConnStream::Plain(tcp),
                     };
-                    handle_client(conn, ip_c, tok_c, is_https, flag_c);
+                    handle_client(conn, ip_c, auth_c, is_https, flag_c);
                 });
             }
             Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => continue,
@@ -1463,5 +1696,14 @@ Hello Metro\r\n\
             "<!-- custom user edit -->"
         );
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn test_cookie_auth_parsing() {
+        let cfg = AuthConfig::from_pair("user".into(), "pass123".into());
+        let hdr = format!("foo=1; metro_session={}; bar=2", cfg.session_token);
+        assert!(check_cookie_auth(&hdr, &cfg.session_token));
+        assert!(!check_cookie_auth("metro_session=wrong", &cfg.session_token));
+        assert!(!check_cookie_auth("", &cfg.session_token));
     }
 }
