@@ -49,7 +49,7 @@ PanelWindow {
         || ThemeState.partyModeOpen
         || ThemeState.keybindsOpen
         || ThemeState.powerMenuOpen
-    readonly property bool pinnedOpen: !autoHide || ThemeState.overlayOpen || ThemeState.trayOpen
+    readonly property bool pinnedOpen: !autoHide || ThemeState.overlayOpen || ThemeState.trayOpen || ThemeState.windowPopupVisible
     readonly property bool suppressedByFlyout: autoHide && (ThemeState.rightFlyoutOpen || fullOverlayActive) && !ThemeState.overlayOpen
     readonly property bool shown: !suppressedByFlyout && (pinnedOpen || tempRevealed)
     readonly property bool allowEdgeHover: autoHide && !shown && !fullOverlayActive && !isFullscreenActive && !ThemeState.gameModeActive && !ThemeState.screenLocked && !ThemeState.rightFlyoutOpen
@@ -100,6 +100,7 @@ PanelWindow {
     onShownChanged: {
         if (!shown) {
             ThemeState.tooltipVisible = false;
+            ThemeState.hideWindowPopup();
         }
         syncAutoHideTimer();
     }
@@ -154,6 +155,9 @@ PanelWindow {
             }
         }
         function onTrayOpenChanged() {
+            bar.syncAutoHideTimer();
+        }
+        function onWindowPopupVisibleChanged() {
             bar.syncAutoHideTimer();
         }
         function onRightFlyoutOpenChanged() {
@@ -309,7 +313,8 @@ PanelWindow {
                 active: false,
                 count: 0,
                 wsId: 0,
-                toplevel: null
+                toplevel: null,
+                windows: []
             });
         }
 
@@ -330,10 +335,17 @@ PanelWindow {
                     continue;
                 }
                 const entry = lookupEntry(rawClass);
+                const appLabel = (entry && entry.name) ? entry.name : rawClass;
                 const wsId = (tl.workspace && tl.workspace.id)
                     ? tl.workspace.id
                     : ((tl.lastIpcObject && tl.lastIpcObject.workspace && tl.lastIpcObject.workspace.id) || 0);
                 const isAct = tl.activated || (Hyprland.activeToplevel === tl);
+                const winObj = {
+                    title: tlTitle.length > 0 ? tlTitle : appLabel,
+                    wsId: wsId,
+                    active: isAct,
+                    toplevel: tl
+                };
 
                 // Cocokkan dengan pin berdasarkan key langsung atau nama entry
                 let idx = indexByKey[k];
@@ -345,6 +357,7 @@ PanelWindow {
                     const existing = items[idx];
                     existing.running = true;
                     existing.count += 1;
+                    existing.windows.push(winObj);
                     if (isAct || !existing.toplevel) {
                         existing.active = existing.active || isAct;
                         existing.toplevel = tl;
@@ -354,7 +367,7 @@ PanelWindow {
                     indexByKey[k] = items.length;
                     items.push({
                         key: k,
-                        name: (entry && entry.name) ? entry.name : rawClass,
+                        name: appLabel,
                         icon: (entry && entry.icon) ? entry.icon : rawClass,
                         cmd: (entry && entry.command && entry.command.length > 0) ? entry.command : [k],
                         entry: entry,
@@ -363,13 +376,43 @@ PanelWindow {
                         active: isAct,
                         count: 1,
                         wsId: wsId,
-                        toplevel: tl
+                        toplevel: tl,
+                        windows: [winObj]
                     });
                 }
             }
         }
 
         return items;
+    }
+
+    onTaskbarItemsChanged: {
+        if (ThemeState.windowPopupVisible) {
+            ThemeState.syncWindowPopup(taskbarItems);
+        }
+    }
+
+    function focusWindowObj(winObj) {
+        if (!winObj) return;
+        ThemeState.closeStart();
+        ThemeState.closeAllFlyouts("");
+        if (winObj.wsId > 0) {
+            Hyprland.dispatch("hl.dsp.focus({ workspace = " + winObj.wsId + " })");
+        }
+        if (winObj.toplevel && winObj.toplevel.wayland) {
+            winObj.toplevel.wayland.activate();
+        }
+    }
+
+    function cycleItemWindow(item) {
+        const wins = item.windows || [];
+        if (wins.length === 0) return;
+        let curIdx = -1;
+        for (let i = 0; i < wins.length; i++) {
+            if (wins[i].active) { curIdx = i; break; }
+        }
+        const nextWin = wins[(curIdx + 1) % wins.length];
+        focusWindowObj(nextWin);
     }
 
     function activateItem(item) {
@@ -589,7 +632,18 @@ PanelWindow {
                         cursorShape: Qt.PointingHandCursor
                         property bool holdFired: false
                         onContainsMouseChanged: {
-                            bar.tipFor(appSlot, appSlot.modelData.name, containsMouse);
+                            const d = appSlot.modelData;
+                            if (d.count > 1) {
+                                if (containsMouse) {
+                                    const pt = appSlot.mapToItem(null, 0, appSlot.height / 2);
+                                    ThemeState.showWindowPopup(d.key, d.name, d.windows, pt.y);
+                                } else {
+                                    ThemeState.scheduleHideWindowPopup();
+                                }
+                            } else {
+                                if (containsMouse) ThemeState.scheduleHideWindowPopup();
+                                bar.tipFor(appSlot, d.name, containsMouse);
+                            }
                         }
                         onPressed: function(mouse) {
                             holdFired = false;
@@ -603,10 +657,18 @@ PanelWindow {
                             if (holdFired) { holdFired = false; return; }
                             const d = appSlot.modelData;
                             if (mouse.button === Qt.RightButton) {
+                                ThemeState.hideWindowPopup();
                                 ThemeState.togglePin(d.key, d.name, d.icon, d.cmd);
                             } else if (mouse.button === Qt.MiddleButton) {
                                 if (d.running && d.toplevel && d.toplevel.wayland) {
                                     d.toplevel.wayland.close();
+                                }
+                            } else if (d.count > 1) {
+                                if (ThemeState.windowPopupVisible && ThemeState.windowPopupKey === d.key) {
+                                    bar.cycleItemWindow(d);
+                                } else {
+                                    const pt = appSlot.mapToItem(null, 0, appSlot.height / 2);
+                                    ThemeState.showWindowPopup(d.key, d.name, d.windows, pt.y);
                                 }
                             } else {
                                 bar.activateItem(d);

@@ -142,6 +142,13 @@ Singleton {
     property string tooltipText: ""
     property real tooltipY: 26
 
+    // === Taskbar Grouped Window Switcher Popup State (Windows-style hover list) ===
+    property bool windowPopupVisible: false
+    property string windowPopupKey: ""
+    property string windowPopupTitle: ""
+    property var windowPopupWindows: []
+    property real windowPopupY: 80
+
     // === Typography ===
     readonly property string fontFamily: "Selawik"
     readonly property string fontLight: "Selawik Light"
@@ -311,6 +318,58 @@ Singleton {
     }
 
     Timer {
+        id: windowPopupCloseTimer
+        interval: 260
+        repeat: false
+        onTriggered: root.hideWindowPopup()
+    }
+
+    function showWindowPopup(appKey, appTitle, windowsList, centerY) {
+        windowPopupCloseTimer.stop();
+        tooltipVisible = false;
+        windowPopupKey = appKey || "";
+        windowPopupTitle = appTitle || "";
+        windowPopupWindows = windowsList || [];
+        windowPopupY = centerY || 80;
+        windowPopupVisible = windowPopupWindows.length > 1;
+    }
+
+    function scheduleHideWindowPopup() {
+        if (windowPopupVisible) {
+            windowPopupCloseTimer.restart();
+        }
+    }
+
+    function cancelHideWindowPopup() {
+        windowPopupCloseTimer.stop();
+    }
+
+    function hideWindowPopup() {
+        windowPopupCloseTimer.stop();
+        windowPopupVisible = false;
+        windowPopupKey = "";
+        windowPopupTitle = "";
+        windowPopupWindows = [];
+    }
+
+    function syncWindowPopup(items) {
+        if (!windowPopupVisible || !windowPopupKey) return;
+        for (let i = 0; i < items.length; i++) {
+            const it = items[i];
+            if (it.key === windowPopupKey) {
+                const wins = it.windows || [];
+                if (wins.length <= 1) {
+                    hideWindowPopup();
+                } else {
+                    windowPopupWindows = wins;
+                }
+                return;
+            }
+        }
+        hideWindowPopup();
+    }
+
+    Timer {
         id: flyoutGuardTimer
         interval: 220
         repeat: false
@@ -346,6 +405,7 @@ Singleton {
         if (exceptKey !== "snaplayout") snapLayoutOpen = false;
         if (exceptKey !== "fileshare") fileShareOpen = false;
         tooltipVisible = false;
+        if (exceptKey !== "windowpopup") hideWindowPopup();
     }
 
     function normalizeAppKey(raw) {

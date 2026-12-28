@@ -884,8 +884,10 @@ ShellRoot {
     }
 
     // =====================================================
-    // 7. TASKBAR HOVER TOOLTIP
+    // 7. TASKBAR HOVER TOOLTIP & GROUPED WINDOW SWITCHER
     // =====================================================
+    TaskbarWindowPopup {}
+
     PanelWindow {
         id: tooltipWindow
 

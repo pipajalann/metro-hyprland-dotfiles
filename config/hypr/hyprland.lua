@@ -127,6 +127,10 @@ hl.config({
         force_zero_scaling = true,
     },
 
+    cursor = {
+        no_warps = true,
+    },
+
     input = {
         kb_layout     = "us",
         follow_mouse  = 1,
