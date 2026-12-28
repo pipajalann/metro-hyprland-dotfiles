@@ -510,12 +510,10 @@ PanelWindow {
                         anchors.centerIn: parent
                         width: 16
                         height: 16
-                        sourceSize: Qt.size(16, 16)
-                        source: MetroIcons.uri(
-                            '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                            (backM.containsMouse ? '#ffffff' : ThemeState.text.toString()) +
-                            '" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>'
-                        )
+                        sourceSize: Qt.size(32, 32)
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        source: MetroIcons.glyph("chevron-left", backM.containsMouse ? "#ffffff" : ThemeState.text)
                     }
 
                     MouseArea {
@@ -546,14 +544,12 @@ PanelWindow {
 
                     Image {
                         anchors.centerIn: parent
-                        width: 15
-                        height: 15
-                        sourceSize: Qt.size(15, 15)
-                        source: MetroIcons.uri(
-                            '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                            ((panel.btDiscovering || scanBtM.containsMouse) ? '#ffffff' : ThemeState.text.toString()) +
-                            '" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>'
-                        )
+                        width: 16
+                        height: 16
+                        sourceSize: Qt.size(32, 32)
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        source: MetroIcons.glyph("refresh", (panel.btDiscovering || scanBtM.containsMouse) ? "#ffffff" : ThemeState.text)
                     }
 
                     MouseArea {
@@ -649,13 +645,14 @@ PanelWindow {
                             spacing: 12
 
                             Image {
-                                width: 17
-                                height: 17
-                                sourceSize: Qt.size(17, 17)
-                                source: MetroIcons.uri(
-                                    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                                    (devRow.fullyConnected ? '#ffffff' : (devRow.zombieConnected ? '#f0a30a' : ThemeState.text.toString())) +
-                                    '" stroke-width="2"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/></svg>'
+                                Layout.preferredWidth: 18
+                                Layout.preferredHeight: 18
+                                sourceSize: Qt.size(36, 36)
+                                fillMode: Image.PreserveAspectFit
+                                smooth: true
+                                source: MetroIcons.glyph(
+                                    "bluetooth",
+                                    devRow.fullyConnected ? "#ffffff" : (devRow.zombieConnected ? "#f0a30a" : ThemeState.text)
                                 )
                             }
 

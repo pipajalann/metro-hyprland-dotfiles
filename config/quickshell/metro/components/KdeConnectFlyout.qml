@@ -287,12 +287,10 @@ PanelWindow {
                         anchors.centerIn: parent
                         width: 16
                         height: 16
-                        sourceSize: Qt.size(16, 16)
-                        source: MetroIcons.uri(
-                            '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                            (backM.containsMouse ? '#ffffff' : ThemeState.text.toString()) +
-                            '" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>'
-                        )
+                        sourceSize: Qt.size(32, 32)
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        source: MetroIcons.glyph("chevron-left", backM.containsMouse ? "#ffffff" : ThemeState.text)
                     }
 
                     MouseArea {
@@ -322,16 +320,12 @@ PanelWindow {
 
                     Image {
                         anchors.centerIn: parent
-                        width: 16
-                        height: 16
-                        sourceSize: Qt.size(16, 16)
-                        source: MetroIcons.uri(
-                            '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                            (mirrorBtnM.containsMouse ? '#ffffff' : ThemeState.text.toString()) +
-                            '" stroke-width="2"><rect x="2" y="4" width="14" height="11"/><line x1="6" y1="19" x2="12" y2="19"/><line x1="9" y1="15" x2="9" y2="19"/><rect x="16" y="8" width="6" height="12" fill="' +
-                            (mirrorBtnM.containsMouse ? ThemeState.accentColor.toString() : ThemeState.flyoutCardBg.toString()) +
-                            '"/></svg>'
-                        )
+                        width: 17
+                        height: 17
+                        sourceSize: Qt.size(34, 34)
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        source: MetroIcons.glyph("mobile-view", mirrorBtnM.containsMouse ? "#ffffff" : ThemeState.text)
                     }
 
                     MouseArea {
@@ -387,12 +381,8 @@ PanelWindow {
                         anchors.centerIn: parent
                         width: 15
                         height: 15
-                        sourceSize: Qt.size(15, 15)
-                        source: MetroIcons.uri(
-                            '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                            ((panel.scanning || scanKcM.containsMouse) ? '#ffffff' : ThemeState.text.toString()) +
-                            '" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>'
-                        )
+                        sourceSize: Qt.size(30, 30)
+                        source: MetroIcons.glyph("refresh", (panel.scanning || scanKcM.containsMouse) ? "#ffffff" : ThemeState.text)
                     }
 
                     MouseArea {
@@ -599,12 +589,8 @@ PanelWindow {
                             Image {
                                 width: 18
                                 height: 18
-                                sourceSize: Qt.size(18, 18)
-                                source: MetroIcons.uri(
-                                    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                                    (kcRow.onlinePaired ? '#ffffff' : ThemeState.text.toString()) +
-                                    '" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="1"/><line x1="11" y1="18" x2="13" y2="18"/></svg>'
-                                )
+                                sourceSize: Qt.size(36, 36)
+                                source: MetroIcons.glyph("mobile-view", kcRow.onlinePaired ? "#ffffff" : ThemeState.text)
                             }
 
                             ColumnLayout {
@@ -672,12 +658,8 @@ PanelWindow {
                         width: 38
                         height: 38
                         opacity: 0.42
-                        sourceSize: Qt.size(38, 38)
-                        source: MetroIcons.uri(
-                            '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                            ThemeState.textMuted.toString() +
-                            '" stroke-width="1.6"><rect x="7" y="2" width="10" height="20" rx="1"/><line x1="11" y1="18" x2="13" y2="18"/></svg>'
-                        )
+                        sourceSize: Qt.size(76, 76)
+                        source: MetroIcons.glyph("mobile-view", ThemeState.textMuted)
                     }
 
                     Text {

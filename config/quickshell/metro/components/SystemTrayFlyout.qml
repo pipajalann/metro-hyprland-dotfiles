@@ -179,11 +179,7 @@ PanelWindow {
                         width: 17
                         height: 17
                         sourceSize: Qt.size(34, 34)
-                        source: MetroIcons.uri(
-                            '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                            (cellMouse.containsMouse ? '#ffffff' : ThemeState.text.toString()) +
-                            '" stroke-width="2"><rect x="4" y="6" width="16" height="12"/><line x1="8" y1="10" x2="16" y2="10"/></svg>'
-                        )
+                        source: MetroIcons.glyph("application", cellMouse.containsMouse ? "#ffffff" : ThemeState.text)
                     }
 
                     MouseArea {
@@ -276,12 +272,8 @@ PanelWindow {
                         Image {
                             width: 12
                             height: 12
-                            sourceSize: Qt.size(12, 12)
-                            source: MetroIcons.uri(
-                                '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                                (backHeaderM.containsMouse ? '#ffffff' : ThemeState.text.toString()) +
-                                '" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>'
-                            )
+                            sourceSize: Qt.size(24, 24)
+                            source: MetroIcons.glyph("chevron-left", backHeaderM.containsMouse ? "#ffffff" : ThemeState.text)
                         }
 
                         Text {
@@ -378,12 +370,8 @@ PanelWindow {
                                     visible: entryWrap.isSub
                                     width: 12
                                     height: 12
-                                    sourceSize: Qt.size(12, 12)
-                                    source: MetroIcons.uri(
-                                        '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                                        ((entryWrap.canClick && rowM.containsMouse) ? '#ffffff' : ThemeState.textMuted.toString()) +
-                                        '" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>'
-                                    )
+                                    sourceSize: Qt.size(24, 24)
+                                    source: MetroIcons.glyph("chevron-right", (entryWrap.canClick && rowM.containsMouse) ? "#ffffff" : ThemeState.textMuted)
                                 }
                             }
 

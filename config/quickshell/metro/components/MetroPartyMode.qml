@@ -1006,7 +1006,7 @@ PanelWindow {
                 Image {
                     anchors.centerIn: parent
                     width: 14; height: 14; sourceSize: Qt.size(28, 28)
-                    source: MetroIcons.uri('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="#ffffff"><polygon points="19 20 9 12 19 4 19 20"/><rect x="5" y="4" width="2.5" height="16"/></svg>')
+                    source: MetroIcons.glyph("prev", "#ffffff")
                 }
 
                 MouseArea {
@@ -1027,11 +1027,7 @@ PanelWindow {
                 Image {
                     anchors.centerIn: parent
                     width: 14; height: 14; sourceSize: Qt.size(28, 28)
-                    source: MetroIcons.uri(
-                        SystemState.isPlaying
-                            ? '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="#ffffff"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>'
-                            : '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="#ffffff"><polygon points="6 4 20 12 6 20 6 4"/></svg>'
-                    )
+                    source: MetroIcons.glyph(SystemState.isPlaying ? "pause" : "play", "#ffffff")
                 }
 
                 MouseArea {
@@ -1052,7 +1048,7 @@ PanelWindow {
                 Image {
                     anchors.centerIn: parent
                     width: 14; height: 14; sourceSize: Qt.size(28, 28)
-                    source: MetroIcons.uri('<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="#ffffff"><polygon points="5 4 15 12 5 20 5 4"/><rect x="16.5" y="4" width="2.5" height="16"/></svg>')
+                    source: MetroIcons.glyph("next", "#ffffff")
                 }
 
                 MouseArea {

@@ -710,14 +710,12 @@ PanelWindow {
 
                 Image {
                     anchors.centerIn: parent
-                    width: 16
-                    height: 16
-                    sourceSize: Qt.size(32, 32)
-                    source: MetroIcons.uri(
-                        '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                        ThemeState.dangerColor.toString() +
-                        '" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><rect x="2" y="6" width="14" height="12"/><polygon points="16 10 22 7 22 17 16 14"/></svg>'
-                    )
+                    width: 17
+                    height: 17
+                    sourceSize: Qt.size(34, 34)
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                    source: MetroIcons.glyph("camera", ThemeState.dangerColor)
                 }
 
                 MouseArea {
@@ -742,14 +740,12 @@ PanelWindow {
 
                 Image {
                     anchors.centerIn: parent
-                    width: 16
-                    height: 16
-                    sourceSize: Qt.size(32, 32)
-                    source: MetroIcons.uri(
-                        '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                        ThemeState.dangerColor.toString() +
-                        '" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter"><rect x="2" y="6" width="14" height="12"/><polygon points="16 10 22 7 22 17 16 14"/></svg>'
-                    )
+                    width: 17
+                    height: 17
+                    sourceSize: Qt.size(34, 34)
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                    source: MetroIcons.glyph("camera", ThemeState.dangerColor)
                 }
 
                 MouseArea {
@@ -775,16 +771,12 @@ PanelWindow {
 
                 Image {
                     anchors.centerIn: parent
-                    width: 16
-                    height: 16
-                    sourceSize: Qt.size(32, 32)
-                    source: MetroIcons.uri(
-                        '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                        ThemeState.dangerColor.toString() +
-                        '" stroke-width="2" stroke-linecap="square"><rect x="2" y="3" width="20" height="14"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/><path d="M6.5 13.5a5 5 0 0 1 5-5"/><circle cx="6.5" cy="13.5" r="1.3" fill="' +
-                        ThemeState.dangerColor.toString() +
-                        '" stroke="none"/></svg>'
-                    )
+                    width: 17
+                    height: 17
+                    sourceSize: Qt.size(34, 34)
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                    source: MetroIcons.glyph("remote", ThemeState.dangerColor)
                 }
 
                 MouseArea {
@@ -809,16 +801,12 @@ PanelWindow {
 
                 Image {
                     anchors.centerIn: parent
-                    width: 16
-                    height: 16
-                    sourceSize: Qt.size(32, 32)
-                    source: MetroIcons.uri(
-                        '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" fill="none" stroke="' +
-                        ThemeState.dangerColor.toString() +
-                        '" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="' +
-                        ThemeState.dangerColor.toString() +
-                        '"/></svg>'
-                    )
+                    width: 17
+                    height: 17
+                    sourceSize: Qt.size(34, 34)
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                    source: MetroIcons.glyph("record", ThemeState.dangerColor)
                 }
 
                 MouseArea {
@@ -843,16 +831,14 @@ PanelWindow {
 
                 Image {
                     anchors.centerIn: parent
-                    width: 16
-                    height: 16
-                    sourceSize: Qt.size(32, 32)
-                    source: MetroIcons.uri(
-                        '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                        (SystemState.micSourceMuted ? ThemeState.textMuted.toString() : ThemeState.dangerColor.toString()) +
-                        '" stroke-width="2" stroke-linecap="square"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/>' +
-                        (SystemState.micSourceMuted ? ('<line x1="3" y1="3" x2="21" y2="21" stroke="' + ThemeState.dangerColor.toString() + '" stroke-width="2.2"/>') : '') +
-                        '</svg>'
-                    )
+                    width: 17
+                    height: 17
+                    sourceSize: Qt.size(34, 34)
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                    source: SystemState.micSourceMuted
+                        ? MetroIcons.glyph("mic-off", ThemeState.textMuted, '<path d="M30,3.41,28.59,2,2,28.59,3.41,30Z" fill="' + ThemeState.dangerColor.toString() + '"/>')
+                        : MetroIcons.glyph("mic", ThemeState.dangerColor)
                 }
 
                 Timer {
@@ -920,15 +906,14 @@ PanelWindow {
 
                 Image {
                     anchors.centerIn: parent
-                    width: 14
-                    height: 14
-                    sourceSize: Qt.size(14, 14)
-                    source: MetroIcons.uri(
-                        ThemeState.trayOpen
-                            ? '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' + ThemeState.hiAccentText + '" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>'
-                            : '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                              ThemeState.textMuted.toString() +
-                              '" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>'
+                    width: 15
+                    height: 15
+                    sourceSize: Qt.size(30, 30)
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                    source: MetroIcons.glyph(
+                        ThemeState.trayOpen ? "chevron-right" : "chevron-left",
+                        ThemeState.trayOpen ? ThemeState.hiAccentText : ThemeState.textMuted
                     )
                 }
 
@@ -956,14 +941,12 @@ PanelWindow {
 
                 Image {
                     anchors.centerIn: parent
-                    width: 15
-                    height: 15
-                    sourceSize: Qt.size(15, 15)
-                    source: MetroIcons.uri(
-                        '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                        (usbMouse.containsMouse ? ThemeState.hiAccentText : ThemeState.text.toString()) +
-                        '" stroke-width="2"><line x1="12" y1="2" x2="12" y2="19"/><polyline points="9 5 12 2 15 5"/><circle cx="12" cy="20" r="2"/><path d="M12 14l5-3V8"/><rect x="15.5" y="5.5" width="3" height="3"/><path d="M12 16l-5-3v-2"/><circle cx="7" cy="9.5" r="1.5"/></svg>'
-                    )
+                    width: 16
+                    height: 16
+                    sourceSize: Qt.size(32, 32)
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                    source: MetroIcons.glyph("usb", usbMouse.containsMouse ? ThemeState.hiAccentText : ThemeState.text)
                 }
 
                 Rectangle {
@@ -1094,17 +1077,14 @@ PanelWindow {
 
                         Image {
                             anchors.centerIn: parent
-                            width: 15
-                            height: 15
-                            sourceSize: Qt.size(15, 15)
-                            source: MetroIcons.uri(
-                                '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                                (ThemeState.actionCenterOpen ? ThemeState.hiAccentText : (SystemState.wifiConnected ? ThemeState.text.toString() : ThemeState.textMuted.toString())) +
-                                '" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/>' +
-                                '<path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>' +
-                                '<circle cx="12" cy="19.5" r="1" fill="' +
-                                (ThemeState.actionCenterOpen ? ThemeState.hiAccentText : (SystemState.wifiConnected ? ThemeState.text.toString() : ThemeState.textMuted.toString())) +
-                                '"/></svg>'
+                            width: 16
+                            height: 16
+                            sourceSize: Qt.size(32, 32)
+                            fillMode: Image.PreserveAspectFit
+                            smooth: true
+                            source: MetroIcons.glyph(
+                                SystemState.wifiConnected ? "wifi" : "wifi-off",
+                                ThemeState.actionCenterOpen ? ThemeState.hiAccentText : (SystemState.wifiConnected ? ThemeState.text : ThemeState.textMuted)
                             )
                         }
                     }
@@ -1116,9 +1096,11 @@ PanelWindow {
 
                         Image {
                             anchors.centerIn: parent
-                            width: 15
-                            height: 15
-                            sourceSize: Qt.size(30, 30)
+                            width: 16
+                            height: 16
+                            sourceSize: Qt.size(32, 32)
+                            fillMode: Image.PreserveAspectFit
+                            smooth: true
                             source: {
                                 const muted = SystemState.audioMuted;
                                 const vol = SystemState.volumePercent;
@@ -1130,18 +1112,8 @@ PanelWindow {
                                         : (boosted
                                             ? ThemeState.warningColor
                                             : (vol <= 0 ? ThemeState.textMuted.toString() : ThemeState.text.toString())));
-                                let waves = "";
-                                if (muted) {
-                                    waves = '<line x1="16" y1="9" x2="22" y2="15"/><line x1="22" y1="9" x2="16" y2="15"/>';
-                                } else if (vol >= 50) {
-                                    waves = '<path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>';
-                                } else if (vol > 0) {
-                                    waves = '<path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>';
-                                }
-                                return MetroIcons.uri(
-                                    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                                    col + '" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>' + waves + '</svg>'
-                                );
+                                const g = muted ? "volume-mute" : (vol >= 50 ? "volume-up" : "volume-down");
+                                return MetroIcons.glyph(g, col);
                             }
                         }
                     }

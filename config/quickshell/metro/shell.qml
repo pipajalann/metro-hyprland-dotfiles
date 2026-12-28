@@ -700,29 +700,13 @@ ShellRoot {
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
-        function osdIconUri() {
-            const k = ThemeState.osdIcon;
-            let stroke = ThemeState.textMuted.toString();
-            let body = "";
-            if (k === "audio-mute") {
-                stroke = ThemeState.dangerColor;
-                body = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="16" y1="9" x2="22" y2="15"/><line x1="22" y1="9" x2="16" y2="15"/>';
-            } else if (k === "mic-mute") {
-                stroke = ThemeState.dangerColor;
-                body = '<line x1="2" y1="2" x2="22" y2="22"/><path d="M18.89 13.23A7.12 7.12 0 0 0 19 12v-2"/><path d="M5 10v2a7 7 0 0 0 12 5"/><path d="M15 9.34V5a3 3 0 0 0-5.68-1.33"/><path d="M9 9v3a3 3 0 0 0 5.12 2.12"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/>';
-            } else if (k === "mic-on") {
-                stroke = ThemeState.hiAccentText;
-                body = '<rect x="9" y="2" width="6" height="11" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/>';
-            } else if (k === "caps-on") {
-                stroke = ThemeState.hiAccentText;
-                body = '<polygon points="12 4 4 13 8.5 13 8.5 16 15.5 16 15.5 13 20 13 12 4"/><rect x="7" y="19" width="10" height="2" fill="' + ThemeState.hiAccentText + '" stroke="none"/>';
-            } else if (k === "caps-off") {
-                stroke = ThemeState.textMuted.toString();
-                body = '<polygon points="12 4 4 13 8.5 13 8.5 16 15.5 16 15.5 13 20 13 12 4"/><line x1="7" y1="20" x2="17" y2="20"/><line x1="4" y1="4" x2="20" y2="20"/>';
-            }
-            if (!body) return "";
-            const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' + stroke + '" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">' + body + '</svg>';
-            return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+        function osdIconUri(iconKey, dangerCol, accentText, mutedCol) {
+            if (iconKey === "audio-mute") return MetroIcons.glyph("volume-mute", dangerCol);
+            if (iconKey === "mic-mute") return MetroIcons.glyph("mic-off", dangerCol);
+            if (iconKey === "mic-on") return MetroIcons.glyph("mic", accentText);
+            if (iconKey === "caps-on") return MetroIcons.glyph("character-upper-case", accentText);
+            if (iconKey === "caps-off") return MetroIcons.glyph("character-lower-case", mutedCol);
+            return "";
         }
 
         Rectangle {
@@ -743,7 +727,9 @@ ShellRoot {
                 sourceSize: Qt.size(48, 48)
                 fillMode: Image.PreserveAspectFit
                 smooth: true
-                source: osdWindow.isIconMode ? osdWindow.osdIconUri() : ""
+                source: osdWindow.isIconMode
+                    ? osdWindow.osdIconUri(ThemeState.osdIcon, ThemeState.dangerColor, ThemeState.hiAccentText, ThemeState.textMuted)
+                    : ""
             }
 
             // Progress bar mode (Volume / Brightness)

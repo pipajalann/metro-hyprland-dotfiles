@@ -137,7 +137,7 @@ PanelWindow {
         id: qtRoot
         property string title: ""
         property string subTitle: ""
-        property string iconSvg: ""
+        property string glyphName: ""
         property bool active: false
         property bool keyFocused: false
         signal clicked()
@@ -161,13 +161,15 @@ PanelWindow {
         Image {
             anchors.top: parent.top
             anchors.left: parent.left
-            anchors.topMargin: 11
-            anchors.leftMargin: 12
-            width: 17
-            height: 17
-            sourceSize: Qt.size(17, 17)
-            source: qtRoot.iconSvg.length > 0
-                ? MetroIcons.uri(qtRoot.iconSvg.replace(/#ffffff/gi, qtRoot.fgHex))
+            anchors.topMargin: 10
+            anchors.leftMargin: 11
+            width: 20
+            height: 20
+            sourceSize: Qt.size(40, 40)
+            fillMode: Image.PreserveAspectFit
+            smooth: true
+            source: qtRoot.glyphName.length > 0
+                ? MetroIcons.glyph(qtRoot.glyphName, qtRoot.fgHex)
                 : ""
         }
 
@@ -431,18 +433,8 @@ PanelWindow {
                                             const muted = SystemState.audioMuted;
                                             const vol = SystemState.volumePercent;
                                             const col = muted ? ThemeState.dangerColor : (SystemState.volumeBoosted ? ThemeState.warningColor : ThemeState.text.toString());
-                                            let waves = "";
-                                            if (muted) {
-                                                waves = '<line x1="16" y1="9" x2="22" y2="15"/><line x1="22" y1="9" x2="16" y2="15"/>';
-                                            } else if (vol >= 50) {
-                                                waves = '<path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>';
-                                            } else if (vol > 0) {
-                                                waves = '<path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>';
-                                            }
-                                            return MetroIcons.uri(
-                                                '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                                                col + '" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>' + waves + '</svg>'
-                                            );
+                                            const g = muted ? "volume-mute" : (vol >= 50 ? "volume-up" : "volume-down");
+                                            return MetroIcons.glyph(g, col);
                                         }
                                     }
 
@@ -617,11 +609,7 @@ PanelWindow {
                                         sourceSize: Qt.size(36, 36)
                                         fillMode: Image.PreserveAspectFit
                                         smooth: true
-                                        source: MetroIcons.uri(
-                                            '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                                            ThemeState.text.toString() +
-                                            '" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>'
-                                        )
+                                        source: MetroIcons.glyph("sun", ThemeState.text)
                                     }
 
                                     Text {
@@ -648,11 +636,7 @@ PanelWindow {
                                         sourceSize: Qt.size(36, 36)
                                         fillMode: Image.PreserveAspectFit
                                         smooth: true
-                                        source: MetroIcons.uri(
-                                            '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                                            (ThemeState.nightLightEnabled ? ThemeState.hiAccent.toString() : ThemeState.text.toString()) +
-                                            '" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>'
-                                        )
+                                        source: MetroIcons.glyph("moon", ThemeState.nightLightEnabled ? ThemeState.hiAccent : ThemeState.text)
                                     }
 
                                     Text {
@@ -815,12 +799,8 @@ PanelWindow {
                             anchors.centerIn: parent
                             width: 20
                             height: 20
-                            sourceSize: Qt.size(20, 20)
-                            source: MetroIcons.uri(
-                                '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                                ThemeState.accentColor.toString() +
-                                '" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>'
-                            )
+                            sourceSize: Qt.size(40, 40)
+                            source: MetroIcons.glyph("music", ThemeState.accentColor)
                         }
                     }
 
@@ -864,14 +844,12 @@ PanelWindow {
 
                             Image {
                                 anchors.centerIn: parent
-                                width: 14
-                                height: 14
-                                sourceSize: Qt.size(14, 14)
-                                source: MetroIcons.uri(
-                                    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="' +
-                                    ThemeState.text.toString() +
-                                    '"><polygon points="19 20 9 12 19 4 19 20"/><rect x="5" y="4" width="2.5" height="16"/></svg>'
-                                )
+                                width: 15
+                                height: 15
+                                sourceSize: Qt.size(30, 30)
+                                fillMode: Image.PreserveAspectFit
+                                smooth: true
+                                source: MetroIcons.glyph("prev", ThemeState.text)
                             }
 
                             MouseArea {
@@ -893,15 +871,14 @@ PanelWindow {
 
                             Image {
                                 anchors.centerIn: parent
-                                width: 14
-                                height: 14
-                                sourceSize: Qt.size(14, 14)
-                                source: MetroIcons.uri(
-                                    SystemState.isPlaying
-                                        ? '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="' + ThemeState.hiAccentText + '"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>'
-                                        : '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="' +
-                                          (playM.containsMouse ? ThemeState.hiAccentText : ThemeState.text.toString()) +
-                                          '"><polygon points="6 4 20 12 6 20 6 4"/></svg>'
+                                width: 15
+                                height: 15
+                                sourceSize: Qt.size(30, 30)
+                                fillMode: Image.PreserveAspectFit
+                                smooth: true
+                                source: MetroIcons.glyph(
+                                    SystemState.isPlaying ? "pause" : "play",
+                                    (SystemState.isPlaying || playM.containsMouse) ? ThemeState.hiAccentText : ThemeState.text
                                 )
                             }
 
@@ -922,14 +899,12 @@ PanelWindow {
 
                             Image {
                                 anchors.centerIn: parent
-                                width: 14
-                                height: 14
-                                sourceSize: Qt.size(14, 14)
-                                source: MetroIcons.uri(
-                                    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="' +
-                                    ThemeState.text.toString() +
-                                    '"><polygon points="5 4 15 12 5 20 5 4"/><rect x="16.5" y="4" width="2.5" height="16"/></svg>'
-                                )
+                                width: 15
+                                height: 15
+                                sourceSize: Qt.size(30, 30)
+                                fillMode: Image.PreserveAspectFit
+                                smooth: true
+                                source: MetroIcons.glyph("next", ThemeState.text)
                             }
 
                             MouseArea {
@@ -974,14 +949,12 @@ PanelWindow {
                             spacing: 8
 
                             Image {
-                                width: 15
-                                height: 15
-                                sourceSize: Qt.size(15, 15)
-                                source: MetroIcons.uri(
-                                    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                                    ThemeState.accentColor.toString() +
-                                    '" stroke-width="2"><line x1="12" y1="2" x2="12" y2="19"/><polyline points="9 5 12 2 15 5"/><circle cx="12" cy="20" r="2"/><path d="M12 14l5-3V8"/><rect x="15.5" y="5.5" width="3" height="3"/><path d="M12 16l-5-3v-2"/><circle cx="7" cy="9.5" r="1.5"/></svg>'
-                                )
+                                Layout.preferredWidth: 16
+                                Layout.preferredHeight: 16
+                                sourceSize: Qt.size(32, 32)
+                                fillMode: Image.PreserveAspectFit
+                                smooth: true
+                                source: MetroIcons.glyph("usb", ThemeState.hiAccent)
                             }
 
                             ColumnLayout {
@@ -1143,7 +1116,7 @@ PanelWindow {
                         keyFocused: panel.kbFocus === 2
                         subTitle: (panel.wifiEnabled && SystemState.wifiConnected) ? SystemState.wifiSsid : (panel.wifiEnabled ? "On" : "Off")
                         active: panel.wifiEnabled
-                        iconSvg: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="19.5" r="1" fill="#ffffff"/></svg>'
+                        glyphName: panel.wifiEnabled ? "wifi" : "wifi-off"
                         onClicked: panel.toggleWifiRadio()
                         onRightClicked: ThemeState.toggleWifi()
                     }
@@ -1153,7 +1126,7 @@ PanelWindow {
                         keyFocused: panel.kbFocus === 3
                         subTitle: panel.btConnectedLabel.length > 0 ? panel.btConnectedLabel : (panel.btEnabled ? "On" : "Off")
                         active: panel.btEnabled
-                        iconSvg: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/></svg>'
+                        glyphName: "bluetooth"
                         onClicked: panel.toggleBtPower()
                         onRightClicked: ThemeState.toggleBluetooth()
                     }
@@ -1163,7 +1136,7 @@ PanelWindow {
                         keyFocused: panel.kbFocus === 4
                         subTitle: ThemeState.hotspotBusy ? "Starting..." : (ThemeState.hotspotActive ? ThemeState.hotspotSsid : "Off")
                         active: ThemeState.hotspotActive
-                        iconSvg: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2"><circle cx="12" cy="12" r="2" fill="#ffffff"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49"/><path d="M7.76 16.24a6 6 0 0 1 0-8.49"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M4.93 19.07a10 10 0 0 1 0-14.14"/></svg>'
+                        glyphName: "hotspot"
                         onClicked: ThemeState.toggleHotspot()
                         onRightClicked: ThemeState.toggleHotspotPanel()
                     }
@@ -1173,7 +1146,7 @@ PanelWindow {
                         keyFocused: panel.kbFocus === 5
                         subTitle: panel.airplaneOn ? "On" : "Off"
                         active: panel.airplaneOn
-                        iconSvg: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg>'
+                        glyphName: "airplane"
                         onClicked: panel.toggleAirplane()
                     }
 
@@ -1182,7 +1155,7 @@ PanelWindow {
                         keyFocused: panel.kbFocus === 6
                         subTitle: SystemState.audioMuted ? "Off" : (SystemState.volumePercent + "%")
                         active: !SystemState.audioMuted
-                        iconSvg: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>' + (SystemState.audioMuted ? '<line x1="16" y1="9" x2="22" y2="15"/><line x1="22" y1="9" x2="16" y2="15"/>' : '<path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>') + '</svg>'
+                        glyphName: SystemState.audioMuted ? "volume-mute" : (SystemState.volumePercent >= 50 ? "volume-up" : "volume-down")
                         onClicked: SystemState.toggleMute()
                         onRightClicked: ThemeState.toggleAudio()
                         onWheelMoved: function(dy) {
@@ -1197,7 +1170,7 @@ PanelWindow {
                             ? "On"
                             : (SystemState.autoKeepAwake ? ("Auto: " + SystemState.autoKeepAwakeReason) : (SystemState.keepAwake ? "On" : "Off"))
                         active: SystemState.keepAwakeEffective || SystemState.keepAwake
-                        iconSvg: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="2" x2="6" y2="5"/><line x1="10" y1="2" x2="10" y2="5"/><line x1="14" y1="2" x2="14" y2="5"/></svg>'
+                        glyphName: "coffee"
                         onClicked: SystemState.toggleKeepAwake()
                     }
 
@@ -1208,7 +1181,7 @@ PanelWindow {
                             ? "Performance"
                             : (SystemState.powerProfile === "power-saver" ? "Power Saver" : "Balanced")
                         active: SystemState.powerProfile === "performance" || SystemState.powerProfile === "power-saver"
-                        iconSvg: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>'
+                        glyphName: "flash"
                         onClicked: SystemState.cyclePowerProfile()
                         onRightClicked: function(gx, gy) {
                             ctxMenu.open(gx, gy, [
@@ -1233,7 +1206,7 @@ PanelWindow {
                         keyFocused: panel.kbFocus === 9
                         subTitle: ThemeState.dndEnabled ? "On" : "Off"
                         active: ThemeState.dndEnabled
-                        iconSvg: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>'
+                        glyphName: "notifications-paused"
                         onClicked: ThemeState.toggleDnd()
                     }
 
@@ -1241,7 +1214,7 @@ PanelWindow {
                         title: "Clipboard"
                         keyFocused: panel.kbFocus === 10
                         active: false
-                        iconSvg: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>'
+                        glyphName: "clipboard"
                         onClicked: ThemeState.toggleClipboard()
                         onRightClicked: ThemeState.toggleClipboard()
                     }
@@ -1251,7 +1224,7 @@ PanelWindow {
                         keyFocused: panel.kbFocus === 11
                         subTitle: ThemeState.kdeConnectConnected ? (ThemeState.kdeConnectSummary || "Connected") : "Share / Phone"
                         active: ThemeState.kdeConnectConnected
-                        iconSvg: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="1"/><line x1="11" y1="18" x2="13" y2="18"/></svg>'
+                        glyphName: "mobile-view"
                         onClicked: ThemeState.toggleKdeConnect()
                         onRightClicked: function(gx, gy) {
                             ctxMenu.open(gx, gy, [
@@ -1272,7 +1245,7 @@ PanelWindow {
                         keyFocused: panel.kbFocus === 12
                         subTitle: ThemeState.activeDevPortCount > 0 ? (ThemeState.activeDevPortCount + " active") : "Idle"
                         active: ThemeState.activeDevPortCount > 0
-                        iconSvg: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2"><rect x="3" y="4" width="18" height="6"/><rect x="3" y="14" width="18" height="6"/><line x1="7" y1="7" x2="7.01" y2="7"/><line x1="7" y1="17" x2="7.01" y2="17"/></svg>'
+                        glyphName: "ports"
                         onClicked: ThemeState.togglePorts()
                         onRightClicked: ThemeState.togglePorts()
                     }
@@ -1281,7 +1254,7 @@ PanelWindow {
                         title: "All settings"
                         keyFocused: panel.kbFocus === 13
                         active: false
-                        iconSvg: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'
+                        glyphName: "settings"
                         onClicked: {
                             ThemeState.closeActionCenter();
                             ThemeState.openTheme();

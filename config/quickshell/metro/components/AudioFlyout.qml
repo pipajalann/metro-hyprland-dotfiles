@@ -284,12 +284,10 @@ PanelWindow {
                         anchors.centerIn: parent
                         width: 16
                         height: 16
-                        sourceSize: Qt.size(16, 16)
-                        source: MetroIcons.uri(
-                            '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                            (backM.containsMouse ? '#ffffff' : ThemeState.text.toString()) +
-                            '" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>'
-                        )
+                        sourceSize: Qt.size(32, 32)
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        source: MetroIcons.glyph("chevron-left", backM.containsMouse ? "#ffffff" : ThemeState.text)
                     }
 
                     MouseArea {
@@ -373,25 +371,18 @@ PanelWindow {
                                     spacing: 10
 
                                     Image {
-                                        width: 16
-                                        height: 16
-                                        sourceSize: Qt.size(32, 32)
+                                        Layout.preferredWidth: 18
+                                        Layout.preferredHeight: 18
+                                        Layout.alignment: Qt.AlignVCenter
+                                        sourceSize: Qt.size(36, 36)
+                                        fillMode: Image.PreserveAspectFit
+                                        smooth: true
                                         source: {
                                             const muted = SystemState.audioMuted;
                                             const vol = SystemState.volumePercent;
                                             const col = muted ? "#e51400" : (SystemState.volumeBoosted ? "#f0a30a" : ThemeState.text.toString());
-                                            let waves = "";
-                                            if (muted) {
-                                                waves = '<line x1="16" y1="9" x2="22" y2="15"/><line x1="22" y1="9" x2="16" y2="15"/>';
-                                            } else if (vol >= 50) {
-                                                waves = '<path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>';
-                                            } else if (vol > 0) {
-                                                waves = '<path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>';
-                                            }
-                                            return MetroIcons.uri(
-                                                '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                                                col + '" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>' + waves + '</svg>'
-                                            );
+                                            const g = muted ? "volume-mute" : (vol >= 50 ? "volume-up" : "volume-down");
+                                            return MetroIcons.glyph(g, col);
                                         }
 
                                         MouseArea {
@@ -482,16 +473,15 @@ PanelWindow {
                                     spacing: 10
 
                                     Image {
-                                        width: 16
-                                        height: 16
-                                        sourceSize: Qt.size(16, 16)
-                                        source: MetroIcons.uri(
-                                            '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                                            (panel.micMuted ? '#e51400' : ThemeState.text.toString()) +
-                                            '" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/>' +
-                                            (panel.micMuted ? '<line x1="2" y1="2" x2="22" y2="22"/>' : '') +
-                                            '</svg>'
-                                        )
+                                        Layout.preferredWidth: 18
+                                        Layout.preferredHeight: 18
+                                        Layout.alignment: Qt.AlignVCenter
+                                        sourceSize: Qt.size(36, 36)
+                                        fillMode: Image.PreserveAspectFit
+                                        smooth: true
+                                        source: panel.micMuted
+                                            ? MetroIcons.glyph("mic-off", "#e51400")
+                                            : MetroIcons.glyph("mic", ThemeState.text)
 
                                         MouseArea {
                                             anchors.fill: parent
@@ -688,15 +678,10 @@ PanelWindow {
                                                 anchors.centerIn: parent
                                                 width: 14
                                                 height: 14
-                                                sourceSize: Qt.size(14, 14)
-                                                source: MetroIcons.uri(
-                                                    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                                                    (appCard.modelData.muted ? '#e51400' : ThemeState.text.toString()) +
-                                                    '" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>' +
-                                                    (appCard.modelData.muted
-                                                        ? '<line x1="16" y1="9" x2="22" y2="15"/><line x1="22" y1="9" x2="16" y2="15"/>'
-                                                        : '<path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>') +
-                                                    '</svg>'
+                                                sourceSize: Qt.size(28, 28)
+                                                source: MetroIcons.glyph(
+                                                    appCard.modelData.muted ? "volume-mute" : "volume-down",
+                                                    appCard.modelData.muted ? "#e51400" : ThemeState.text
                                                 )
                                             }
 

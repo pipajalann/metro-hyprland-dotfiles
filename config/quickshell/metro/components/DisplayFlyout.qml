@@ -41,35 +41,35 @@ PanelWindow {
             title: "Duplicate (Mirror)",
             sub: "Same screen on laptop & projector",
             needsExt: true,
-            icon: '<rect x="2" y="5" width="13" height="10"/><rect x="9" y="9" width="13" height="10" fill="none"/>'
+            icon: "copy"
         },
         {
             id: "extend-right",
             title: "Extend Right",
             sub: "Projector on the right (Presenter View)",
             needsExt: true,
-            icon: '<rect x="1.5" y="6" width="9" height="10"/><rect x="13.5" y="6" width="9" height="10"/><line x1="6" y1="19" x2="18" y2="19"/>'
+            icon: "split-screen"
         },
         {
             id: "extend-left",
             title: "Extend Left",
             sub: "Projector on the left",
             needsExt: true,
-            icon: '<rect x="13.5" y="6" width="9" height="10"/><rect x="1.5" y="6" width="9" height="10"/><polyline points="8 19 4 19"/>'
+            icon: "split-screen"
         },
         {
             id: "external",
             title: "Second Screen Only",
             sub: "Display on HDMI / Projector only",
             needsExt: true,
-            icon: '<rect x="3" y="4" width="18" height="12"/><line x1="8" y1="20" x2="16" y2="20"/><line x1="12" y1="16" x2="12" y2="20"/>'
+            icon: "screen"
         },
         {
             id: "laptop",
             title: "Laptop Screen Only",
             sub: "Use internal laptop display only",
             needsExt: false,
-            icon: '<rect x="4" y="5" width="16" height="11"/><line x1="2" y1="19" x2="22" y2="19"/>'
+            icon: "laptop"
         }
     ]
 
@@ -238,12 +238,8 @@ PanelWindow {
                         anchors.centerIn: parent
                         width: 15
                         height: 15
-                        sourceSize: Qt.size(15, 15)
-                        source: MetroIcons.uri(
-                            '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                            (refDispM.containsMouse ? '#ffffff' : ThemeState.text.toString()) +
-                            '" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>'
-                        )
+                        sourceSize: Qt.size(30, 30)
+                        source: MetroIcons.glyph("refresh", refDispM.containsMouse ? "#ffffff" : ThemeState.text)
                     }
 
                     MouseArea {
@@ -312,12 +308,8 @@ PanelWindow {
                     Image {
                         width: 18
                         height: 18
-                        sourceSize: Qt.size(18, 18)
-                        source: MetroIcons.uri(
-                            '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                            (ThemeState.presentationModeActive ? '#ffffff' : ThemeState.accentColor.toString()) +
-                            '" stroke-width="2"><rect x="2" y="3" width="20" height="14"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>'
-                        )
+                        sourceSize: Qt.size(36, 36)
+                        source: MetroIcons.glyph("screen", ThemeState.presentationModeActive ? "#ffffff" : ThemeState.accentColor)
                     }
 
                     ColumnLayout {
@@ -401,12 +393,8 @@ PanelWindow {
                             Image {
                                 width: 22
                                 height: 22
-                                sourceSize: Qt.size(22, 22)
-                                source: MetroIcons.uri(
-                                    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                                    (modeCard.isActive ? '#ffffff' : ThemeState.text.toString()) +
-                                    '" stroke-width="1.8">' + modeCard.modelData.icon + '</svg>'
-                                )
+                                sourceSize: Qt.size(44, 44)
+                                source: MetroIcons.glyph(modeCard.modelData.icon, modeCard.isActive ? "#ffffff" : ThemeState.text)
                             }
 
                             ColumnLayout {

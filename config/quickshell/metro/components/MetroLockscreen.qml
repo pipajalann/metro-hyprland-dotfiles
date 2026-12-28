@@ -673,20 +673,9 @@ Scope {
                                         smooth: true
                                         opacity: root.authenticating ? 0.45 : (fpProc.running ? 1.0 : 0.42)
                                         Behavior on opacity { NumberAnimation { duration: 180 } }
-                                        source: MetroIcons.uri(
-                                            '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                                            (fpProc.running ? ThemeState.hiAccent.toString() : keyCatcher.fgMuted.toString()) +
-                                            '" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">' +
-                                            '<path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/>' +
-                                            '<path d="M14 13.12c0 2.38 0 6.38-1 8.88"/>' +
-                                            '<path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/>' +
-                                            '<path d="M2 12a10 10 0 0 1 18-6"/>' +
-                                            '<path d="M2 16h.01"/>' +
-                                            '<path d="M21.8 16c.2-2 .131-5.354 0-6"/>' +
-                                            '<path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/>' +
-                                            '<path d="M8.65 22c.21-.66.45-1.32.57-2"/>' +
-                                            '<path d="M9 6.8a6 6 0 0 1 9 5.2v2"/>' +
-                                            '</svg>'
+                                        source: MetroIcons.glyph(
+                                            "fingerprint",
+                                            fpProc.running ? ThemeState.hiAccent : keyCatcher.fgMuted
                                         )
                                     }
                                 }
@@ -942,11 +931,7 @@ Scope {
                                             sourceSize: Qt.size(44, 44)
                                             smooth: true
                                             opacity: lockPrevM.containsMouse ? 1.0 : 0.78
-                                            source: MetroIcons.uri(
-                                                '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="' +
-                                                (lockPrevM.containsMouse ? ThemeState.hiAccent.toString() : keyCatcher.fgMain.toString()) +
-                                                '"><polygon points="19 20 9 12 19 4 19 20"/><rect x="5" y="4" width="2.5" height="16"/></svg>'
-                                            )
+                                            source: MetroIcons.glyph("prev", lockPrevM.containsMouse ? ThemeState.hiAccent : keyCatcher.fgMain)
                                         }
 
                                         MouseArea {
@@ -971,15 +956,7 @@ Scope {
                                             height: 28
                                             sourceSize: Qt.size(56, 56)
                                             smooth: true
-                                            source: MetroIcons.uri(
-                                                SystemState.isPlaying
-                                                    ? '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="' +
-                                                      (lockPlayM.containsMouse ? ThemeState.hiAccent.toString() : keyCatcher.fgMain.toString()) +
-                                                      '"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>'
-                                                    : '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="' +
-                                                      (lockPlayM.containsMouse ? ThemeState.hiAccent.toString() : keyCatcher.fgMain.toString()) +
-                                                      '"><polygon points="6 4 20 12 6 20 6 4"/></svg>'
-                                            )
+                                            source: MetroIcons.glyph(SystemState.isPlaying ? "pause" : "play", lockPlayM.containsMouse ? ThemeState.hiAccent : keyCatcher.fgMain)
                                         }
 
                                         MouseArea {
@@ -1005,11 +982,7 @@ Scope {
                                             sourceSize: Qt.size(44, 44)
                                             smooth: true
                                             opacity: lockNextM.containsMouse ? 1.0 : 0.78
-                                            source: MetroIcons.uri(
-                                                '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="' +
-                                                (lockNextM.containsMouse ? ThemeState.hiAccent.toString() : keyCatcher.fgMain.toString()) +
-                                                '"><polygon points="5 4 15 12 5 20 5 4"/><rect x="16.5" y="4" width="2.5" height="16"/></svg>'
-                                            )
+                                            source: MetroIcons.glyph("next", lockNextM.containsMouse ? ThemeState.hiAccent : keyCatcher.fgMain)
                                         }
 
                                         MouseArea {
@@ -1091,11 +1064,7 @@ Scope {
                                 width: 18
                                 height: 18
                                 sourceSize: Qt.size(36, 36)
-                                source: MetroIcons.uri(
-                                    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                                    keyCatcher.fgMain.toString() +
-                                    '" stroke-width="2" stroke-linecap="square"><polyline points="18 15 12 9 6 15"/></svg>'
-                                )
+                                source: MetroIcons.glyph("chevron-up", keyCatcher.fgMain)
                             }
 
                             Text {

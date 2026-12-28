@@ -214,12 +214,10 @@ PanelWindow {
                         anchors.centerIn: parent
                         width: 16
                         height: 16
-                        sourceSize: Qt.size(16, 16)
-                        source: MetroIcons.uri(
-                            '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                            (backM.containsMouse ? '#ffffff' : ThemeState.text.toString()) +
-                            '" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>'
-                        )
+                        sourceSize: Qt.size(32, 32)
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        source: MetroIcons.glyph("chevron-left", backM.containsMouse ? "#ffffff" : ThemeState.text)
                     }
 
                     MouseArea {
@@ -248,14 +246,12 @@ PanelWindow {
 
                     Image {
                         anchors.centerIn: parent
-                        width: 15
-                        height: 15
-                        sourceSize: Qt.size(15, 15)
-                        source: MetroIcons.uri(
-                            '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                            ((panel.loading || refreshM.containsMouse) ? '#ffffff' : ThemeState.text.toString()) +
-                            '" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>'
-                        )
+                        width: 16
+                        height: 16
+                        sourceSize: Qt.size(32, 32)
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        source: MetroIcons.glyph("refresh", (panel.loading || refreshM.containsMouse) ? "#ffffff" : ThemeState.text)
                     }
 
                     MouseArea {
@@ -455,12 +451,8 @@ PanelWindow {
                                         anchors.centerIn: parent
                                         width: 14
                                         height: 14
-                                        sourceSize: Qt.size(14, 14)
-                                        source: MetroIcons.uri(
-                                            '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                                            (openBtnM.containsMouse ? '#ffffff' : ThemeState.text.toString()) +
-                                            '" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>'
-                                        )
+                                        sourceSize: Qt.size(28, 28)
+                                        source: MetroIcons.glyph("external", openBtnM.containsMouse ? "#ffffff" : ThemeState.text)
                                     }
 
                                     MouseArea {
@@ -483,12 +475,8 @@ PanelWindow {
                                         anchors.centerIn: parent
                                         width: 14
                                         height: 14
-                                        sourceSize: Qt.size(14, 14)
-                                        source: MetroIcons.uri(
-                                            '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                                            (copyBtnM.containsMouse ? '#ffffff' : ThemeState.text.toString()) +
-                                            '" stroke-width="2"><rect x="9" y="9" width="13" height="13"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>'
-                                        )
+                                        sourceSize: Qt.size(28, 28)
+                                        source: MetroIcons.glyph("copy", copyBtnM.containsMouse ? "#ffffff" : ThemeState.text)
                                     }
 
                                     MouseArea {
@@ -516,12 +504,8 @@ PanelWindow {
                                         anchors.centerIn: parent
                                         width: 14
                                         height: 14
-                                        sourceSize: Qt.size(14, 14)
-                                        source: MetroIcons.uri(
-                                            '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                                            (stopBtnM.containsMouse ? '#ffffff' : ThemeState.text.toString()) +
-                                            '" stroke-width="2"><rect x="6" y="6" width="12" height="12"/></svg>'
-                                        )
+                                        sourceSize: Qt.size(28, 28)
+                                        source: MetroIcons.glyph("stop", stopBtnM.containsMouse ? "#ffffff" : ThemeState.text)
                                     }
 
                                     MouseArea {
@@ -548,12 +532,8 @@ PanelWindow {
                         width: 38
                         height: 38
                         opacity: 0.42
-                        sourceSize: Qt.size(38, 38)
-                        source: MetroIcons.uri(
-                            '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                            ThemeState.textMuted.toString() +
-                            '" stroke-width="1.6"><rect x="3" y="4" width="18" height="6"/><rect x="3" y="14" width="18" height="6"/><line x1="7" y1="7" x2="7.01" y2="7"/><line x1="7" y1="17" x2="7.01" y2="17"/></svg>'
-                        )
+                        sourceSize: Qt.size(76, 76)
+                        source: MetroIcons.glyph("ports", ThemeState.textMuted)
                     }
 
                     Text {

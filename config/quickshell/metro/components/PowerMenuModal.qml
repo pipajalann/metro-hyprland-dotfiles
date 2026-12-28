@@ -34,51 +34,47 @@ PanelWindow {
             label: "Lock",
             danger: false,
             needsConfirm: false,
-            icon: '<rect x="5" y="11" width="14" height="10"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1.2" fill="currentColor" stroke="none"/>'
+            icon: "lock"
         },
         {
             id: "shutdown",
             label: "Shutdown",
             danger: true,
             needsConfirm: true,
-            icon: '<line x1="12" y1="2" x2="12" y2="12"/><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/>'
+            icon: "power"
         },
         {
             id: "suspend",
             label: "Suspend",
             danger: false,
             needsConfirm: false,
-            icon: '<circle cx="12" cy="12" r="9"/><line x1="9.5" y1="8.5" x2="9.5" y2="15.5"/><line x1="14.5" y1="8.5" x2="14.5" y2="15.5"/>'
+            icon: "pause-outline"
         },
         {
             id: "reboot",
             label: "Reboot",
             danger: false,
             needsConfirm: true,
-            icon: '<polyline points="23 4 23 10 17 10"/><path d="M20.5 15A9 9 0 1 1 21.3 8.5L23 10"/>'
+            icon: "restart"
         },
         {
             id: "logout",
             label: "Logout",
             danger: false,
             needsConfirm: true,
-            icon: '<path d="M9 21H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>'
+            icon: "logout"
         },
         {
             id: "hibernate",
             label: "Hibernate",
             danger: false,
             needsConfirm: false,
-            icon: '<circle cx="12" cy="12" r="9"/><line x1="12" y1="7.5" x2="12" y2="16.5"/>'
+            icon: "moon"
         }
     ]
 
-    function iconUri(rawBody, colorHex) {
-        const c = String(colorHex || "#ffffff");
-        const body = rawBody.replace(/currentColor/g, c);
-        const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="' +
-            c + '" stroke-width="1.65" stroke-linecap="square" stroke-linejoin="miter">' + body + '</svg>';
-        return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+    function iconUri(glyphName, colorHex) {
+        return MetroIcons.glyph(glyphName, colorHex || "#ffffff");
     }
 
     function moveSelection(dx, dy) {
