@@ -144,8 +144,9 @@ case "$TARGET" in
         systemctl enable --now tailscaled >/dev/null 2>&1 || true
         sleep 0.6
         if ! tailscale ip -4 >/dev/null 2>&1; then
-            LOG_FILE="/tmp/metro-ts-up.log"
-            rm -f "$LOG_FILE"
+            LOG_FILE="$(mktemp -t metro-ts-up.XXXXXX)"
+            chmod 600 "$LOG_FILE"
+            trap 'rm -f "$LOG_FILE"' EXIT
             tailscale up --accept-dns=true >"$LOG_FILE" 2>&1 &
             TS_PID=$!
             OPENED=0

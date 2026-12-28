@@ -26,7 +26,6 @@ const SCREEN_HTML_TMPL: &str = include_str!("assets/screen.html");
 #[derive(Clone, Copy)]
 struct Preset {
     key: &'static str,
-    label: &'static str,
     width: u32,
     fps: u32,
     crf: u32,
@@ -36,7 +35,6 @@ struct Preset {
 const PRESETS: &[Preset] = &[
     Preset {
         key: "fast",
-        label: "FAST 540p 30",
         width: 960,
         fps: 30,
         crf: 29,
@@ -44,7 +42,6 @@ const PRESETS: &[Preset] = &[
     },
     Preset {
         key: "smooth",
-        label: "SMOOTH 720p 30",
         width: 1280,
         fps: 30,
         crf: 27,
@@ -52,7 +49,6 @@ const PRESETS: &[Preset] = &[
     },
     Preset {
         key: "sharp",
-        label: "SHARP 1080p 20",
         width: 1920,
         fps: 20,
         crf: 25,

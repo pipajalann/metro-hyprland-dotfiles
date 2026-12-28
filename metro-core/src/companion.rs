@@ -8,14 +8,16 @@ use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::os::unix::io::AsRawFd;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 const PORT: u16 = 8764;
 const SCREEN_LOOPBACK_PORT: u16 = 18766;
 const CAM_LOOPBACK_PORT: u16 = 18765;
 const MAX_UPLOAD_BYTES: usize = 50 * 1024 * 1024;
+const MAX_LOGIN_FAILS: u32 = 5;
+const LOGIN_LOCKOUT_SECS: u64 = 60;
 
 const COMPANION_HTML_TMPL: &str = include_str!("assets/companion.html");
 const SCREEN_HTML_TMPL: &str = include_str!("assets/screen.html");
@@ -447,6 +449,46 @@ fn trigger_ring() {
     });
 }
 
+struct LoginLimiter {
+    fails: u32,
+    locked_until: Option<Instant>,
+}
+
+impl LoginLimiter {
+    fn new() -> Self {
+        Self {
+            fails: 0,
+            locked_until: None,
+        }
+    }
+
+    fn check_locked(&mut self) -> Option<u64> {
+        if let Some(until) = self.locked_until {
+            let now = Instant::now();
+            if now < until {
+                return Some((until - now).as_secs().max(1));
+            }
+            self.locked_until = None;
+            self.fails = 0;
+        }
+        None
+    }
+
+    fn record_failure(&mut self) -> Option<u64> {
+        self.fails += 1;
+        if self.fails >= MAX_LOGIN_FAILS {
+            self.locked_until = Some(Instant::now() + Duration::from_secs(LOGIN_LOCKOUT_SECS));
+            return Some(LOGIN_LOCKOUT_SECS);
+        }
+        None
+    }
+
+    fn record_success(&mut self) {
+        self.fails = 0;
+        self.locked_until = None;
+    }
+}
+
 struct AuthConfig {
     username: String,
     password: String,
@@ -845,6 +887,7 @@ fn handle_client(
     mut stream: ConnStream,
     ts_ip: Arc<String>,
     auth: Arc<AuthConfig>,
+    limiter: Arc<Mutex<LoginLimiter>>,
     is_https: bool,
     shutdown_flag: Arc<AtomicBool>,
 ) {
@@ -871,6 +914,23 @@ fn handle_client(
         };
 
         let close = req.wants_close();
+
+        // Reject cross-site POST CSRF (exempt /share-target used by Android Share Sheet)
+        if req.method == "POST"
+            && req.path != "/share-target"
+            && req.header("sec-fetch-site").eq_ignore_ascii_case("cross-site")
+        {
+            let _ = http_tls::write_response(
+                &mut stream,
+                403,
+                "Forbidden",
+                Some("application/json"),
+                &[("Cache-Control", "no-store")],
+                b"{\"ok\":false,\"error\":\"Cross-site request blocked\"}",
+                true,
+            );
+            break;
+        }
 
         // Public PWA metadata on Tailscale-only interface (no sensitive data)
         match (req.method.as_str(), req.path.as_str()) {
@@ -955,6 +1015,24 @@ fn handle_client(
                 continue;
             }
             ("POST", "/api/login") => {
+                if let Some(wait_s) = limiter.lock().unwrap().check_locked() {
+                    let wait_str = wait_s.to_string();
+                    let body = Json::obj(vec![
+                        ("ok", Json::Bool(false)),
+                        ("error", Json::Str("Too many attempts, try again later".into())),
+                    ])
+                    .to_string_compact();
+                    let _ = http_tls::write_response(
+                        &mut stream,
+                        429,
+                        "Too Many Requests",
+                        Some("application/json"),
+                        &[("Retry-After", &wait_str), ("Cache-Control", "no-store")],
+                        body.as_bytes(),
+                        true,
+                    );
+                    break;
+                }
                 let raw = String::from_utf8_lossy(&req.body);
                 let parsed = json::parse(&raw).unwrap_or(Json::Null);
                 let u = parsed.get("username").and_then(|v| v.as_str()).unwrap_or("");
@@ -962,6 +1040,7 @@ fn handle_client(
                 let ok = http_tls::ct_eq(u.as_bytes(), auth.username.as_bytes())
                     && http_tls::ct_eq(p.as_bytes(), auth.password.as_bytes());
                 if ok {
+                    limiter.lock().unwrap().record_success();
                     let sec = if is_https { "; Secure" } else { "" };
                     let cookie = format!(
                         "metro_session={}; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000{}",
@@ -982,15 +1061,21 @@ fn handle_client(
                         break;
                     }
                 } else {
+                    let locked_now = limiter.lock().unwrap().record_failure();
+                    let (status, reason, msg) = if locked_now.is_some() {
+                        (429, "Too Many Requests", "Too many failed attempts (locked 60s)")
+                    } else {
+                        (401, "Unauthorized", "Invalid credentials")
+                    };
                     let body = Json::obj(vec![
                         ("ok", Json::Bool(false)),
-                        ("error", Json::Str("Invalid credentials".into())),
+                        ("error", Json::Str(msg.into())),
                     ])
                     .to_string_compact();
                     if http_tls::write_response(
                         &mut stream,
-                        401,
-                        "Unauthorized",
+                        status,
+                        reason,
                         Some("application/json"),
                         &[("Cache-Control", "no-store")],
                         body.as_bytes(),
@@ -1592,6 +1677,7 @@ pub fn run(args: &[String]) {
     let _ = listener.set_nonblocking(true);
 
     let ts_ip_arc = Arc::new(ts_ip);
+    let limiter = Arc::new(Mutex::new(LoginLimiter::new()));
     let shutdown_flag = Arc::new(AtomicBool::new(false));
     let listener_fd = listener.as_raw_fd();
 
@@ -1606,6 +1692,7 @@ pub fn run(args: &[String]) {
                 let tls_c = tls_ctx.clone();
                 let ip_c = Arc::clone(&ts_ip_arc);
                 let auth_c = Arc::clone(&auth_cfg);
+                let lim_c = Arc::clone(&limiter);
                 let flag_c = Arc::clone(&shutdown_flag);
                 thread::spawn(move || {
                     let conn = match tls_c {
@@ -1615,7 +1702,7 @@ pub fn run(args: &[String]) {
                         },
                         None => ConnStream::Plain(tcp),
                     };
-                    handle_client(conn, ip_c, auth_c, is_https, flag_c);
+                    handle_client(conn, ip_c, auth_c, lim_c, is_https, flag_c);
                 });
             }
             Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => continue,
@@ -1705,5 +1792,18 @@ Hello Metro\r\n\
         assert!(check_cookie_auth(&hdr, &cfg.session_token));
         assert!(!check_cookie_auth("metro_session=wrong", &cfg.session_token));
         assert!(!check_cookie_auth("", &cfg.session_token));
+    }
+
+    #[test]
+    fn test_login_rate_limiter() {
+        let mut lim = LoginLimiter::new();
+        for _ in 0..(MAX_LOGIN_FAILS - 1) {
+            assert!(lim.record_failure().is_none());
+            assert!(lim.check_locked().is_none());
+        }
+        assert!(lim.record_failure().is_some());
+        assert!(lim.check_locked().is_some());
+        lim.record_success();
+        assert!(lim.check_locked().is_none());
     }
 }

@@ -246,7 +246,7 @@ pub fn unix_millis() -> u128 {
 pub fn home_dir() -> PathBuf {
     env::var_os("HOME")
         .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("/home/pipa"))
+        .unwrap_or_else(|| PathBuf::from("/"))
 }
 
 pub fn terminate_pid(pid: u32) {
