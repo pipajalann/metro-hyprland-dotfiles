@@ -1188,10 +1188,16 @@ Singleton {
         qrScanPath = "";
     }
 
+    property bool kdeConnectStarted: false
+
     function toggleKdeConnect() {
         if (kdeConnectOpen) {
             kdeConnectOpen = false;
         } else {
+            if (!kdeConnectStarted) {
+                kdeConnectStarted = true;
+                Quickshell.execDetached(["/usr/bin/kdeconnectd"]);
+            }
             armFlyoutGuard();
             closeStart();
             closeAllFlyouts("kdeconnect");
@@ -1199,12 +1205,22 @@ Singleton {
         }
     }
 
+    function stopKdeConnectDaemon() {
+        Quickshell.execDetached(["pkill", "-x", "kdeconnectd"]);
+        kdeConnectStarted = false;
+        kdeConnectConnected = false;
+        kdeConnectSummary = "";
+        kdeConnectOpen = false;
+        showToast("KDE Connect stopped");
+    }
+
     function closeKdeConnect() {
         kdeConnectOpen = false;
     }
 
     function refreshKdeConnectStatus() {
-        if (!kcStatusProc.running) kcStatusProc.running = true;
+        if (!kdeConnectStarted || kcStatusProc.running) return;
+        kcStatusProc.running = true;
     }
 
     Process {

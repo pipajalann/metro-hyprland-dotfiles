@@ -393,6 +393,32 @@ PanelWindow {
                         onClicked: panel.refreshDevices(true)
                     }
                 }
+
+                // Stop kdeconnectd daemon button (reclaims ~60 MB RAM when idle)
+                Rectangle {
+                    width: 34
+                    height: 32
+                    radius: 0
+                    color: stopKcM.containsMouse ? ThemeState.dangerColor : ThemeState.flyoutCardBg
+
+                    Image {
+                        anchors.centerIn: parent
+                        width: 15
+                        height: 15
+                        sourceSize: Qt.size(30, 30)
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        source: MetroIcons.glyph("power", stopKcM.containsMouse ? "#ffffff" : ThemeState.textMuted)
+                    }
+
+                    MouseArea {
+                        id: stopKcM
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: ThemeState.stopKdeConnectDaemon()
+                    }
+                }
             }
 
             Timer {

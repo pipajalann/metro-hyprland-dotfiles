@@ -314,7 +314,7 @@ ShellRoot {
 
     Loader {
         id: clipLoader
-        active: true
+        active: ThemeState.clipboardOpen
         source: "components/ClipboardFlyout.qml"
     }
 
@@ -553,6 +553,7 @@ ShellRoot {
         id: wallpaperLoader
         active: ThemeState.wallpaperPath.length > 0 || (ThemeState.wallpaperColor.length > 0 && ThemeState.wallpaperColor.toLowerCase() !== "#000000")
         sourceComponent: PanelWindow {
+            id: wallWin
             anchors {
                 top: true
                 bottom: true
@@ -574,17 +575,20 @@ ShellRoot {
                 visible: ThemeState.wallpaperPath.length > 0 && !ThemeState.monochromeMode
                 anchors.fill: parent
                 source: ThemeState.wallpaperPath.length > 0 ? ("file://" + ThemeState.wallpaperPath) : ""
+                sourceSize: Qt.size(wallWin.screen ? wallWin.screen.width : 1920, wallWin.screen ? wallWin.screen.height : 1080)
                 fillMode: ThemeState.wallpaperFit === "contain" ? Image.PreserveAspectFit : Image.PreserveAspectCrop
                 asynchronous: true
                 cache: true
                 smooth: true
             }
 
-            MultiEffect {
-                visible: ThemeState.wallpaperPath.length > 0 && ThemeState.monochromeMode && wallImg.status === Image.Ready
+            Loader {
+                active: ThemeState.wallpaperPath.length > 0 && ThemeState.monochromeMode && wallImg.status === Image.Ready
                 anchors.fill: wallImg
-                source: wallImg
-                saturation: -1.0
+                sourceComponent: MultiEffect {
+                    source: wallImg
+                    saturation: -1.0
+                }
             }
 
             Rectangle {
