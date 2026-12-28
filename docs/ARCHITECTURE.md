@@ -12,8 +12,8 @@
 
 - **`hyprland.lua`** — Native Hyprland 0.57+ Lua configuration:
   - Monitor rules (`eDP-1` native 1080p + automatic external fallback) and lid-switch handlers (triggers `remote-control.sh lock` on close and unlocks stealth input/LCD on open).
-  - Pure flat Metro look (`rounding = 0`, blur/shadow/wobble disabled, `metro` cubic-bezier curves).
-  - Autostarts Quickshell, `hypridle`, `kdeconnectd`, `udiskie`, and native Rust `wl-paste --watch ~/.local/bin/metro-core clip-store ...`.
+  - Pure flat Metro look (`rounding = 0`, blur/shadow/wobble disabled, `cursor.no_warps = true`, `metro` cubic-bezier curves).
+  - Autostarts Quickshell, `hypridle`, and native Rust `wl-paste --watch ~/.local/bin/metro-core clip-store ...` (`kdeconnectd` launches on-demand from the Connect tile; USB drives auto-mount via `metro-core hw-watch` + `udisks2`).
   - Custom `input.keyboard.key` handler for reliable solo Super tap and `Ctrl + Alt` terminal chord.
   - Auto Game Mode detector (`window.active`, `window.fullscreen`, `workspace.active`, `window.close`) with `_G.metroExitGameMode()` bridge for Quickshell sync.
   - Automatic workspace compaction on tiled window close (`compactAndFocusOnClose`).
@@ -55,14 +55,14 @@ Single LTO-stripped multi-call binary (**`1.3 MB`**, **25 subcommands**, **zero 
 ### Core Singletons (`services/`)
 - **`ThemeState.qml`**: Design tokens, Dark/Light theme, high-contrast Monochrome Mode, debounced atomic `state.json` persistence, Hyprland border/touchscreen sync, Night Light, AC/Battery auto-power preference (`autoPowerSwitch`), and remote/recording state.
 - **`SystemState.qml`**: Native PipeWire audio & 150% boost, `brightnessctl`, ThinkPad battery/wattage/fan telemetry, Battery Care 85%, AC ↔ Battery auto-switch (`power-saver` + gentle dim on battery; `balanced` + brightness restore on AC), guarded MPRIS media state, Keep Awake (auto-armed for Game Mode, Recording, and Remote Screen), and `metro-core hw-watch` integration.
-- **`WeatherService.qml`** & **`MetroIcons.qml`**: Periodic weather forecast + curated flat monochrome vector icons.
+- **`WeatherService.qml`** & **`MetroIcons.qml`**: Periodic weather forecast + 100% verbatim IBM Carbon Icons (`@carbon/icons` v11.94.0, Apache-2.0) and curated monochrome app logos.
 
 ### Key UI Components (`components/`)
-- **`RightTaskbar.qml`**: 52px auto-hide bar with borderless red outline active status icons (Camera, Remote Screen, Recording, Mic), app switcher, workspace bars, USB tray, and clock.
+- **`RightTaskbar.qml` & `TaskbarWindowPopup.qml`**: 52px auto-hide bar with borderless red outline active status icons (Camera, Remote Screen, Recording, Mic), Windows-style hover window switcher for grouped apps, animated 3-sheet workspace icon (`WatsonHealthStackedScrolling_1`), USB tray, Carbon battery, and clock.
 - **`WifiFlyout.qml` & `BluetoothFlyout.qml`**: Auto-rescanning Wi-Fi panel (pauses during password entry) and Bluetooth panel with quiet known-device A2DP auto-connect before scanning.
-- **Productivity & Modals**: `StartScreenView`, `SettingsView`, `ActionCenter`, `ClipboardFlyout` (smart color swatches, URL cleaner, web search, notes/translate), `NotesFlyout` (`Super + N`), `TranslateModal` (`Super + Alt + T`), `MetroSnipFreeze`, `MetroScreenshotEditor`, `MetroScrollCapture`, `MetroPartyMode`, `PortsFlyout`, `KdeConnectFlyout`, `FileShareModal`, `CacheCleanerModal`, `SecurityModal`, `MetroLockscreen`, `MetroPolkitAgent`.
+- **Productivity & Modals**: `StartScreenView`, `SettingsView`, `ActionCenter`, `MetroDesktopHome`, `ClipboardFlyout` (smart color swatches, URL cleaner, web search, notes/translate), `NotesFlyout` (`Super + N`), `TranslateModal` (`Super + Alt + T`), `MetroSnipFreeze`, `MetroScreenshotEditor`, `MetroScrollCapture`, `MetroPartyMode`, `PortsFlyout`, `KdeConnectFlyout`, `FileShareModal`, `CacheCleanerModal`, `SecurityModal`, `MetroLockscreen`, `MetroPolkitAgent`.
 
 ### Shell Wrapper Scripts (`scripts/`)
 All runtime QML flyouts, services, and modals call `metro-core` directly (**zero `.py` scripts, zero Python runtime calls**). Thin Bash wrappers handle systemd/Hyprland/CLI glue:
-- **Remote & Networking**: `remote-control.sh` (systemd user units `metro-screen` / `metro-cam` with `ExecStopPost=`, Tailscale HTTPS cert setup & monthly auto-renew timer), `bt-connect.sh` (delegates to `metro-core bt-helper`), `hotspot.sh` (delegates `info`/`qr` to `metro-core hotspot-helper`), `mirror-phone.sh`.
+- **Remote & Networking**: `remote-control.sh` (systemd user units `metro-screen` / `metro-cam` with `ExecStopPost=`, Tailscale HTTPS cert setup & monthly auto-renew timer), `hotspot.sh` (delegates `info`/`qr` to `metro-core hotspot-helper`), `mirror-phone.sh`.
 - **Capture & Tuning**: `gpu-gamemode.sh`, `keep-awake.sh`, `step-level.sh`, `screenshot.sh`, `screenrecord.sh`, `ocr-screen.sh`, `color-picker.sh`, plus optional one-time root tuning scripts (`setup-*.sh`, `fix-system-polish.sh`).
