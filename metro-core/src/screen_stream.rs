@@ -1153,30 +1153,38 @@ fn render_screen_html(hub: &ScreenHub, start_instant: Instant, is_https: bool) -
     let cur = hub.get_preset_key();
     let is_locked = hub.is_input_locked();
 
+    let cur_short = match cur.as_str() {
+        "fast" => "540p",
+        "sharp" => "1080p",
+        _ => "720p",
+    };
     let mut btns = String::new();
     for p in PRESETS {
         let active_cls = if p.key == cur { " active" } else { "" };
+        let short = match p.key {
+            "fast" => "540p 30",
+            "sharp" => "1080p 20",
+            _ => "720p 30",
+        };
         btns.push_str(&format!(
-            "<button type=\"button\" class=\"mode{}\" data-mode=\"{}\">{}</button>",
-            active_cls, p.key, p.label
+            "<button type=\"button\" class=\"mode{}\" data-mode=\"{}\" data-short=\"{}\">{}</button>",
+            active_cls,
+            p.key,
+            short.split_whitespace().next().unwrap_or("720p"),
+            short
         ));
     }
 
     http_tls::load_web_template("screen.html", SCREEN_HTML_TMPL)
+        .replace("{{ACCENT}}", &http_tls::read_accent_color())
         .replace("{{HOST_NAME}}", &http_tls::machine_hostname())
         .replace("{{TLS_CLS}}", if is_https { "tls" } else { "" })
         .replace("{{TLS_BADGE}}", if is_https { "HTTPS" } else { "HTTP" })
         .replace("{{REM_MIN}}", &rem_min.to_string())
+        .replace("{{CUR_PRESET}}", cur_short)
         .replace("{{BTNS_HTML}}", &btns)
         .replace("{{LOCK_CLS}}", if is_locked { " locked" } else { "" })
-        .replace(
-            "{{LOCK_TXT}}",
-            if is_locked {
-                "UNLOCK INPUT"
-            } else {
-                "LOCK INPUT"
-            },
-        )
+        .replace("{{LOCK_TXT}}", if is_locked { "Unlock" } else { "Lock" })
         .replace("{{IS_LOCKED}}", if is_locked { "true" } else { "false" })
 }
 

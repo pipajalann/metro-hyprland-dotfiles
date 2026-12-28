@@ -1,73 +1,229 @@
 <!doctype html>
-<html>
+<html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=4,user-scalable=yes">
-<title>Metro Screen View</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=4,user-scalable=yes,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Metro Screen Live</title>
 <style>
-  *{box-sizing:border-box}
-  html,body{margin:0;padding:0;background:#000;color:#fff;font-family:system-ui,-apple-system,sans-serif;height:100%;display:flex;flex-direction:column;overflow:hidden}
-  header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;background:#0d0d0d;border-bottom:1px solid #2a2a2a}
-  header.hidden{display:none}
-  .meta{font-size:12px;color:#9a9a9a;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-  .meta strong{color:#fff;font-weight:600}
-  .pill{font-family:ui-monospace,monospace;font-size:10px;padding:2px 6px;border:1px solid #333;color:#ccc}
-  .pill.tls{border-color:#00aba9;color:#00aba9}
-  .stat{font-family:ui-monospace,monospace;font-size:11px;color:#ccc}
-  .controls{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-  button{border:1px solid #333;background:#1a1a1a;color:#ddd;padding:6px 10px;font-size:11px;font-weight:600;border-radius:0;cursor:pointer;letter-spacing:.3px}
-  button.mode.active,button.pip.active,button.typebtn.active,button.clipbtn.active,button.ent.active{background:#fff;color:#000;border-color:#fff}
-  button.lockbtn.locked{background:#f0a30a;color:#000;border-color:#f0a30a}
-  button.stop{background:#e51400;color:#fff;border-color:#e51400}
-  button.send{background:#00aba9;color:#fff;border-color:#00aba9;padding:8px 14px;font-size:12px}
-  main{flex:1;display:flex;align-items:center;justify-content:center;overflow:auto;background:#000;touch-action:pinch-zoom;position:relative;min-height:0}
-  video{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain;display:block;user-select:none;background:#000}
-  #typeDock,#clipDock{display:none;flex-direction:column;gap:6px;padding:8px 10px;background:#0d0d0d;border-top:1px solid #2a2a2a}
-  #typeDock.open,#clipDock.open{display:flex}
-  .qkeys,.cactions{display:flex;gap:5px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
-  .qkeys::-webkit-scrollbar,.cactions::-webkit-scrollbar{display:none}
-  .qkeys button{flex:0 0 auto;padding:6px 9px;font-family:ui-monospace,monospace;font-size:11px}
-  .cactions button{flex:0 0 auto;padding:7px 10px;font-size:11px}
-  .prow{display:flex;align-items:flex-end;gap:6px}
-  #promptInput,#clipInput{flex:1;min-height:36px;max-height:88px;resize:none;background:#161616;color:#fff;border:1px solid #3a3a3a;border-radius:0;padding:8px 10px;font-family:system-ui,-apple-system,sans-serif;font-size:14px;line-height:1.3;outline:none}
-  #promptInput:focus,#clipInput:focus{border-color:#fff}
-  #pipHint{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#111;color:#fff;border:1px solid #fff;padding:8px 14px;font-size:12px;z-index:9999;display:none;max-width:92vw;text-align:center}
+  :root {
+    --bg: #000000;
+    --surface: #0e0e0e;
+    --surface2: #181818;
+    --border: #262626;
+    --text: #ffffff;
+    --muted: #8e8e8e;
+    --accent: {{ACCENT}};
+    --danger: #e51400;
+    --warn: #f0a30a;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: "Selawik", "Segoe UI", system-ui, -apple-system, sans-serif;
+    height: 100%;
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  svg.ic { width: 18px; height: 18px; fill: currentColor; display: block; flex-shrink: 0; }
+  svg.ic-sm { width: 15px; height: 15px; fill: currentColor; display: block; flex-shrink: 0; }
+
+  /* Single-row compact top bar */
+  header {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 8px;
+    padding: calc(6px + env(safe-area-inset-top, 0px)) 10px 6px 10px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  header.hidden, #navBar.hidden, #qualBar.hidden { display: none !important; }
+  .hdr-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+  .back-btn {
+    width: 34px; height: 34px;
+    background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; border-radius: 0; padding: 0; flex-shrink: 0;
+  }
+  .back-btn:active { background: var(--accent); border-color: var(--accent); }
+  .title-col { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .title-row { display: flex; align-items: center; gap: 6px; }
+  .title-row strong {
+    font-size: 13px; font-weight: 600; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .tls-dot {
+    font-family: ui-monospace, monospace; font-size: 9px;
+    padding: 1px 4px; border: 1px solid var(--border); color: var(--muted);
+  }
+  .tls-dot.tls { border-color: var(--accent); color: var(--accent); }
+  .stat {
+    font-family: ui-monospace, monospace; font-size: 10px; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .hdr-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .qual-btn {
+    height: 34px; padding: 0 10px;
+    background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+    font-family: ui-monospace, monospace; font-size: 11px; font-weight: 600;
+    cursor: pointer; border-radius: 0;
+  }
+  .qual-btn.open { border-color: var(--accent); color: var(--accent); }
+  .stop-btn {
+    height: 34px; padding: 0 12px;
+    background: var(--danger); border: none; color: #ffffff;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.6px;
+    cursor: pointer; border-radius: 0;
+  }
+
+  /* Expandable 3-column quality selector */
+  #qualBar {
+    display: none;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    padding: 8px 10px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  #qualBar.open { display: grid; }
+  button.mode {
+    height: 32px;
+    background: var(--surface2); border: 1px solid var(--border); color: var(--muted);
+    font-family: ui-monospace, monospace; font-size: 11px; font-weight: 600;
+    cursor: pointer; border-radius: 0;
+  }
+  button.mode.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+
+  /* Video Stage */
+  main {
+    flex: 1; display: flex; align-items: center; justify-content: center;
+    overflow: auto; background: #000000;
+    touch-action: pinch-zoom; position: relative; min-height: 0;
+  }
+  video {
+    max-width: 100%; max-height: 100%; width: 100%; height: 100%;
+    object-fit: contain; display: block; user-select: none; background: #000000;
+  }
+
+  /* Expandable Drawers above bottom dock */
+  #typeDock, #clipDock {
+    display: none; flex-direction: column; gap: 6px;
+    padding: 8px 10px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  #typeDock.open, #clipDock.open { display: flex; }
+  .qkeys, .cactions {
+    display: flex; gap: 5px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none;
+  }
+  .qkeys::-webkit-scrollbar, .cactions::-webkit-scrollbar { display: none; }
+  .qkeys button, .cactions button {
+    flex: 0 0 auto; height: 30px; padding: 0 10px;
+    background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+    font-family: ui-monospace, monospace; font-size: 11px; font-weight: 600;
+    border-radius: 0; cursor: pointer;
+  }
+  .cactions button { flex: 1; font-family: inherit; font-size: 11px; }
+  .qkeys button:active, .cactions button:active { background: var(--accent); border-color: var(--accent); }
+  .prow { display: flex; align-items: flex-end; gap: 6px; }
+  #promptInput, #clipInput {
+    flex: 1; min-height: 36px; max-height: 88px; resize: none;
+    background: #141414; color: var(--text);
+    border: 1px solid #323232; border-radius: 0;
+    padding: 8px 10px; font-family: inherit; font-size: 14px; line-height: 1.3; outline: none;
+  }
+  #promptInput:focus, #clipInput:focus { border-color: var(--accent); }
+  .ent-btn {
+    height: 36px; padding: 0 10px;
+    background: var(--surface2); border: 1px solid var(--border); color: var(--muted);
+    font-family: ui-monospace, monospace; font-size: 11px; font-weight: 600;
+    border-radius: 0; cursor: pointer;
+  }
+  .ent-btn.active { background: #ffffff; color: #000000; border-color: #ffffff; }
+  .send-btn {
+    height: 36px; padding: 0 14px;
+    background: var(--accent); color: #ffffff; border: none;
+    font-size: 12px; font-weight: 700; letter-spacing: 0.5px;
+    border-radius: 0; cursor: pointer;
+  }
+
+  /* 6-column symmetric thumb-friendly bottom dock */
+  #navBar {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+    flex-shrink: 0;
+  }
+  .nav-btn {
+    height: 52px;
+    background: transparent; border: none; border-right: 1px solid #1b1b1b;
+    color: #d4d4d4;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    cursor: pointer; border-radius: 0; padding: 0;
+    user-select: none;
+  }
+  .nav-btn:last-child { border-right: none; }
+  .nav-btn span { font-size: 9.5px; font-weight: 600; letter-spacing: 0.3px; }
+  .nav-btn.active { background: var(--accent); color: #ffffff; }
+  .nav-btn.locked { background: var(--warn); color: #000000; }
+
+  #pipHint {
+    position: fixed; bottom: 64px; left: 50%; transform: translateX(-50%);
+    background: #111111; color: #ffffff; border: 1px solid var(--accent);
+    padding: 8px 14px; font-size: 12px; z-index: 9999; display: none;
+    max-width: 92vw; text-align: center;
+  }
 </style>
 </head>
 <body>
   <header id="hdr">
-    <div class="meta">
-      <strong>{{HOST_NAME}}</strong>
-      <span class="pill {{TLS_CLS}}">{{TLS_BADGE}}</span>
-      <span id="stat" class="stat">connecting...</span>
-      <span>(~{{REM_MIN}}m)</span>
+    <div class="hdr-left">
+      <button type="button" class="back-btn" id="hubBtn" title="Back to Hub">
+        <svg class="ic" viewBox="0 0 32 32"><path d="M10 16 20 6 21.4 7.4 12.8 16 21.4 24.6 20 26z"/></svg>
+      </button>
+      <div class="title-col">
+        <div class="title-row">
+          <strong>{{HOST_NAME}}</strong>
+          <span class="tls-dot {{TLS_CLS}}">{{TLS_BADGE}}</span>
+        </div>
+        <span id="stat" class="stat">connecting...</span>
+      </div>
     </div>
-    <div class="controls">
-      <button type="button" id="hubBtn" onclick="window.location.href=(location.pathname.startsWith('/screen')?'/':(location.protocol+'//'+location.hostname+':8764/'))">HUB</button>
-      {{BTNS_HTML}}
-      <button type="button" id="typeBtn" class="typebtn">TYPE</button>
-      <button type="button" id="clipBtn" class="clipbtn">CLIP</button>
-      <button type="button" id="uploadBtn">UPLOAD</button>
-      <button type="button" id="lockBtn" class="lockbtn{{LOCK_CLS}}">{{LOCK_TXT}}</button>
-      <button type="button" id="pipBtn" class="pip">PIP</button>
-      <button type="button" id="fsBtn">FULL</button>
-      <form id="stopForm" method="POST" action="./stop" style="margin:0"><button type="submit" id="stopBtn" class="stop">STOP</button></form>
+    <div class="hdr-right">
+      <button type="button" id="qualBtn" class="qual-btn">{{CUR_PRESET}}</button>
+      <form id="stopForm" method="POST" action="./stop" style="margin:0">
+        <button type="submit" id="stopBtn" class="stop-btn">STOP</button>
+      </form>
     </div>
   </header>
+
+  <div id="qualBar">
+    {{BTNS_HTML}}
+  </div>
+
   <input type="file" id="uploadInput" multiple style="display:none">
+
   <main id="stage">
     <video id="vid" autoplay muted playsinline></video>
   </main>
+
   <section id="clipDock">
     <div class="cactions">
       <button type="button" id="clipPullBtn">GET LAPTOP CLIP</button>
       <button type="button" id="clipPhonePushBtn">SEND PHONE CLIP</button>
     </div>
     <div class="prow">
-      <textarea id="clipInput" rows="1" placeholder="Clipboard laptop muncul di sini, atau tempel teks untuk dikirim ke laptop..."></textarea>
-      <button type="button" id="clipSendBtn" class="send">TO LAPTOP</button>
+      <textarea id="clipInput" rows="1" placeholder="Laptop clipboard text..."></textarea>
+      <button type="button" id="clipSendBtn" class="send-btn">SEND</button>
     </div>
   </section>
+
   <section id="typeDock">
     <div class="qkeys">
       <button type="button" data-k="esc">ESC</button>
@@ -81,14 +237,47 @@
       <button type="button" data-k="enter">ENTER</button>
     </div>
     <div class="prow">
-      <textarea id="promptInput" rows="1" placeholder="Ketik prompt / teks di sini (anti double-type)..."></textarea>
-      <button type="button" id="entToggle" class="ent active" title="Otomatis tekan Enter">+ENT</button>
-      <button type="button" id="sendBtn" class="send">SEND</button>
+      <textarea id="promptInput" rows="1" placeholder="Type text to send..."></textarea>
+      <button type="button" id="entToggle" class="ent-btn active" title="Auto press Enter">+ENT</button>
+      <button type="button" id="sendBtn" class="send-btn">SEND</button>
     </div>
   </section>
+
+  <nav id="navBar">
+    <button type="button" id="typeBtn" class="nav-btn">
+      <svg class="ic" viewBox="0 0 32 32"><path d="M28 6H4a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h24a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zm0 18H4V8h24z"/><path d="M10 20h12v2H10zm-4-9h2v2H6zm4 0h2v2h-2zm4 0h2v2h-2zm4 0h2v2h-2zm4 0h2v2h-2zm2 4h2v2h-2zm-4 0h2v2h-2zm-4 0h2v2h-2zm-4 0h2v2h-2zm-4 0h2v2H8z"/></svg>
+      <span>Type</span>
+    </button>
+    <button type="button" id="clipBtn" class="nav-btn">
+      <svg class="ic" viewBox="0 0 32 32"><path d="M25 5h-3V4a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v1H7a2 2 0 0 0-2 2v21a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zM12 4h8v4h-8zm13 24H7V7h3v3h12V7h3z"/></svg>
+      <span>Clip</span>
+    </button>
+    <button type="button" id="uploadBtn" class="nav-btn">
+      <svg class="ic" viewBox="0 0 32 32"><path d="M11 18l1.41 1.41L15 16.83V29h2V16.83l2.59 2.58L21 18l-5-5-5 5z"/><path d="M23.5 22H23v-2h.5a4.5 4.5 0 0 0 .36-9H23l-.1-.82a7 7 0 0 0-13.88 0L9 11h-.86a4.5 4.5 0 0 0 .36 9H9v2h-.5A6.5 6.5 0 0 1 7.2 9.14a9 9 0 0 1 17.6 0A6.5 6.5 0 0 1 23.5 22z"/></svg>
+      <span>Upload</span>
+    </button>
+    <button type="button" id="lockBtn" class="nav-btn{{LOCK_CLS}}">
+      <svg class="ic" viewBox="0 0 32 32"><path d="M24 14h-2V8a6 6 0 0 0-12 0v6H8a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V16a2 2 0 0 0-2-2zM12 8a4 4 0 0 1 8 0v6h-8zm12 20H8V16h16z"/></svg>
+      <span id="lockLbl">{{LOCK_TXT}}</span>
+    </button>
+    <button type="button" id="pipBtn" class="nav-btn">
+      <svg class="ic" viewBox="0 0 32 32"><path d="M28 4H4a2 2 0 0 0-2 2v20a2 2 0 0 0 2 2h24a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 22H4V6h24z"/><path d="M16 14h10v8H16z"/></svg>
+      <span>PiP</span>
+    </button>
+    <button type="button" id="fsBtn" class="nav-btn">
+      <svg class="ic" viewBox="0 0 32 32"><path d="M20 2v2h6.59L18 12.59 19.41 14 28 5.41V12h2V2H20zM12 30v-2H5.41L14 19.41 12.59 18 4 26.59V20H2v10h10z"/></svg>
+      <span>Full</span>
+    </button>
+  </nav>
+
   <div id="pipHint"></div>
+
   <script>
     const hdr = document.getElementById('hdr');
+    const navBar = document.getElementById('navBar');
+    const qualBtn = document.getElementById('qualBtn');
+    const qualBar = document.getElementById('qualBar');
+    const hubBtn = document.getElementById('hubBtn');
     const stage = document.getElementById('stage');
     const pipBtn = document.getElementById('pipBtn');
     const typeBtn = document.getElementById('typeBtn');
@@ -105,6 +294,7 @@
     const entToggle = document.getElementById('entToggle');
     const sendBtn = document.getElementById('sendBtn');
     const lockBtn = document.getElementById('lockBtn');
+    const lockLbl = document.getElementById('lockLbl');
     const fsBtn = document.getElementById('fsBtn');
     const stopForm = document.getElementById('stopForm');
     const stopBtn = document.getElementById('stopBtn');
@@ -114,6 +304,18 @@
     let inputLocked = {{IS_LOCKED}};
     let autoEnter = true;
     let isStopping = false;
+
+    const hubHref = location.pathname.startsWith('/screen')
+      ? '/'
+      : (location.protocol + '//' + location.hostname + ':8764/');
+
+    hubBtn.addEventListener('click', () => { window.location.href = hubHref; });
+
+    qualBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const open = qualBar.classList.toggle('open');
+      qualBtn.classList.toggle('open', open);
+    });
 
     stopForm.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -130,8 +332,7 @@
       try {
         await fetch('./stop', { method: 'POST', keepalive: true });
       } catch (_) {}
-      const hubHref = location.pathname.startsWith('/screen') ? '/' : (location.protocol + '//' + location.hostname + ':8764/');
-      document.body.innerHTML = '<div style="padding:28px;font-family:system-ui,sans-serif"><h2>Screen view stopped</h2><p style="color:#9a9a9a">Server & indikator taskbar laptop sudah dimatikan.</p><p><a href="' + hubHref + '" style="display:inline-block;margin-top:8px;padding:10px 16px;background:#00aba9;color:#fff;text-decoration:none;font-weight:600">BACK TO HUB</a></p></div>';
+      document.body.innerHTML = '<div style="padding:28px;font-family:system-ui,sans-serif;background:#000;color:#fff;height:100%"><h2>Screen view stopped</h2><p style="color:#9a9a9a">Server & taskbar indicator turned off.</p><p><a href="' + hubHref + '" style="display:inline-block;margin-top:8px;padding:10px 16px;background:{{ACCENT}};color:#fff;text-decoration:none;font-weight:600">BACK TO HUB</a></p></div>';
     });
 
     typeBtn.addEventListener('click', (e) => {
@@ -142,7 +343,6 @@
       typeBtn.classList.toggle('active', open);
       if (open) setTimeout(() => promptInput.focus(), 40);
     });
-
     typeDock.addEventListener('click', (e) => e.stopPropagation());
 
     clipBtn.addEventListener('click', (e) => {
@@ -152,7 +352,6 @@
       const open = clipDock.classList.toggle('open');
       clipBtn.classList.toggle('active', open);
     });
-
     clipDock.addEventListener('click', (e) => e.stopPropagation());
 
     clipPullBtn.addEventListener('click', async () => {
@@ -163,32 +362,26 @@
         const data = await res.json();
         const txt = String(data.text || '');
         clipInput.value = txt;
-        if (!txt) {
-          showHint('Clipboard laptop sedang kosong', 2200);
-          return;
-        }
+        if (!txt) { showHint('Laptop clipboard is empty', 2200); return; }
         if (navigator.clipboard && navigator.clipboard.writeText) {
           try {
             await navigator.clipboard.writeText(txt);
-            showHint('Clipboard laptop disalin ke HP (' + txt.length + ' karakter)', 2600);
+            showHint('Copied laptop clipboard', 2400);
             return;
           } catch (_) {}
         }
         clipInput.focus();
         clipInput.select();
-        showHint('Teks diambil — tekan Copy di kotak teks', 2800);
+        showHint('Text loaded — copy from box', 2600);
       } catch (_) {
-        showHint('Gagal ambil clipboard laptop', 2400);
+        showHint('Failed to read clipboard', 2400);
       } finally {
         clipPullBtn.disabled = false;
       }
     });
 
     async function pushTextToLaptopClip(txt) {
-      if (!txt) {
-        showHint('Teks kosong', 1800);
-        return;
-      }
+      if (!txt) { showHint('Empty text', 1800); return; }
       clipSendBtn.disabled = true;
       clipPhonePushBtn.disabled = true;
       try {
@@ -197,13 +390,9 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ text: txt }),
         });
-        if (res.ok) {
-          showHint('Clipboard terkirim ke laptop (' + txt.length + ' karakter)', 2500);
-        } else {
-          showHint('Gagal kirim clipboard ke laptop', 2400);
-        }
+        showHint(res.ok ? 'Sent to laptop clipboard' : 'Clipboard send failed', 2400);
       } catch (_) {
-        showHint('Koneksi putus saat kirim clipboard', 2400);
+        showHint('Connection lost', 2400);
       } finally {
         clipSendBtn.disabled = false;
         clipPhonePushBtn.disabled = false;
@@ -211,24 +400,15 @@
     }
 
     clipSendBtn.addEventListener('click', () => pushTextToLaptopClip(clipInput.value));
-
     clipPhonePushBtn.addEventListener('click', async () => {
       if (navigator.clipboard && navigator.clipboard.readText) {
         try {
           const txt = await navigator.clipboard.readText();
-          if (txt) {
-            clipInput.value = txt;
-            await pushTextToLaptopClip(txt);
-            return;
-          }
+          if (txt) { clipInput.value = txt; await pushTextToLaptopClip(txt); return; }
         } catch (_) {}
       }
-      if (clipInput.value) {
-        await pushTextToLaptopClip(clipInput.value);
-      } else {
-        clipInput.focus();
-        showHint('Tempel teks di kotak bawah lalu tekan TO LAPTOP', 3000);
-      }
+      if (clipInput.value) await pushTextToLaptopClip(clipInput.value);
+      else { clipInput.focus(); showHint('Paste text then tap SEND', 2600); }
     });
 
     uploadBtn.addEventListener('click', (e) => {
@@ -245,11 +425,8 @@
       let lastSaved = '';
       for (let i = 0; i < files.length; i++) {
         const f = files[i];
-        if (f.size > 50 * 1024 * 1024) {
-          showHint('File > 50MB dilewati: ' + f.name, 3200);
-          continue;
-        }
-        showHint('Mengirim ' + (i + 1) + '/' + files.length + ': ' + f.name + '...', 15000);
+        if (f.size > 50 * 1024 * 1024) { showHint('Skipped > 50MB: ' + f.name, 3000); continue; }
+        showHint('Uploading ' + (i + 1) + '/' + files.length + '...', 15000);
         try {
           const res = await fetch('./upload?name=' + encodeURIComponent(f.name || 'file.bin'), {
             method: 'POST',
@@ -260,21 +437,12 @@
             const data = await res.json();
             okCount++;
             lastSaved = data.filename || f.name;
-          } else {
-            showHint('Gagal upload: ' + f.name + ' (HTTP ' + res.status + ')', 3000);
           }
-        } catch (_) {
-          showHint('Koneksi putus saat upload ' + f.name, 3000);
-        }
+        } catch (_) {}
       }
       uploadBtn.disabled = false;
       if (okCount > 0) {
-        showHint(
-          okCount === 1
-            ? ('Tersimpan di ~/Downloads/From-Phone/' + lastSaved)
-            : (okCount + ' file tersimpan di ~/Downloads/From-Phone/'),
-          3800
-        );
+        showHint(okCount === 1 ? ('Saved ' + lastSaved) : ('Saved ' + okCount + ' files'), 3200);
       }
     });
 
@@ -304,25 +472,23 @@
           syncTextareaHeight();
           promptInput.focus();
         } else {
-          showHint('Gagal mengirim teks ke laptop', 2500);
+          showHint('Send failed', 2200);
         }
       } catch (_) {
-        showHint('Koneksi putus saat kirim teks', 2500);
+        showHint('Connection lost', 2200);
       } finally {
         sendBtn.disabled = false;
       }
     }
-
     sendBtn.addEventListener('click', sendPromptText);
 
     document.querySelectorAll('.qkeys button[data-k]').forEach((btn) => {
       btn.addEventListener('click', async () => {
-        const k = btn.dataset.k;
         try {
           await fetch('./key', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ key: k }),
+            body: JSON.stringify({ key: btn.dataset.k }),
           });
         } catch (_) {}
       });
@@ -337,26 +503,33 @@
           const data = await res.json();
           inputLocked = !!data.locked;
           lockBtn.classList.toggle('locked', inputLocked);
-          lockBtn.textContent = inputLocked ? 'UNLOCK INPUT' : 'LOCK INPUT';
+          lockLbl.textContent = inputLocked ? 'Unlock' : 'Lock';
           showHint(
-            inputLocked
-              ? 'Stealth Lock AKTIF: Input fisik dikunci & LCD laptop gelap 0% (auto-normal saat UNLOCK / STOP)'
-              : 'Input fisik & lampu LCD laptop AKTIF kembali',
-            3800
+            inputLocked ? 'Stealth Lock ON: laptop screen 0% & input locked' : 'Laptop screen & input unlocked',
+            3200
           );
         }
       } catch (_) {}
     });
 
     let hintTimer = null;
-    function showHint(msg, ms = 4000) {
+    function showHint(msg, ms = 3600) {
       pipHint.textContent = msg;
       pipHint.style.display = 'block';
       clearTimeout(hintTimer);
       hintTimer = setTimeout(() => { pipHint.style.display = 'none'; }, ms);
     }
 
-    stage.addEventListener('click', () => hdr.classList.toggle('hidden'));
+    stage.addEventListener('click', () => {
+      const hide = !hdr.classList.contains('hidden');
+      hdr.classList.toggle('hidden', hide);
+      navBar.classList.toggle('hidden', hide);
+      if (hide) {
+        qualBar.classList.remove('open');
+        qualBtn.classList.remove('open');
+      }
+    });
+
     fsBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       if (!document.fullscreenElement) {
@@ -369,9 +542,7 @@
     vid.addEventListener('enterpictureinpicture', () => pipBtn.classList.add('active'));
     vid.addEventListener('leavepictureinpicture', () => pipBtn.classList.remove('active'));
     document.addEventListener('fullscreenchange', () => {
-      if (document.fullscreenElement !== vid) {
-        vid.controls = false;
-      }
+      if (document.fullscreenElement !== vid) vid.controls = false;
     });
 
     pipBtn.addEventListener('click', (e) => {
@@ -384,14 +555,14 @@
         vid.play().catch(() => {});
         vid.requestPictureInPicture().catch(() => {
           vid.controls = true;
-          vid.requestFullscreen?.().catch(() => showHint('Izin Picture-in-Picture belum aktif di browser HP', 4000));
+          vid.requestFullscreen?.().catch(() => showHint('Enable PiP permission in browser settings', 3500));
         });
       } else if (vid.requestFullscreen) {
         vid.controls = true;
         vid.requestFullscreen().catch(() => {});
-        showHint('Tekan Home / pindah ke KDE Connect saat fullscreen untuk PiP', 4000);
+        showHint('Go Home while fullscreen to trigger PiP', 3500);
       } else {
-        showHint('Browser ini tidak mendukung PiP', 3500);
+        showHint('PiP not supported on this browser', 3000);
       }
     });
 
@@ -403,6 +574,9 @@
           const res = await fetch('./preset?mode=' + encodeURIComponent(m), { method: 'POST' });
           if (res.ok) {
             document.querySelectorAll('button.mode').forEach((b) => b.classList.toggle('active', b === btn));
+            qualBtn.textContent = btn.dataset.short || '720p';
+            qualBar.classList.remove('open');
+            qualBtn.classList.remove('open');
           }
         } catch (_) {}
       });
@@ -413,7 +587,6 @@
     let sb = null;
     let queue = [];
     let bytesIn = 0;
-    let chunksIn = 0;
     let streamActive = false;
     let lastStatTs = performance.now();
     let reconnectTimer = null;
@@ -421,7 +594,7 @@
 
     vid.addEventListener('error', () => {
       const e = vid.error;
-      statEl.textContent = 'vid.err code=' + (e ? e.code : '?');
+      statEl.textContent = 'video error ' + (e ? e.code : '?');
     });
 
     function keepLiveEdge() {
@@ -440,9 +613,7 @@
             if (vid.playbackRate !== 1.0) vid.playbackRate = 1.0;
           }
         }
-        if (vid.paused && vid.readyState >= 2) {
-          vid.play().catch(() => {});
-        }
+        if (vid.paused && vid.readyState >= 2) vid.play().catch(() => {});
       } catch (_) {}
     }
 
@@ -454,16 +625,10 @@
         const safeEnd = vid.currentTime - 2.5;
         if (safeEnd > start + 1.0) {
           lastTrimTs = now;
-          try {
-            sb.remove(start, safeEnd);
-            return;
-          } catch (_) {}
+          try { sb.remove(start, safeEnd); return; } catch (_) {}
         }
       }
-      if (queue.length === 0) {
-        keepLiveEdge();
-        return;
-      }
+      if (queue.length === 0) { keepLiveEdge(); return; }
       let chunk;
       if (queue.length === 1) {
         chunk = queue.shift();
@@ -472,15 +637,12 @@
         for (const q of queue) total += q.byteLength;
         chunk = new Uint8Array(total);
         let off = 0;
-        for (const q of queue) {
-          chunk.set(q, off);
-          off += q.byteLength;
-        }
+        for (const q of queue) { chunk.set(q, off); off += q.byteLength; }
         queue.length = 0;
       }
       try {
         sb.appendBuffer(chunk);
-      } catch (err) {
+      } catch (_) {
         statEl.textContent = 'reconnecting...';
         cleanupStream();
         scheduleReconnect(400);
@@ -492,9 +654,8 @@
       const dt = (now - lastStatTs) / 1000;
       if (streamActive && dt > 0.3) {
         const kbps = Math.round((bytesIn * 8) / 1000 / dt);
-        statEl.textContent = 'H.264 LIVE • ' + kbps + 'kbps';
+        statEl.textContent = 'LIVE ' + kbps + ' kbps';
         bytesIn = 0;
-        chunksIn = 0;
         lastStatTs = now;
       }
       keepLiveEdge();
@@ -503,15 +664,9 @@
     function cleanupStream() {
       streamActive = false;
       queue.length = 0;
-      if (abortCtl) {
-        try { abortCtl.abort(); } catch (_) {}
-        abortCtl = null;
-      }
+      if (abortCtl) { try { abortCtl.abort(); } catch (_) {} abortCtl = null; }
       sb = null;
-      if (ms) {
-        try { if (ms.readyState === 'open') ms.endOfStream(); } catch (_) {}
-        ms = null;
-      }
+      if (ms) { try { if (ms.readyState === 'open') ms.endOfStream(); } catch (_) {} ms = null; }
     }
 
     function scheduleReconnect(delayMs) {
@@ -521,17 +676,14 @@
 
     function startDirectVideoFallback() {
       cleanupStream();
-      vid.src = '/video.mp4?t=' + Date.now();
+      vid.src = './video.mp4?t=' + Date.now();
       vid.play().catch(() => {});
-      statEl.textContent = 'H.264 HTTP';
+      statEl.textContent = 'LIVE';
     }
 
     function startMseStream() {
       cleanupStream();
-      if (!('MediaSource' in window)) {
-        startDirectVideoFallback();
-        return;
-      }
+      if (!('MediaSource' in window)) { startDirectVideoFallback(); return; }
 
       statEl.textContent = 'connecting...';
       ms = new MediaSource();
@@ -547,23 +699,15 @@
             cache: 'no-store',
             signal: myAbort.signal,
           });
-          if (!res.ok || !res.body) {
-            throw new Error('HTTP ' + res.status);
-          }
+          if (!res.ok || !res.body) throw new Error('HTTP ' + res.status);
           const mime = res.headers.get('X-Codec') || 'video/mp4; codecs="avc1.42c01f"';
-          if (!MediaSource.isTypeSupported(mime)) {
-            startDirectVideoFallback();
-            return;
-          }
+          if (!MediaSource.isTypeSupported(mime)) { startDirectVideoFallback(); return; }
           sb = ms.addSourceBuffer(mime);
           try { sb.mode = 'segments'; } catch (_) {}
-          sb.addEventListener('updateend', () => {
-            keepLiveEdge();
-            flushQueue();
-          });
+          sb.addEventListener('updateend', () => { keepLiveEdge(); flushQueue(); });
           if ('mediaSession' in navigator) {
             try {
-              navigator.mediaSession.metadata = new MediaMetadata({ title: 'Metro Screen View', artist: '{{HOST_NAME}}' });
+              navigator.mediaSession.metadata = new MediaMetadata({ title: 'Metro Screen Live', artist: '{{HOST_NAME}}' });
               navigator.mediaSession.setActionHandler('enterpictureinpicture', () => {
                 vid.requestPictureInPicture?.().catch(() => {});
               });
@@ -572,7 +716,7 @@
 
           streamActive = true;
           lastStatTs = performance.now();
-          statEl.textContent = 'H.264 LIVE';
+          statEl.textContent = 'LIVE';
 
           const reader = res.body.getReader();
           while (true) {
@@ -580,21 +724,13 @@
             if (done) break;
             if (value && value.byteLength > 0) {
               bytesIn += value.byteLength;
-              chunksIn++;
               queue.push(value);
-              if (queue.length > 120) {
-                cleanupStream();
-                scheduleReconnect(200);
-                return;
-              }
+              if (queue.length > 120) { cleanupStream(); scheduleReconnect(200); return; }
               flushQueue();
             }
           }
-          if (!myAbort.signal.aborted) {
-            statEl.textContent = 'reconnecting...';
-            scheduleReconnect(300);
-          }
-        } catch (err) {
+          if (!myAbort.signal.aborted) { statEl.textContent = 'reconnecting...'; scheduleReconnect(300); }
+        } catch (_) {
           if (myAbort.signal.aborted) return;
           statEl.textContent = 'reconnecting...';
           scheduleReconnect(1000);

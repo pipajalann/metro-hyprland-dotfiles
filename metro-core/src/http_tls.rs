@@ -379,6 +379,24 @@ pub fn load_web_template(filename: &str, fallback: &'static str) -> String {
     fallback.to_string()
 }
 
+pub fn read_accent_color() -> String {
+    let path = sys::home_dir().join(".config/quickshell/metro/state.json");
+    if let Ok(raw) = fs::read_to_string(path) {
+        if let Ok(parsed) = json::parse(&raw) {
+            if let Some(c) = parsed.get("accentColor").and_then(|v| v.as_str()) {
+                let s = c.trim();
+                if s.len() == 7
+                    && s.starts_with('#')
+                    && s[1..].bytes().all(|b| b.is_ascii_hexdigit())
+                {
+                    return s.to_string();
+                }
+            }
+        }
+    }
+    "#00aba9".to_string()
+}
+
 pub fn machine_hostname() -> String {
     fs::read_to_string("/etc/hostname")
         .ok()
