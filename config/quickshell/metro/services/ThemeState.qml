@@ -29,6 +29,8 @@ Singleton {
     property string wallpaperPath: ""
     property string avatarPath: ""
     property string startupSoundPath: ""
+    property string defaultTerminal: "alacritty"
+    property string defaultFileManager: "dolphin"
     property string wallpaperColor: "#000000"
     property string wallpaperFit: "cover" // "cover" | "contain"
     property real wallpaperDim: 0.0
@@ -476,6 +478,8 @@ Singleton {
                     if (typeof parsed.wallpaperPath === "string") root.wallpaperPath = parsed.wallpaperPath;
                     if (typeof parsed.avatarPath === "string") root.avatarPath = parsed.avatarPath;
                     if (typeof parsed.startupSoundPath === "string") root.startupSoundPath = parsed.startupSoundPath;
+                    if (typeof parsed.defaultTerminal === "string" && parsed.defaultTerminal.trim().length > 0) root.defaultTerminal = parsed.defaultTerminal.trim();
+                    if (typeof parsed.defaultFileManager === "string" && parsed.defaultFileManager.trim().length > 0) root.defaultFileManager = parsed.defaultFileManager.trim();
                     if (typeof parsed.wallpaperColor === "string" && /^#[0-9a-fA-F]{6}$/.test(parsed.wallpaperColor)) root.wallpaperColor = parsed.wallpaperColor;
                     if (parsed.wallpaperFit === "cover" || parsed.wallpaperFit === "contain") root.wallpaperFit = parsed.wallpaperFit;
                     if (typeof parsed.wallpaperDim === "number" && parsed.wallpaperDim >= 0 && parsed.wallpaperDim <= 0.8) root.wallpaperDim = parsed.wallpaperDim;
@@ -529,6 +533,8 @@ Singleton {
             wallpaperPath: root.wallpaperPath,
             avatarPath: root.avatarPath,
             startupSoundPath: root.startupSoundPath,
+            defaultTerminal: root.defaultTerminal,
+            defaultFileManager: root.defaultFileManager,
             wallpaperColor: root.wallpaperColor,
             wallpaperFit: root.wallpaperFit,
             wallpaperDim: root.wallpaperDim,
@@ -864,13 +870,43 @@ Singleton {
         showToast(clean.length > 0 ? "Profile photo updated" : "Profile photo reset");
     }
 
+    function openFolder(dirPath, label) {
+        const clean = (dirPath || "").trim();
+        if (!clean) return;
+        const fm = (defaultFileManager || "dolphin").trim();
+        Quickshell.execDetached([
+            "sh", "-c",
+            "mkdir -p \"$1\" && (xdg-open \"$1\" >/dev/null 2>&1 || \"$2\" \"$1\" >/dev/null 2>&1) &",
+            "sh", clean, fm
+        ]);
+        if (label) showToast("Opening " + label);
+    }
+
+    function launchTerminal(extraArgs, label) {
+        const term = (defaultTerminal || "alacritty").trim();
+        const extra = Array.isArray(extraArgs) ? extraArgs : [];
+        let cmd = [term];
+        if (extra.length > 0) {
+            if (term === "wezterm") {
+                cmd = ["wezterm", "start", "--"].concat(extra);
+            } else {
+                cmd = [term, "-e"].concat(extra);
+            }
+        }
+        launchCommand(cmd, label || term);
+    }
+
     function pickAvatar() {
         closeStart();
         closeAllFlyouts("");
         Quickshell.execDetached([
             "sh", "-c",
             "DIR=\"$HOME/Pictures\"; [ -d \"$DIR\" ] || DIR=\"$HOME\"; " +
-            "PICK=$(kdialog --title 'Choose Profile Photo' --getopenfilename \"$DIR\" 'Images (*.png *.jpg *.jpeg *.webp *.bmp)' 2>/dev/null || true); " +
+            "if command -v kdialog >/dev/null 2>&1; then " +
+            "  PICK=$(kdialog --title 'Choose Profile Photo' --getopenfilename \"$DIR\" 'Images (*.png *.jpg *.jpeg *.webp *.bmp)' 2>/dev/null || true); " +
+            "elif command -v zenity >/dev/null 2>&1; then " +
+            "  PICK=$(zenity --file-selection --title='Choose Profile Photo' --filename=\"$DIR/\" --file-filter='Images | *.png *.jpg *.jpeg *.webp *.bmp' 2>/dev/null || true); " +
+            "fi; " +
             "[ -n \"$PICK\" ] && [ -f \"$PICK\" ] && qs ipc -c metro call metro setAvatar \"$PICK\""
         ]);
     }
@@ -888,7 +924,11 @@ Singleton {
         Quickshell.execDetached([
             "sh", "-c",
             "DIR=\"$HOME/Music\"; [ -d \"$DIR\" ] || DIR=\"$HOME/Downloads\"; [ -d \"$DIR\" ] || DIR=\"$HOME\"; " +
-            "PICK=$(kdialog --title 'Choose Startup Sound' --getopenfilename \"$DIR\" 'Audio (*.wav *.ogg *.mp3 *.flac *.m4a *.opus)' 2>/dev/null || true); " +
+            "if command -v kdialog >/dev/null 2>&1; then " +
+            "  PICK=$(kdialog --title 'Choose Startup Sound' --getopenfilename \"$DIR\" 'Audio (*.wav *.ogg *.mp3 *.flac *.m4a *.opus)' 2>/dev/null || true); " +
+            "elif command -v zenity >/dev/null 2>&1; then " +
+            "  PICK=$(zenity --file-selection --title='Choose Startup Sound' --filename=\"$DIR/\" --file-filter='Audio | *.wav *.ogg *.mp3 *.flac *.m4a *.opus' 2>/dev/null || true); " +
+            "fi; " +
             "[ -n \"$PICK\" ] && [ -f \"$PICK\" ] && qs ipc -c metro call metro setStartupSound \"$PICK\""
         ]);
     }

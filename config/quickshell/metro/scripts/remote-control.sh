@@ -387,6 +387,12 @@ EOF
             info)
                 "$METRO_CORE" companion --info
                 ;;
+            init-web)
+                "$METRO_CORE" companion --export-web >/dev/null
+                WEB_DIR="$HOME/.config/quickshell/metro/web"
+                xdg-open "$WEB_DIR" >/dev/null 2>&1 &
+                toast "Editable web UI exported to ~/.config/quickshell/metro/web"
+                ;;
             *)
                 exit 1
                 ;;

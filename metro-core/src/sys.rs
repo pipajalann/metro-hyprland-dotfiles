@@ -486,3 +486,73 @@ pub fn run_cmd(program: &str, args: &[&str], stdin_data: Option<&[u8]>, timeout_
         stderr: String::from_utf8_lossy(&err_bytes).into_owned(),
     }
 }
+
+pub fn has_bin(name: &str) -> bool {
+    if let Some(paths) = env::var_os("PATH") {
+        for dir in env::split_paths(&paths) {
+            let cand = dir.join(name);
+            if cand.is_file() {
+                return true;
+            }
+        }
+    }
+    false
+}
+
+/// Cross-DE native file picker: prefers `kdialog`, automatically falls back to `zenity`.
+pub fn pick_files(
+    title: &str,
+    start_dir: &str,
+    filter_label: &str,
+    patterns: &[&str],
+    multiple: bool,
+) -> Vec<String> {
+    if has_bin("kdialog") {
+        let mut args: Vec<String> = vec!["--title".into(), title.into(), "--getopenfilename".into()];
+        if multiple {
+            args.push("--multiple".into());
+            args.push("--separate-output".into());
+        }
+        args.push(start_dir.into());
+        if !patterns.is_empty() {
+            args.push(format!("{} ({})", filter_label, patterns.join(" ")));
+        }
+        let refs: Vec<&str> = args.iter().map(|s| s.as_str()).collect();
+        let res = run_cmd("kdialog", &refs, None, 300000);
+        if res.code == 0 {
+            return res
+                .stdout
+                .lines()
+                .map(|l| l.trim().to_string())
+                .filter(|l| !l.is_empty())
+                .collect();
+        }
+        return Vec::new();
+    }
+
+    if has_bin("zenity") {
+        let mut args: Vec<String> = vec![
+            "--file-selection".into(),
+            format!("--title={}", title),
+            format!("--filename={}/", start_dir.trim_end_matches('/')),
+        ];
+        if multiple {
+            args.push("--multiple".into());
+            args.push("--separator=\n".into());
+        }
+        if !patterns.is_empty() {
+            args.push(format!("--file-filter={} | {}", filter_label, patterns.join(" ")));
+        }
+        let refs: Vec<&str> = args.iter().map(|s| s.as_str()).collect();
+        let res = run_cmd("zenity", &refs, None, 300000);
+        if res.code == 0 {
+            return res
+                .stdout
+                .lines()
+                .map(|l| l.trim().to_string())
+                .filter(|l| !l.is_empty())
+                .collect();
+        }
+    }
+    Vec::new()
+}

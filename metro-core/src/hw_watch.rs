@@ -604,7 +604,7 @@ fn cmd_usb_open(target_dev: &str) {
         return;
     }
 
-    sys::spawn_detached("dolphin", &[&mp]);
+    sys::spawn_detached("xdg-open", &[&mp]);
     json::emit(&Json::obj(vec![
         ("ok", Json::Bool(true)),
         ("message", Json::Str(format!("Opened {}", matched.label))),

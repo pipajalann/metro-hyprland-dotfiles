@@ -3,15 +3,20 @@ set -euo pipefail
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DRY_RUN=0
+CHECK_ONLY=0
+RESTORE_MODE=0
 
 for arg in "$@"; do
     case "$arg" in
         --dry-run|-n) DRY_RUN=1 ;;
+        --check|-c) CHECK_ONLY=1 ;;
+        --restore) RESTORE_MODE=1 ;;
         --help|-h)
-            echo "Usage: ./install.sh [--dry-run]"
+            echo "Usage: ./install.sh [--dry-run | --check | --restore]"
             echo "Installs Desktop Metro UI (Hyprland 0.57+ Lua + Quickshell Metro + Rust metro-core)."
-            echo "Auto-detects primary monitor, GPU (Intel/AMD/NVIDIA), ThinkPad/Laptop/Desktop chassis, and browser."
-            echo "Existing configs are backed up automatically to ~/.config-backup-<timestamp>."
+            echo "  --dry-run  Preview detected hardware/apps and planned changes (no files modified)."
+            echo "  --check    Read-only health check for required & optional dependencies, fonts, and Tailscale."
+            echo "  --restore  Restore the latest ~/.config-backup-* snapshot."
             exit 0
             ;;
         *)
@@ -26,6 +31,58 @@ BACKUP_DIR="$HOME/.config-backup-$TS"
 TARGET_HOME="$HOME"
 
 log() { printf '[metro-install] %s\n' "$*"; }
+
+if [ "$RESTORE_MODE" -eq 1 ]; then
+    LATEST_BK="$(ls -1dt "$HOME"/.config-backup-* 2>/dev/null | head -n1 || true)"
+    if [ -z "$LATEST_BK" ] || [ ! -d "$LATEST_BK" ]; then
+        log "No backup directory found matching ~/.config-backup-*"
+        exit 1
+    fi
+    log "Restoring configs from $LATEST_BK..."
+    [ -d "$LATEST_BK/hypr" ] && cp -a "$LATEST_BK/hypr/." "$HOME/.config/hypr/" && log "Restored ~/.config/hypr"
+    [ -d "$LATEST_BK/metro" ] && cp -a "$LATEST_BK/metro/." "$HOME/.config/quickshell/metro/" && log "Restored ~/.config/quickshell/metro"
+    [ -f "$LATEST_BK/alacritty.toml" ] && cp -a "$LATEST_BK/alacritty.toml" "$HOME/.config/alacritty/"
+    [ -f "$LATEST_BK/btop.conf" ] && cp -a "$LATEST_BK/btop.conf" "$HOME/.config/btop/"
+    [ -f "$LATEST_BK/config.jsonc" ] && cp -a "$LATEST_BK/config.jsonc" "$HOME/.config/fastfetch/"
+    [ -f "$LATEST_BK/config.fish" ] && cp -a "$LATEST_BK/config.fish" "$HOME/.config/fish/"
+    log "Restore complete. Reload Hyprland with 'hyprctl reload'."
+    exit 0
+fi
+
+if [ "$CHECK_ONLY" -eq 1 ]; then
+    log "Read-only system health check:"
+    CORE_MISS=()
+    for bin in hyprland qs hypridle hyprlock hyprsunset brightnessctl wpctl pactl playerctl nmcli wl-copy wl-paste xdg-open udisksctl; do
+        command -v "$bin" >/dev/null 2>&1 || CORE_MISS+=("$bin")
+    done
+    OPT_MISS=()
+    for bin in cargo grim slurp magick wf-recorder ffmpeg tesseract hyprpicker qrencode tailscale scrcpy; do
+        command -v "$bin" >/dev/null 2>&1 || OPT_MISS+=("$bin")
+    done
+    PICKER_FOUND="none"
+    command -v kdialog >/dev/null 2>&1 && PICKER_FOUND="kdialog"
+    [ "$PICKER_FOUND" = "none" ] && command -v zenity >/dev/null 2>&1 && PICKER_FOUND="zenity"
+    log "  Core binaries:     $([ "${#CORE_MISS[@]}" -eq 0 ] && echo 'OK' || echo "missing: ${CORE_MISS[*]}")"
+    log "  Optional binaries: $([ "${#OPT_MISS[@]}" -eq 0 ] && echo 'OK' || echo "missing: ${OPT_MISS[*]}")"
+    log "  File picker:       $PICKER_FOUND"
+    if command -v fc-list >/dev/null 2>&1; then
+        FC_FAMILIES="$(fc-list : family 2>/dev/null || true)"
+        SELAWIK_OK="$(printf '%s\n' "$FC_FAMILIES" | grep -iq 'Selawik' && echo 'OK' || echo 'missing')"
+        HACK_OK="$(printf '%s\n' "$FC_FAMILIES" | grep -iq 'Hack' && echo 'OK' || echo 'missing')"
+        log "  Fonts:             Selawik ($SELAWIK_OK), Hack ($HACK_OK)"
+    fi
+    if [ -x "$HOME/.local/bin/metro-core" ]; then
+        log "  Rust engine:       $("$HOME/.local/bin/metro-core" --version 2>/dev/null || echo 'installed')"
+    else
+        log "  Rust engine:       not compiled yet (~/.local/bin/metro-core)"
+    fi
+    if command -v tailscale >/dev/null 2>&1 && tailscale ip -4 >/dev/null 2>&1; then
+        log "  Tailscale:         connected ($(tailscale ip -4 2>/dev/null | head -n1))"
+    else
+        log "  Tailscale:         offline / not configured (optional for Phone PWA)"
+    fi
+    exit 0
+fi
 
 # ============================================================================
 # Hardware Auto-Detection (Monitor, GPU, Chassis/ThinkPad, Battery, Wi-Fi, Browser)
@@ -128,6 +185,28 @@ for wdir in /sys/class/net/*/wireless; do
     fi
 done
 
+# Terminal detection (preserves alacritty if installed)
+DETECTED_TERMINAL="alacritty"
+if ! command -v alacritty >/dev/null 2>&1; then
+    for cand in kitty foot ghostty wezterm konsole; do
+        if command -v "$cand" >/dev/null 2>&1; then
+            DETECTED_TERMINAL="$cand"
+            break
+        fi
+    done
+fi
+
+# File Manager detection (preserves dolphin if installed)
+DETECTED_FM="dolphin"
+if ! command -v dolphin >/dev/null 2>&1; then
+    for cand in thunar nautilus nemo pcmanfm-qt pcmanfm; do
+        if command -v "$cand" >/dev/null 2>&1; then
+            DETECTED_FM="$cand"
+            break
+        fi
+    done
+fi
+
 # Browser detection (preserves zen-browser if installed)
 DETECTED_BROWSER="zen-browser"
 if ! command -v zen-browser >/dev/null 2>&1; then
@@ -177,6 +256,8 @@ log "  GPU(s):          $GPU_LABEL"
 log "  Primary Monitor: ${PRIMARY_MONITOR:-auto (fallback)}"
 log "  Battery:         $([ "$HAS_BATTERY" -eq 1 ] && printf '%s (charge limit: %s)' "$(basename "$BAT_DEV")" "$([ "$HAS_CHARGE_LIMIT" -eq 1 ] && echo yes || echo no)" || echo 'none (desktop)')"
 log "  Wi-Fi Interface: ${WIFI_IFACE:-none}"
+log "  Terminal:        $DETECTED_TERMINAL"
+log "  File Manager:    $DETECTED_FM"
 log "  Default Browser: $DETECTED_BROWSER"
 log "------------------------------------------------------------"
 
@@ -189,12 +270,14 @@ backup_if_exists "$HOME/.config/fastfetch/config.jsonc"
 backup_if_exists "$HOME/.config/fish/config.fish"
 backup_if_exists "$HOME/.config/pipewire/pipewire-pulse.conf.d/50-metro-mic-guard.conf"
 
-# 2. Preserve existing runtime state.json / cam-auth.json if present
+# 2. Preserve existing runtime state.json / cam-auth.json / hypr user.lua if present
 TMP_STATE=""
 TMP_CAM=""
+TMP_USER_LUA=""
 if [ "$DRY_RUN" -eq 0 ]; then
     [ -f "$HOME/.config/quickshell/metro/state.json" ] && TMP_STATE="$(mktemp)" && cp -a "$HOME/.config/quickshell/metro/state.json" "$TMP_STATE"
     [ -f "$HOME/.config/quickshell/metro/cam-auth.json" ] && TMP_CAM="$(mktemp)" && cp -a "$HOME/.config/quickshell/metro/cam-auth.json" "$TMP_CAM"
+    [ -f "$HOME/.config/hypr/user.lua" ] && TMP_USER_LUA="$(mktemp)" && cp -a "$HOME/.config/hypr/user.lua" "$TMP_USER_LUA"
 fi
 
 # 3. Install configs
@@ -218,6 +301,12 @@ if [ "$DRY_RUN" -eq 1 ]; then
     if [ -n "$PRIMARY_MONITOR" ] && [ "$PRIMARY_MONITOR" != "eDP-1" ]; then
         log "[dry-run] Would adapt primary monitor eDP-1 -> $PRIMARY_MONITOR in hyprland.lua"
     fi
+    if [ "$DETECTED_TERMINAL" != "alacritty" ]; then
+        log "[dry-run] Would set default terminal -> $DETECTED_TERMINAL in hyprland.lua"
+    fi
+    if [ "$DETECTED_FM" != "dolphin" ]; then
+        log "[dry-run] Would set default file manager -> $DETECTED_FM in hyprland.lua"
+    fi
     if [ "$DETECTED_BROWSER" != "zen-browser" ]; then
         log "[dry-run] Would set default browser -> $DETECTED_BROWSER in hyprland.lua"
     fi
@@ -228,6 +317,7 @@ if [ "$DRY_RUN" -eq 1 ]; then
 else
     [ -n "$TMP_STATE" ] && mv -f "$TMP_STATE" "$HOME/.config/quickshell/metro/state.json"
     [ -n "$TMP_CAM" ] && mv -f "$TMP_CAM" "$HOME/.config/quickshell/metro/cam-auth.json"
+    [ -n "$TMP_USER_LUA" ] && mv -f "$TMP_USER_LUA" "$HOME/.config/hypr/user.lua"
 
     if [ "$TARGET_HOME" != "/home/pipa" ]; then
         log "Adapting /home/pipa paths to $TARGET_HOME..."
@@ -242,6 +332,16 @@ else
     if [ -n "$PRIMARY_MONITOR" ] && [ "$PRIMARY_MONITOR" != "eDP-1" ]; then
         log "Adapting primary monitor in hyprland.lua (eDP-1 -> $PRIMARY_MONITOR)..."
         sed -i "s|output   = \"eDP-1\"|output   = \"$PRIMARY_MONITOR\"|g; s|output = \"eDP-1\"|output = \"$PRIMARY_MONITOR\"|g" "$HYPR_LUA"
+    fi
+
+    if [ "$DETECTED_TERMINAL" != "alacritty" ]; then
+        log "Setting default terminal in hyprland.lua -> $DETECTED_TERMINAL..."
+        sed -i "s|local terminal    = \"alacritty\"|local terminal    = \"$DETECTED_TERMINAL\"|" "$HYPR_LUA"
+    fi
+
+    if [ "$DETECTED_FM" != "dolphin" ]; then
+        log "Setting default file manager in hyprland.lua -> $DETECTED_FM..."
+        sed -i "s|local fileManager = \"dolphin\"|local fileManager = \"$DETECTED_FM\"|" "$HYPR_LUA"
     fi
 
     if [ "$DETECTED_BROWSER" != "zen-browser" ]; then

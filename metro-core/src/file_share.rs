@@ -630,24 +630,16 @@ pub fn run() {
                 let st_pick = Arc::clone(&state_in);
                 thread::spawn(move || {
                     let home = sys::home_dir().to_string_lossy().into_owned();
-                    let r = sys::run_cmd(
-                        "kdialog",
-                        &[
-                            "--title",
-                            "Select files to share with phone",
-                            "--getopenfilename",
-                            "--multiple",
-                            "--separate-output",
-                            &home,
-                        ],
-                        None,
-                        300000,
+                    let picks = sys::pick_files(
+                        "Select files to share with phone",
+                        &home,
+                        "All Files",
+                        &[],
+                        true,
                     );
-                    if r.code == 0 {
-                        for ln in r.stdout.lines() {
-                            if !ln.trim().is_empty() {
-                                add_shared_path(&st_pick, ln);
-                            }
+                    for ln in picks {
+                        if !ln.trim().is_empty() {
+                            add_shared_path(&st_pick, &ln);
                         }
                     }
                 });

@@ -129,11 +129,17 @@ Works on any **Arch / CachyOS** laptop or desktop. `install.sh` backs up existin
 git clone https://github.com/pipajalann/metro-hyprland-dotfiles.git
 cd metro-hyprland-dotfiles
 
-# Preview detected hardware profile & planned changes (no files modified)
+# Read-only health check (binaries, fonts, Rust engine, Tailscale)
+./install.sh --check
+
+# Preview detected hardware & apps (no files modified)
 ./install.sh --dry-run
 
 # Install configs and compile native Rust metro-core
 ./install.sh
+
+# Roll back to your latest ~/.config-backup-* snapshot anytime
+./install.sh --restore
 ```
 
 <details>
@@ -214,6 +220,7 @@ sudo pacman -S brightnessctl wireplumber pipewire-pulse playerctl networkmanager
 
 ## Documentation
 
+- [**Customization & Swappable Apps Guide**](docs/CUSTOMIZATION.md) — Swap Terminal/File Manager/Browser, `~/.config/hypr/user.lua`, live Phone PWA HTML editing, and tiered package list.
 - [**Keybinds & Gestures Reference**](docs/KEYBINDS.md) — Shortcuts, directional workspaces, touchpad & touchscreen gestures.
 - [**Architecture Overview**](docs/ARCHITECTURE.md) — Boot pipeline, Hyprland Lua, Rust `metro-core`, and Quickshell layers.
 

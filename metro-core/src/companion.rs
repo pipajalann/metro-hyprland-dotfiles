@@ -17,6 +17,8 @@ const CAM_LOOPBACK_PORT: u16 = 18765;
 const MAX_UPLOAD_BYTES: usize = 50 * 1024 * 1024;
 
 const COMPANION_HTML_TMPL: &str = include_str!("assets/companion.html");
+const SCREEN_HTML_TMPL: &str = include_str!("assets/screen.html");
+const CAM_HTML_TMPL: &str = include_str!("assets/cam.html");
 const SW_JS: &[u8] = include_bytes!("assets/sw.js");
 const ICON_192: &[u8] = include_bytes!("assets/icon-192.png");
 const ICON_512: &[u8] = include_bytes!("assets/icon-512.png");
@@ -1275,9 +1277,55 @@ fn cmd_info() {
     ]));
 }
 
+fn export_web_to_dir(dir: &Path, force: bool) -> Result<Vec<String>, String> {
+    fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+    let files: [(&str, &str); 3] = [
+        ("companion.html", COMPANION_HTML_TMPL),
+        ("screen.html", SCREEN_HTML_TMPL),
+        ("cam.html", CAM_HTML_TMPL),
+    ];
+    let mut written = Vec::new();
+    for (name, content) in files {
+        let dst = dir.join(name);
+        if force || !dst.exists() {
+            fs::write(&dst, content).map_err(|e| e.to_string())?;
+            written.push(name.to_string());
+        }
+    }
+    Ok(written)
+}
+
+fn cmd_export_web(force: bool) {
+    let dir = sys::home_dir().join(".config/quickshell/metro/web");
+    match export_web_to_dir(&dir, force) {
+        Ok(written) => {
+            json::emit(&Json::obj(vec![
+                ("ok", Json::Bool(true)),
+                ("dir", Json::Str(dir.to_string_lossy().into_owned())),
+                (
+                    "written",
+                    Json::Array(written.into_iter().map(Json::Str).collect()),
+                ),
+            ]));
+        }
+        Err(e) => {
+            json::emit(&Json::obj(vec![
+                ("ok", Json::Bool(false)),
+                ("error", Json::Str(e)),
+            ]));
+            std::process::exit(1);
+        }
+    }
+}
+
 pub fn run(args: &[String]) {
     if args.iter().any(|a| a == "--info") {
         cmd_info();
+        return;
+    }
+    if args.iter().any(|a| a == "--export-web") {
+        let force = args.iter().any(|a| a == "--force");
+        cmd_export_web(force);
         return;
     }
 
@@ -1399,5 +1447,21 @@ Hello Metro\r\n\
                 .and_then(|v| v.as_str()),
             Some("/share-target")
         );
+    }
+
+    #[test]
+    fn test_export_web_preserves_existing() {
+        let dir = std::env::temp_dir().join(format!("metro-web-test-{}", sys::unix_millis()));
+        let w1 = export_web_to_dir(&dir, false).expect("initial export should succeed");
+        assert_eq!(w1.len(), 3);
+        let custom = dir.join("companion.html");
+        fs::write(&custom, "<!-- custom user edit -->").unwrap();
+        let w2 = export_web_to_dir(&dir, false).expect("second export should preserve existing");
+        assert!(w2.is_empty());
+        assert_eq!(
+            fs::read_to_string(&custom).unwrap(),
+            "<!-- custom user edit -->"
+        );
+        let _ = fs::remove_dir_all(&dir);
     }
 }

@@ -115,7 +115,7 @@ FloatingWindow {
                 win.sendCmd("pick");
             } else if (event.key === Qt.Key_O) {
                 event.accepted = true;
-                Quickshell.execDetached(["sh", "-c", "mkdir -p \"$1\" && dolphin \"$1\"", "sh", win.uploadDir]);
+                ThemeState.openFolder(win.uploadDir, "Uploads");
             }
         }
 
@@ -464,7 +464,7 @@ FloatingWindow {
                                 anchors.margins: -4
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: Quickshell.execDetached(["sh", "-c", "mkdir -p \"$1\" && dolphin \"$1\"", "sh", win.uploadDir])
+                                onClicked: ThemeState.openFolder(win.uploadDir, "Uploads")
                             }
                         }
                     }

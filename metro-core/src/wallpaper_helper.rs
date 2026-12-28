@@ -78,26 +78,22 @@ fn pick_wallpaper() {
     let start_dir = if has_wall { wall_dir } else { pic_dir };
     let start_s = start_dir.to_string_lossy();
 
-    let res = sys::run_cmd(
-        "kdialog",
-        &[
-            "--title",
-            "Choose Workspace Wallpaper",
-            "--getopenfilename",
-            &start_s,
-            "Images (*.png *.jpg *.jpeg *.webp *.bmp)",
-        ],
-        None,
-        300000,
+    let picks = sys::pick_files(
+        "Choose Workspace Wallpaper",
+        &start_s,
+        "Images",
+        &["*.png", "*.jpg", "*.jpeg", "*.webp", "*.bmp"],
+        false,
     );
-    let chosen = res.stdout.trim();
-    if res.code == 0 && !chosen.is_empty() && Path::new(chosen).is_file() {
-        let _ = sys::run_cmd(
-            "qs",
-            &["ipc", "-c", "metro", "call", "metro", "setWallpaper", chosen],
-            None,
-            4000,
-        );
+    if let Some(chosen) = picks.first() {
+        if Path::new(chosen).is_file() {
+            let _ = sys::run_cmd(
+                "qs",
+                &["ipc", "-c", "metro", "call", "metro", "setWallpaper", chosen],
+                None,
+                4000,
+            );
+        }
     }
 }
 

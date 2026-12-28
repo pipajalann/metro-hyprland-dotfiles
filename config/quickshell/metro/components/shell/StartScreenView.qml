@@ -995,7 +995,7 @@ Rectangle {
                                 Layout.fillHeight: true
                                 tileColor: ThemeState.tileTeal
                                 phaseDelayMs: 0
-                                onClicked: ThemeState.launchCommand(["alacritty", "-e", "btop"], "CachyOS Monitor")
+                                onClicked: ThemeState.launchTerminal(["btop"], "System Monitor")
 
                                 frontContent: [
                                     ColumnLayout {
@@ -1144,7 +1144,7 @@ Rectangle {
                                 defaultColor: "#2b579a"
                                 defaultShowBorder: false
                                 defaultSvgSource: MetroIcons.alacritty("#ffffff")
-                                onDefaultTriggered: ThemeState.launchCommand(["alacritty"], "Alacritty Terminal")
+                                onDefaultTriggered: ThemeState.launchTerminal([], "Terminal")
                             }
 
                             // Row 2 Right: File Manager (Dolphin SVG — Klik Kanan untuk ganti aplikasi/warna)
@@ -1158,7 +1158,7 @@ Rectangle {
                                 defaultLabel: "Dolphin"
                                 defaultColor: ThemeState.hiAccent
                                 defaultSvgSource: MetroIcons.dolphin(ThemeState.hiAccentText)
-                                onDefaultTriggered: ThemeState.launchCommand(["dolphin"], "Dolphin Files")
+                                onDefaultTriggered: ThemeState.launchCommand([ThemeState.defaultFileManager], "Files")
                             }
 
                             // Row 3 Left: Firefox (File SVG Resmi Lokal — Klik Kanan untuk ganti aplikasi/warna)
@@ -1559,7 +1559,7 @@ Rectangle {
                                     defaultLabel: "Gallery"
                                     defaultColor: "#1ba1e2"
                                     defaultSvgSource: MetroIcons.glyph("gallery", "#ffffff")
-                                    onDefaultTriggered: ThemeState.launchCommand(["dolphin", Quickshell.env("HOME") + "/Pictures"], "Gallery")
+                                    onDefaultTriggered: ThemeState.openFolder(Quickshell.env("HOME") + "/Pictures", "Gallery")
                                 }
 
                                 // Small 3: Battery Info (Big Centered Metro Battery Icon + Time Remaining)

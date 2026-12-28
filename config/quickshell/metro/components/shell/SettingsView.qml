@@ -144,7 +144,7 @@ Item {
                 if (col === 0) ThemeState.pickWallpaper();
                 else {
                     ThemeState.closeStart();
-                    Quickshell.execDetached(["sh", "-c", "mkdir -p \"$HOME/Pictures/Wallpapers\" && dolphin \"$HOME/Pictures/Wallpapers\""]);
+                    ThemeState.openFolder(Quickshell.env("HOME") + "/Pictures/Wallpapers", "Wallpapers");
                 }
             } else if (row === 3) {
                 ThemeState.setWallpaperFit(col === 0 ? "cover" : "contain");
@@ -1036,7 +1036,7 @@ Item {
                                     view.focusedRow = 2;
                                     view.focusedCol = 1;
                                     ThemeState.closeStart();
-                                    Quickshell.execDetached(["sh", "-c", "mkdir -p \"$HOME/Pictures/Wallpapers\" && dolphin \"$HOME/Pictures/Wallpapers\""]);
+                                    ThemeState.openFolder(Quickshell.env("HOME") + "/Pictures/Wallpapers", "Wallpapers");
                                 }
                             }
                         }

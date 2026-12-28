@@ -29,6 +29,15 @@ local terminal    = "alacritty"
 local fileManager = "dolphin"
 local browser     = "zen-browser"
 
+local function terminal_scratch_cmd(term)
+    if term == "kitty" then return "kitty --class metro-scratchpad"
+    elseif term == "foot" then return "foot --app-id=metro-scratchpad"
+    elseif term == "ghostty" then return "ghostty --class=metro-scratchpad"
+    elseif term == "wezterm" then return "wezterm start --class metro-scratchpad"
+    else return term .. " --class metro-scratchpad"
+    end
+end
+
 -------------------------------
 ---- ENVIRONMENT VARIABLES ----
 -------------------------------
@@ -305,7 +314,7 @@ hl.bind(mainMod .. " + SHIFT + RETURN", hl.dsp.exec_cmd(terminal)) -- Split term
 hl.bind(mainMod .. " + E",              exec_on_empty(fileManager))
 hl.bind(mainMod .. " + T",              exec_on_empty(fileManager .. " trash:/"))
 hl.bind(mainMod .. " + B",              exec_on_empty(browser))
-hl.bind("CTRL + SHIFT + Escape",        exec_on_empty("alacritty -e btop"))
+hl.bind("CTRL + SHIFT + Escape",        exec_on_empty(terminal .. " -e btop"))
 
 -- Window & Session Management
 hl.bind(mainMod .. " + Q",          hl.dsp.window.close())
@@ -691,7 +700,7 @@ hl.window_rule({
 -- Dropdown Scratchpad Terminal (Super + ~)
 hl.on("workspace.created", function(ws)
     if ws ~= nil and ws.name == "special:scratch" and ws.is_empty then
-        hl.exec_cmd("alacritty --class metro-scratchpad")
+        hl.exec_cmd(terminal_scratch_cmd(terminal))
     end
 end)
 hl.window_rule({
@@ -812,3 +821,15 @@ hl.on("window.close", function(closedWin)
     compactAndFocusOnClose(closedWin)
     evaluateAutoGameMode(closedWin)
 end)
+
+------------------------------------------
+---- OPTIONAL USER OVERRIDES (SAFE!)  ----
+------------------------------------------
+-- Place personal keybinds, monitors, gaps, or autostart in ~/.config/hypr/user.lua
+-- (never overwritten by install.sh or git updates)
+local userLua = (os.getenv("HOME") or "") .. "/.config/hypr/user.lua"
+local uf = io.open(userLua, "r")
+if uf then
+    uf:close()
+    pcall(dofile, userLua)
+end
