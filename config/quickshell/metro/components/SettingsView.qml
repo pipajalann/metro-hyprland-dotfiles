@@ -40,10 +40,10 @@ Item {
 
     function rowCount() {
         const k = activeKey;
-        if (k === "look") return 4;
+        if (k === "look") return 5;
         if (k === "wallpaper") return (wallpaperGallery && wallpaperGallery.length > 0) ? 6 : 5;
-        if (k === "shell") return 8;
-        if (k === "security") return 3;
+        if (k === "shell") return 9;
+        if (k === "security") return 4;
         if (k === "keybinds") return 1;
         return 0;
     }
@@ -65,6 +65,9 @@ Item {
                     if (ThemeState.accentSwatches[i].hex.toLowerCase() === cur) c = i;
                 }
                 return { count: ThemeState.accentSwatches.length, immediate: true, current: c };
+            }
+            if (row === 4) {
+                return { count: 5, immediate: false, current: 0 };
             }
         } else if (k === "wallpaper") {
             if (row === 0) {
@@ -97,14 +100,16 @@ Item {
             }
         } else if (k === "shell") {
             if (row === 0) return { count: 2, immediate: true, current: ThemeState.autoHideTaskbar ? 0 : 1 };
-            if (row === 1) return { count: 2, immediate: true, current: ThemeState.dndEnabled ? 1 : 0 };
-            if (row === 2) return { count: 1, immediate: false, current: 0 };
-            if (row === 3) return { count: 3, immediate: false, current: 0 };
-            if (row === 4) return { count: 2, immediate: true, current: SystemState.batteryCare85 ? 0 : 1 };
-            if (row === 5) return { count: 2, immediate: true, current: ThemeState.autoPowerSwitch ? 0 : 1 };
-            if (row === 6) return { count: 2, immediate: true, current: ThemeState.touchscreenEnabled ? 0 : 1 };
-            if (row === 7) return { count: 1, immediate: false, current: 0 };
+            if (row === 1) return { count: 2, immediate: true, current: ThemeState.desktopHomeEnabled ? 0 : 1 };
+            if (row === 2) return { count: 2, immediate: true, current: ThemeState.dndEnabled ? 1 : 0 };
+            if (row === 3) return { count: 1, immediate: false, current: 0 };
+            if (row === 4) return { count: 3, immediate: false, current: 0 };
+            if (row === 5) return { count: 2, immediate: true, current: SystemState.batteryCare85 ? 0 : 1 };
+            if (row === 6) return { count: 2, immediate: true, current: ThemeState.autoPowerSwitch ? 0 : 1 };
+            if (row === 7) return { count: 2, immediate: true, current: ThemeState.touchscreenEnabled ? 0 : 1 };
+            if (row === 8) return { count: 1, immediate: false, current: 0 };
         } else if (k === "security") {
+            if (row === 0) return { count: 2, immediate: false, current: 0 };
             return { count: 1, immediate: false, current: 0 };
         } else if (k === "keybinds") {
             return { count: 1, immediate: false, current: 0 };
@@ -119,6 +124,13 @@ Item {
             else if (row === 1) ThemeState.setLiveFlip(col === 0);
             else if (row === 2 && iconModes[col]) ThemeState.setIconMode(iconModes[col].key);
             else if (row === 3 && ThemeState.accentSwatches[col]) ThemeState.setAccent(ThemeState.accentSwatches[col].hex);
+            else if (row === 4 && fromEnter) {
+                if (col === 0) ThemeState.stepShellOpacity(-0.05);
+                else if (col === 1) ThemeState.stepShellOpacity(0.05);
+                else if (col === 2) ThemeState.setShellOpacity(1.0);
+                else if (col === 3) ThemeState.setShellOpacity(0.85);
+                else if (col === 4) ThemeState.setShellOpacity(0.70);
+            }
         } else if (k === "wallpaper") {
             if (row === 0) {
                 const n = ThemeState.wallpaperSwatches.length;
@@ -142,31 +154,35 @@ Item {
             }
         } else if (k === "shell") {
             if (row === 0) ThemeState.setAutoHideTaskbar(col === 0);
-            else if (row === 1) {
+            else if (row === 1) ThemeState.setDesktopHomeEnabled(col === 0);
+            else if (row === 2) {
                 const want = (col === 1);
                 if (ThemeState.dndEnabled !== want) ThemeState.toggleDnd();
-            } else if (row === 2 && fromEnter) {
-                ThemeState.openDisplaySwitcher();
             } else if (row === 3 && fromEnter) {
+                ThemeState.openDisplaySwitcher();
+            } else if (row === 4 && fromEnter) {
                 if (col === 0) cityInput.forceActiveFocus();
                 else if (col === 1) ThemeState.setWeatherCity(cityInput.text);
                 else if (col === 2) {
                     cityInput.text = "";
                     ThemeState.setWeatherCity("");
                 }
-            } else if (row === 4) {
-                SystemState.setBatteryCare(col === 0);
             } else if (row === 5) {
-                ThemeState.setAutoPowerSwitch(col === 0);
+                SystemState.setBatteryCare(col === 0);
             } else if (row === 6) {
+                ThemeState.setAutoPowerSwitch(col === 0);
+            } else if (row === 7) {
                 ThemeState.setTouchscreenEnabled(col === 0);
-            } else if (row === 7 && fromEnter) {
+            } else if (row === 8 && fromEnter) {
                 ThemeState.toggleCacheCleaner();
             }
         } else if (k === "security" && fromEnter) {
-            if (row === 0) ThemeState.openSecurityModal("fingerprint");
-            else if (row === 1) ThemeState.openSecurityModal("password");
-            else if (row === 2) {
+            if (row === 0) {
+                if (col === 0) ThemeState.pickAvatar();
+                else ThemeState.setAvatar("");
+            } else if (row === 1) ThemeState.openSecurityModal("fingerprint");
+            else if (row === 2) ThemeState.openSecurityModal("password");
+            else if (row === 3) {
                 ThemeState.closeStart();
                 Quickshell.execDetached(["qs", "ipc", "-c", "metro", "call", "metro", "lockScreen"]);
             }
@@ -699,6 +715,67 @@ Item {
                                 }
                             }
                         }
+
+                        SettingRow {
+                            label: "opacity"
+                            focused: view.isRowFocused(4)
+
+                            SegButton {
+                                text: "−"
+                                padX: 16
+                                keyFocused: view.isCellFocused(4, 0)
+                                onClicked: { view.focusInContent = true; view.focusedRow = 4; view.focusedCol = 0; ThemeState.stepShellOpacity(-0.05); }
+                            }
+
+                            Rectangle {
+                                width: 64
+                                height: 40
+                                radius: 0
+                                color: "transparent"
+                                border.width: 1
+                                border.color: ThemeState.border
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: Math.round(ThemeState.shellOpacity * 100) + "%"
+                                    color: ThemeState.text
+                                    font.family: ThemeState.fontMono
+                                    font.pixelSize: 15
+                                    font.weight: Font.Bold
+                                }
+                            }
+
+                            SegButton {
+                                text: "+"
+                                padX: 16
+                                keyFocused: view.isCellFocused(4, 1)
+                                onClicked: { view.focusInContent = true; view.focusedRow = 4; view.focusedCol = 1; ThemeState.stepShellOpacity(0.05); }
+                            }
+
+                            SegButton {
+                                text: "100%"
+                                padX: 14
+                                active: Math.round(ThemeState.shellOpacity * 100) === 100
+                                keyFocused: view.isCellFocused(4, 2) && !active
+                                onClicked: { view.focusInContent = true; view.focusedRow = 4; view.focusedCol = 2; ThemeState.setShellOpacity(1.0); }
+                            }
+
+                            SegButton {
+                                text: "85%"
+                                padX: 14
+                                active: Math.round(ThemeState.shellOpacity * 100) === 85
+                                keyFocused: view.isCellFocused(4, 3) && !active
+                                onClicked: { view.focusInContent = true; view.focusedRow = 4; view.focusedCol = 3; ThemeState.setShellOpacity(0.85); }
+                            }
+
+                            SegButton {
+                                text: "70%"
+                                padX: 14
+                                active: Math.round(ThemeState.shellOpacity * 100) === 70
+                                keyFocused: view.isCellFocused(4, 4) && !active
+                                onClicked: { view.focusInContent = true; view.focusedRow = 4; view.focusedCol = 4; ThemeState.setShellOpacity(0.70); }
+                            }
+                        }
                     }
 
                     // -------------------------------------------------
@@ -1102,29 +1179,45 @@ Item {
                         }
 
                         SettingRow {
-                            label: "quiet hours"
+                            label: "desktop home"
                             focused: view.isRowFocused(1)
+
+                            SegButton {
+                                text: "ON"
+                                active: ThemeState.desktopHomeEnabled
+                                onClicked: { view.focusInContent = true; view.focusedRow = 1; view.focusedCol = 0; ThemeState.setDesktopHomeEnabled(true); }
+                            }
+                            SegButton {
+                                text: "OFF"
+                                active: !ThemeState.desktopHomeEnabled
+                                onClicked: { view.focusInContent = true; view.focusedRow = 1; view.focusedCol = 1; ThemeState.setDesktopHomeEnabled(false); }
+                            }
+                        }
+
+                        SettingRow {
+                            label: "quiet hours"
+                            focused: view.isRowFocused(2)
 
                             SegButton {
                                 text: "OFF"
                                 active: !ThemeState.dndEnabled
-                                onClicked: { view.focusInContent = true; view.focusedRow = 1; view.focusedCol = 0; if (ThemeState.dndEnabled) ThemeState.toggleDnd(); }
+                                onClicked: { view.focusInContent = true; view.focusedRow = 2; view.focusedCol = 0; if (ThemeState.dndEnabled) ThemeState.toggleDnd(); }
                             }
                             SegButton {
                                 text: "ON"
                                 active: ThemeState.dndEnabled
-                                onClicked: { view.focusInContent = true; view.focusedRow = 1; view.focusedCol = 1; if (!ThemeState.dndEnabled) ThemeState.toggleDnd(); }
+                                onClicked: { view.focusInContent = true; view.focusedRow = 2; view.focusedCol = 1; if (!ThemeState.dndEnabled) ThemeState.toggleDnd(); }
                             }
                         }
 
                         SettingRow {
                             label: "display"
-                            focused: view.isRowFocused(2)
+                            focused: view.isRowFocused(3)
 
                             SegButton {
                                 text: "OPEN PROJECT"
-                                keyFocused: view.isCellFocused(2, 0)
-                                onClicked: { view.focusInContent = true; view.focusedRow = 2; view.focusedCol = 0; ThemeState.openDisplaySwitcher(); }
+                                keyFocused: view.isCellFocused(3, 0)
+                                onClicked: { view.focusInContent = true; view.focusedRow = 3; view.focusedCol = 0; ThemeState.openDisplaySwitcher(); }
                             }
                         }
 
@@ -1140,11 +1233,11 @@ Item {
 
                                 Rectangle {
                                     anchors.centerIn: parent
-                                    width: view.isRowFocused(3) ? 9 : 0
+                                    width: view.isRowFocused(4) ? 9 : 0
                                     height: 9
                                     radius: 0
                                     color: ThemeState.accentColor
-                                    opacity: view.isRowFocused(3) ? 1.0 : 0.0
+                                    opacity: view.isRowFocused(4) ? 1.0 : 0.0
                                     Behavior on width { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
                                     Behavior on opacity { NumberAnimation { duration: 100 } }
                                 }
@@ -1153,7 +1246,7 @@ Item {
                             Text {
                                 Layout.preferredWidth: 210
                                 text: "weather city"
-                                color: view.isRowFocused(3) ? ThemeState.text : ThemeState.textMuted
+                                color: view.isRowFocused(4) ? ThemeState.text : ThemeState.textMuted
                                 font.family: ThemeState.fontLight
                                 font.pixelSize: 25
                                 font.weight: Font.Light
@@ -1179,16 +1272,16 @@ Item {
                                         anchors.left: parent.left
                                         anchors.right: parent.right
                                         anchors.bottom: parent.bottom
-                                        height: (cityInput.activeFocus || view.isCellFocused(3, 0)) ? 2 : 1
+                                        height: (cityInput.activeFocus || view.isCellFocused(4, 0)) ? 2 : 1
                                         color: cityInput.activeFocus
                                             ? ThemeState.accentColor
-                                            : (view.isCellFocused(3, 0) ? ThemeState.text : ThemeState.border)
+                                            : (view.isCellFocused(4, 0) ? ThemeState.text : ThemeState.border)
                                     }
                                 }
                                 onActiveFocusChanged: {
                                     if (activeFocus) {
                                         view.focusInContent = true;
-                                        view.focusedRow = 3;
+                                        view.focusedRow = 4;
                                         view.focusedCol = 0;
                                     }
                                 }
@@ -1206,18 +1299,18 @@ Item {
                             SegButton {
                                 text: "SET"
                                 padX: 14
-                                keyFocused: view.isCellFocused(3, 1)
-                                onClicked: { view.focusInContent = true; view.focusedRow = 3; view.focusedCol = 1; ThemeState.setWeatherCity(cityInput.text); }
+                                keyFocused: view.isCellFocused(4, 1)
+                                onClicked: { view.focusInContent = true; view.focusedRow = 4; view.focusedCol = 1; ThemeState.setWeatherCity(cityInput.text); }
                             }
 
                             SegButton {
                                 text: "AUTO"
                                 padX: 14
                                 active: ThemeState.weatherCity.length === 0
-                                keyFocused: view.isCellFocused(3, 2)
+                                keyFocused: view.isCellFocused(4, 2)
                                 onClicked: {
                                     view.focusInContent = true;
-                                    view.focusedRow = 3;
+                                    view.focusedRow = 4;
                                     view.focusedCol = 2;
                                     cityInput.text = "";
                                     ThemeState.setWeatherCity("");
@@ -1229,60 +1322,60 @@ Item {
 
                         SettingRow {
                             label: "battery care"
-                            focused: view.isRowFocused(4)
+                            focused: view.isRowFocused(5)
 
                             SegButton {
                                 text: "LIMIT 85%"
                                 active: SystemState.batteryCare85
-                                onClicked: { view.focusInContent = true; view.focusedRow = 4; view.focusedCol = 0; SystemState.setBatteryCare(true); }
+                                onClicked: { view.focusInContent = true; view.focusedRow = 5; view.focusedCol = 0; SystemState.setBatteryCare(true); }
                             }
                             SegButton {
                                 text: "FULL 100%"
                                 active: !SystemState.batteryCare85
-                                onClicked: { view.focusInContent = true; view.focusedRow = 4; view.focusedCol = 1; SystemState.setBatteryCare(false); }
+                                onClicked: { view.focusInContent = true; view.focusedRow = 5; view.focusedCol = 1; SystemState.setBatteryCare(false); }
                             }
                         }
 
                         SettingRow {
                             label: "auto power (ac/bat)"
-                            focused: view.isRowFocused(5)
+                            focused: view.isRowFocused(6)
 
                             SegButton {
                                 text: "ON"
                                 active: ThemeState.autoPowerSwitch
-                                onClicked: { view.focusInContent = true; view.focusedRow = 5; view.focusedCol = 0; ThemeState.setAutoPowerSwitch(true); }
+                                onClicked: { view.focusInContent = true; view.focusedRow = 6; view.focusedCol = 0; ThemeState.setAutoPowerSwitch(true); }
                             }
                             SegButton {
                                 text: "OFF"
                                 active: !ThemeState.autoPowerSwitch
-                                onClicked: { view.focusInContent = true; view.focusedRow = 5; view.focusedCol = 1; ThemeState.setAutoPowerSwitch(false); }
+                                onClicked: { view.focusInContent = true; view.focusedRow = 6; view.focusedCol = 1; ThemeState.setAutoPowerSwitch(false); }
                             }
                         }
 
                         SettingRow {
                             label: "touchscreen"
-                            focused: view.isRowFocused(6)
+                            focused: view.isRowFocused(7)
 
                             SegButton {
                                 text: "ON"
                                 active: ThemeState.touchscreenEnabled
-                                onClicked: { view.focusInContent = true; view.focusedRow = 6; view.focusedCol = 0; ThemeState.setTouchscreenEnabled(true); }
+                                onClicked: { view.focusInContent = true; view.focusedRow = 7; view.focusedCol = 0; ThemeState.setTouchscreenEnabled(true); }
                             }
                             SegButton {
                                 text: "OFF"
                                 active: !ThemeState.touchscreenEnabled
-                                onClicked: { view.focusInContent = true; view.focusedRow = 6; view.focusedCol = 1; ThemeState.setTouchscreenEnabled(false); }
+                                onClicked: { view.focusInContent = true; view.focusedRow = 7; view.focusedCol = 1; ThemeState.setTouchscreenEnabled(false); }
                             }
                         }
 
                         SettingRow {
                             label: "cache cleaner"
-                            focused: view.isRowFocused(7)
+                            focused: view.isRowFocused(8)
 
                             SegButton {
                                 text: "OPEN (SUPER+C)"
-                                keyFocused: view.isCellFocused(7, 0)
-                                onClicked: { view.focusInContent = true; view.focusedRow = 7; view.focusedCol = 0; ThemeState.toggleCacheCleaner(); }
+                                keyFocused: view.isCellFocused(8, 0)
+                                onClicked: { view.focusInContent = true; view.focusedRow = 8; view.focusedCol = 0; ThemeState.toggleCacheCleaner(); }
                             }
                         }
                     }
@@ -1296,35 +1389,51 @@ Item {
                         spacing: 22
 
                         SettingRow {
-                            label: "biometrics"
+                            label: "profile photo"
                             focused: view.isRowFocused(0)
 
                             SegButton {
-                                text: "FINGERPRINTS"
+                                text: "CHOOSE PHOTO"
                                 active: true
                                 keyFocused: view.isCellFocused(0, 0)
-                                onClicked: { view.focusInContent = true; view.focusedRow = 0; view.focusedCol = 0; ThemeState.openSecurityModal("fingerprint"); }
+                                onClicked: { view.focusInContent = true; view.focusedRow = 0; view.focusedCol = 0; ThemeState.pickAvatar(); }
+                            }
+                            SegButton {
+                                text: "RESET"
+                                keyFocused: view.isCellFocused(0, 1)
+                                onClicked: { view.focusInContent = true; view.focusedRow = 0; view.focusedCol = 1; ThemeState.setAvatar(""); }
+                            }
+                        }
+
+                        SettingRow {
+                            label: "biometrics"
+                            focused: view.isRowFocused(1)
+
+                            SegButton {
+                                text: "FINGERPRINTS"
+                                keyFocused: view.isCellFocused(1, 0)
+                                onClicked: { view.focusInContent = true; view.focusedRow = 1; view.focusedCol = 0; ThemeState.openSecurityModal("fingerprint"); }
                             }
                         }
 
                         SettingRow {
                             label: "account"
-                            focused: view.isRowFocused(1)
+                            focused: view.isRowFocused(2)
 
                             SegButton {
                                 text: "PASSWORD & LOGIN"
-                                keyFocused: view.isCellFocused(1, 0)
-                                onClicked: { view.focusInContent = true; view.focusedRow = 1; view.focusedCol = 0; ThemeState.openSecurityModal("password"); }
+                                keyFocused: view.isCellFocused(2, 0)
+                                onClicked: { view.focusInContent = true; view.focusedRow = 2; view.focusedCol = 0; ThemeState.openSecurityModal("password"); }
                             }
                         }
 
                         SettingRow {
                             label: "lock screen"
-                            focused: view.isRowFocused(2)
+                            focused: view.isRowFocused(3)
 
                             SegButton {
                                 text: "LOCK NOW"
-                                keyFocused: view.isCellFocused(2, 0)
+                                keyFocused: view.isCellFocused(3, 0)
                                 onClicked: {
                                     ThemeState.closeStart();
                                     Quickshell.execDetached(["qs", "ipc", "-c", "metro", "call", "metro", "lockScreen"]);

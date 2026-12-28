@@ -783,7 +783,7 @@ Singleton {
 
     Timer {
         interval: 3000
-        running: (ThemeState.overlayOpen || ThemeState.desktopLayerEnabled || ThemeState.actionCenterOpen) && !ThemeState.screenLocked
+        running: (ThemeState.overlayOpen || ThemeState.desktopHomeEnabled || ThemeState.actionCenterOpen) && !ThemeState.screenLocked
         repeat: true
         triggeredOnStart: true
         onTriggered: {

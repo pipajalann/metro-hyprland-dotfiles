@@ -24,8 +24,10 @@ Singleton {
     property int nightLightTemp: 4000
     property bool hotspotAutoOff: true
     property string iconMode: "smart" // "smart" | "mono" | "color"
-    property bool desktopLayerEnabled: false
+    property real shellOpacity: 1.0 // 0.40 .. 1.00 (UI background opacity, zero blur)
+    property bool desktopHomeEnabled: true
     property string wallpaperPath: ""
+    property string avatarPath: ""
     property string wallpaperColor: "#000000"
     property string wallpaperFit: "cover" // "cover" | "contain"
     property real wallpaperDim: 0.0
@@ -146,19 +148,20 @@ Singleton {
     readonly property string fontMono: "Hack"
 
     // === Design Tokens ===
-    readonly property color bg: darkTheme ? "#000000" : "#ffffff"
-    readonly property color surface: darkTheme ? "#121212" : "#f0f0f0"
+    readonly property color bgSolid: darkTheme ? "#000000" : "#ffffff"
+    readonly property color bg: Qt.alpha(bgSolid, shellOpacity)
+    readonly property color surface: Qt.alpha(darkTheme ? "#121212" : "#f0f0f0", shellOpacity)
     readonly property color surface2: darkTheme ? "#1c1c1c" : "#e4e4e4"
     readonly property color text: darkTheme ? "#ffffff" : "#000000"
     readonly property color textMuted: darkTheme ? "#9a9a9a" : "#5a5a5a"
     readonly property color border: darkTheme ? "#2a2a2a" : "#cccccc"
 
     // Semantic Flyout Tokens (Dark & Light Mode Compatible)
-    readonly property color flyoutBg: darkTheme ? "#080808" : "#fafafa"
-    readonly property color flyoutListBg: darkTheme ? "#111111" : "#f0f0f0"
-    readonly property color flyoutItemBg: darkTheme ? "#1B1B1B" : "#ffffff"
-    readonly property color flyoutCardBg: darkTheme ? "#1E1E1E" : "#e8e8e8"
-    readonly property color flyoutCardHover: darkTheme ? "#2a2a2a" : "#dcdcdc"
+    readonly property color flyoutBg: Qt.alpha(darkTheme ? "#080808" : "#fafafa", shellOpacity)
+    readonly property color flyoutListBg: Qt.alpha(darkTheme ? "#111111" : "#f0f0f0", Math.min(1.0, shellOpacity + 0.04))
+    readonly property color flyoutItemBg: Qt.alpha(darkTheme ? "#1B1B1B" : "#ffffff", Math.min(1.0, shellOpacity + 0.06))
+    readonly property color flyoutCardBg: Qt.alpha(darkTheme ? "#1E1E1E" : "#e8e8e8", Math.min(1.0, shellOpacity + 0.08))
+    readonly property color flyoutCardHover: Qt.alpha(darkTheme ? "#2a2a2a" : "#dcdcdc", Math.min(1.0, shellOpacity + 0.10))
     readonly property color flyoutBorder: darkTheme ? "#333333" : "#cccccc"
     readonly property color flyoutSubBorder: darkTheme ? "#262626" : "#d6d6d6"
 
@@ -179,7 +182,7 @@ Singleton {
     readonly property color tileEmerald: monochromeMode ? "#262626" : "#008a00"
     readonly property color tileMagenta: monochromeMode ? "#2b2b2b" : "#d80073"
     readonly property color tileGraphite: monochromeMode ? "#1c1c1c" : "#333333"
-    readonly property color popupBg: darkTheme ? Qt.rgba(0.05, 0.05, 0.06, 0.88) : Qt.rgba(0.95, 0.95, 0.96, 0.94)
+    readonly property color popupBg: Qt.alpha(darkTheme ? "#0d0d10" : "#f2f2f5", Math.min(1.0, shellOpacity))
     readonly property color tileOffBg: darkTheme ? Qt.rgba(1, 1, 1, 0.11) : Qt.rgba(0, 0, 0, 0.08)
 
     readonly property var wallpaperSwatches: [
@@ -406,8 +409,12 @@ Singleton {
                     if (typeof parsed.nightLightTemp === "number" && parsed.nightLightTemp >= 2500 && parsed.nightLightTemp <= 6000) root.nightLightTemp = Math.round(parsed.nightLightTemp);
                     if (typeof parsed.hotspotAutoOff === "boolean") root.hotspotAutoOff = parsed.hotspotAutoOff;
                     if (parsed.iconMode === "smart" || parsed.iconMode === "mono" || parsed.iconMode === "color") root.iconMode = parsed.iconMode;
-                    if (typeof parsed.desktopLayerEnabled === "boolean") root.desktopLayerEnabled = parsed.desktopLayerEnabled;
+                    if (typeof parsed.shellOpacity === "number" && isFinite(parsed.shellOpacity)) {
+                        root.shellOpacity = Math.max(0.40, Math.min(1.0, Math.round(parsed.shellOpacity * 100) / 100));
+                    }
+                    if (typeof parsed.desktopHomeEnabled === "boolean") root.desktopHomeEnabled = parsed.desktopHomeEnabled;
                     if (typeof parsed.wallpaperPath === "string") root.wallpaperPath = parsed.wallpaperPath;
+                    if (typeof parsed.avatarPath === "string") root.avatarPath = parsed.avatarPath;
                     if (typeof parsed.wallpaperColor === "string" && /^#[0-9a-fA-F]{6}$/.test(parsed.wallpaperColor)) root.wallpaperColor = parsed.wallpaperColor;
                     if (parsed.wallpaperFit === "cover" || parsed.wallpaperFit === "contain") root.wallpaperFit = parsed.wallpaperFit;
                     if (typeof parsed.wallpaperDim === "number" && parsed.wallpaperDim >= 0 && parsed.wallpaperDim <= 0.8) root.wallpaperDim = parsed.wallpaperDim;
@@ -456,8 +463,10 @@ Singleton {
             nightLightTemp: root.nightLightTemp,
             hotspotAutoOff: root.hotspotAutoOff,
             iconMode: root.iconMode,
-            desktopLayerEnabled: root.desktopLayerEnabled,
+            shellOpacity: root.shellOpacity,
+            desktopHomeEnabled: root.desktopHomeEnabled,
             wallpaperPath: root.wallpaperPath,
+            avatarPath: root.avatarPath,
             wallpaperColor: root.wallpaperColor,
             wallpaperFit: root.wallpaperFit,
             wallpaperDim: root.wallpaperDim,
@@ -635,6 +644,14 @@ Singleton {
         showToast(next ? "Taskbar: Auto-hide" : "Taskbar: Always visible");
     }
 
+    function setDesktopHomeEnabled(enabled) {
+        const next = !!enabled;
+        if (desktopHomeEnabled === next) return;
+        desktopHomeEnabled = next;
+        saveState();
+        showToast(next ? "Desktop Home ON" : "Desktop Home OFF");
+    }
+
     function setAutoPowerSwitch(enabled) {
         const next = !!enabled;
         if (autoPowerSwitch === next) return;
@@ -647,8 +664,20 @@ Singleton {
         const clean = (mode === "mono" || mode === "color") ? mode : "smart";
         iconMode = clean;
         saveState();
-        const label = clean === "mono" ? "Monochrome Metro" : (clean === "color" ? "Full Color" : "Smart (Metro + Games)");
+        const label = clean === "mono" ? "Monochrome Metro" : (clean === "color" ? "Full Color" : "Smart");
         showToast("App icons: " + label);
+    }
+
+    function setShellOpacity(val) {
+        const clamped = Math.max(0.40, Math.min(1.0, Math.round((Number(val) || 1.0) * 100) / 100));
+        if (Math.abs(shellOpacity - clamped) < 0.005) return;
+        shellOpacity = clamped;
+        saveState();
+        showToast("Opacity: " + Math.round(clamped * 100) + "%");
+    }
+
+    function stepShellOpacity(delta) {
+        setShellOpacity(shellOpacity + delta);
     }
 
     function setGameMode(active, restoreHypr) {
@@ -755,6 +784,24 @@ Singleton {
         closeStart();
         closeAllFlyouts("");
         Quickshell.execDetached([root.metroCoreBin, "wallpaper-helper", "pick"]);
+    }
+
+    function setAvatar(path) {
+        const clean = (path || "").trim();
+        avatarPath = clean;
+        saveState();
+        showToast(clean.length > 0 ? "Profile photo updated" : "Profile photo reset");
+    }
+
+    function pickAvatar() {
+        closeStart();
+        closeAllFlyouts("");
+        Quickshell.execDetached([
+            "sh", "-c",
+            "DIR=\"$HOME/Pictures\"; [ -d \"$DIR\" ] || DIR=\"$HOME\"; " +
+            "PICK=$(kdialog --title 'Choose Profile Photo' --getopenfilename \"$DIR\" 'Images (*.png *.jpg *.jpeg *.webp *.bmp)' 2>/dev/null || true); " +
+            "[ -n \"$PICK\" ] && [ -f \"$PICK\" ] && qs ipc -c metro call metro setAvatar \"$PICK\""
+        ]);
     }
 
     function setWeatherCity(city) {

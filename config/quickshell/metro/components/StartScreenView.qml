@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
+import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import "../services"
@@ -847,18 +848,55 @@ Rectangle {
                 }
 
                 Rectangle {
+                    id: avatarTile
                     width: 44
                     height: 44
                     radius: 0
                     color: ThemeState.hiAccent
+                    border.width: avatarMouse.containsMouse ? 2 : 0
+                    border.color: ThemeState.text
+                    clip: true
+
+                    Image {
+                        id: startAvatarImg
+                        anchors.fill: parent
+                        source: ThemeState.avatarPath.length > 0 ? ("file://" + ThemeState.avatarPath) : ""
+                        fillMode: Image.PreserveAspectCrop
+                        asynchronous: true
+                        smooth: true
+                        visible: ThemeState.avatarPath.length > 0 && status === Image.Ready && !ThemeState.monochromeMode
+                    }
+
+                    MultiEffect {
+                        anchors.fill: startAvatarImg
+                        source: startAvatarImg
+                        saturation: -1.0
+                        visible: ThemeState.avatarPath.length > 0 && startAvatarImg.status === Image.Ready && ThemeState.monochromeMode
+                    }
 
                     Text {
+                        visible: ThemeState.avatarPath.length === 0 || startAvatarImg.status !== Image.Ready
                         anchors.centerIn: parent
                         text: SystemState.userName.substring(0, 2).toUpperCase()
                         color: ThemeState.hiAccentText
                         font.family: ThemeState.fontFamily
                         font.pixelSize: 16
                         font.weight: Font.DemiBold
+                    }
+
+                    MouseArea {
+                        id: avatarMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: function(mouse) {
+                            if (mouse.button === Qt.RightButton) {
+                                if (ThemeState.avatarPath.length > 0) ThemeState.setAvatar("");
+                            } else {
+                                ThemeState.pickAvatar();
+                            }
+                        }
                     }
                 }
             }

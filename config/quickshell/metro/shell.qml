@@ -220,6 +220,10 @@ ShellRoot {
         function pickWallpaper(): void {
             ThemeState.pickWallpaper();
         }
+
+        function setAvatar(path: string): void {
+            ThemeState.setAvatar(path);
+        }
     }
 
     property bool _wsAutoCloseArmed: false
@@ -593,31 +597,11 @@ ShellRoot {
     }
 
     // =====================================================
-    // 2. DESKTOP LAYER HOMESCREEN (Default OFF — Pure Overlay)
+    // 2. MINIMALIST DESKTOP HOME SCREEN (WlrLayer.Bottom over Wallpaper)
     // =====================================================
     Loader {
-        active: ThemeState.desktopLayerEnabled
-        sourceComponent: PanelWindow {
-            anchors {
-                top: true
-                bottom: true
-                left: true
-                right: true
-            }
-            margins.right: ThemeState.autoHideTaskbar ? 0 : 52
-            exclusiveZone: -1
-            color: ThemeState.bg
-            visible: !ThemeState.overlayOpen
-
-            WlrLayershell.namespace: "metro-homescreen"
-            WlrLayershell.layer: WlrLayer.Bottom
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
-
-            StartScreenView {
-                anchors.fill: parent
-                isOverlay: false
-            }
-        }
+        active: ThemeState.desktopHomeEnabled
+        source: "components/MetroDesktopHome.qml"
     }
 
     // =====================================================
@@ -635,7 +619,7 @@ ShellRoot {
             }
             margins.right: 52
             exclusiveZone: -1
-            color: ThemeState.bg
+            color: "transparent"
             visible: ThemeState.overlayOpen
 
             WlrLayershell.namespace: "metro-overlay"
@@ -673,7 +657,9 @@ ShellRoot {
 
         Rectangle {
             anchors.fill: parent
-            color: ThemeState.monochromeMode ? ThemeState.hiAccent : Qt.alpha(ThemeState.accentColor, 0.94)
+            color: ThemeState.monochromeMode
+                ? Qt.alpha(ThemeState.hiAccent, ThemeState.shellOpacity)
+                : Qt.alpha(ThemeState.accentColor, Math.min(0.94, ThemeState.shellOpacity))
             border.width: ThemeState.monochromeMode ? 1 : 0
             border.color: ThemeState.border
             radius: 0
@@ -741,7 +727,9 @@ ShellRoot {
 
         Rectangle {
             anchors.fill: parent
-            color: (osdWindow.isCapsOn || osdWindow.isMicOn) ? ThemeState.hiAccent : ThemeState.flyoutBg
+            color: (osdWindow.isCapsOn || osdWindow.isMicOn)
+                ? Qt.alpha(ThemeState.hiAccent, ThemeState.shellOpacity)
+                : ThemeState.flyoutBg
             border.width: (osdWindow.isCapsOn || osdWindow.isMicOn) ? 0 : 1
             border.color: ThemeState.osdDanger ? ThemeState.dangerColor : ThemeState.flyoutBorder
             radius: 0

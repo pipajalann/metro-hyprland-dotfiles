@@ -207,6 +207,10 @@ install_tree "$REPO_DIR/config/btop/btop.conf" "$HOME/.config/btop/btop.conf"
 install_tree "$REPO_DIR/config/fastfetch/config.jsonc" "$HOME/.config/fastfetch/config.jsonc"
 install_tree "$REPO_DIR/config/fish/config.fish" "$HOME/.config/fish/config.fish"
 install_tree "$REPO_DIR/config/pipewire/pipewire-pulse.conf.d/50-metro-mic-guard.conf" "$HOME/.config/pipewire/pipewire-pulse.conf.d/50-metro-mic-guard.conf"
+if [ -f "$REPO_DIR/config/kio/servicemenus/metro-wallpaper.desktop" ]; then
+    install_tree "$REPO_DIR/config/kio/servicemenus/metro-wallpaper.desktop" "$HOME/.local/share/kio/servicemenus/metro-wallpaper.desktop"
+    [ "$DRY_RUN" -eq 0 ] && chmod +x "$HOME/.local/share/kio/servicemenus/metro-wallpaper.desktop"
+fi
 
 # 4. Adapt configs for detected user & hardware
 HYPR_LUA="$HOME/.config/hypr/hyprland.lua"

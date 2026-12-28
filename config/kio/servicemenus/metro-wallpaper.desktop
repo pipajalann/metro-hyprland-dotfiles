@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Service
+MimeType=image/jpeg;image/png;image/webp;image/bmp;image/gif;image/avif;image/heif;image/heic;image/jxl;image/tiff;image/svg+xml;
+Actions=setMetroWallpaper;
+X-KDE-Priority=TopLevel
+
+[Desktop Action setMetroWallpaper]
+Name=Set as Desktop Wallpaper
+Icon=preferences-desktop-wallpaper
+Exec=qs ipc -c metro call metro setWallpaper %f

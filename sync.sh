@@ -48,6 +48,10 @@ find "$REPO_DIR" \( -name "*.pyc" -o -name "*.bak" -o -name "*.tmp" -o -name "*.
 [ -f "$HOME/.config/fastfetch/config.jsonc" ] && cp -a "$HOME/.config/fastfetch/config.jsonc" "$REPO_DIR/config/fastfetch/"
 [ -f "$HOME/.config/fish/config.fish" ] && cp -a "$HOME/.config/fish/config.fish" "$REPO_DIR/config/fish/"
 [ -f "$HOME/.config/pipewire/pipewire-pulse.conf.d/50-metro-mic-guard.conf" ] && cp -a "$HOME/.config/pipewire/pipewire-pulse.conf.d/50-metro-mic-guard.conf" "$REPO_DIR/config/pipewire/pipewire-pulse.conf.d/"
+if [ -f "$HOME/.local/share/kio/servicemenus/metro-wallpaper.desktop" ]; then
+    mkdir -p "$REPO_DIR/config/kio/servicemenus"
+    cp -a "$HOME/.local/share/kio/servicemenus/metro-wallpaper.desktop" "$REPO_DIR/config/kio/servicemenus/"
+fi
 
 # Optional greetd Metro Greeter & Hotspot controller
 [ -r /etc/greetd/metro-greeter/shell.qml ] && cp -a /etc/greetd/metro-greeter/shell.qml "$REPO_DIR/system/greetd/metro-greeter/" || true
