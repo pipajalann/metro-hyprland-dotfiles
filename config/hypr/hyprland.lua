@@ -51,7 +51,8 @@ hl.on("hyprland.start", function()
     hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE")
     hl.exec_cmd("quickshell -c metro")
     hl.exec_cmd("hypridle")
-    -- kdeconnectd launches on-demand from Connect tile; USB auto-mounts via metro-core + udisks2
+    -- Metro Companion PWA autostarts quietly if Tailscale is online; USB auto-mounts via metro-core + udisks2
+    hl.exec_cmd("/home/pipa/.config/quickshell/metro/scripts/remote-control.sh companion autostart")
     hl.exec_cmd("wl-paste --type text --watch /home/pipa/.local/bin/metro-core clip-store store")
     hl.exec_cmd("wl-paste --type image/png --watch /home/pipa/.local/bin/metro-core clip-store store-image-stdin")
 end)

@@ -189,14 +189,12 @@ backup_if_exists "$HOME/.config/fastfetch/config.jsonc"
 backup_if_exists "$HOME/.config/fish/config.fish"
 backup_if_exists "$HOME/.config/pipewire/pipewire-pulse.conf.d/50-metro-mic-guard.conf"
 
-# 2. Preserve existing runtime state.json / cam-auth.json / kdeconnect-device.txt if present
+# 2. Preserve existing runtime state.json / cam-auth.json if present
 TMP_STATE=""
 TMP_CAM=""
-TMP_KDC=""
 if [ "$DRY_RUN" -eq 0 ]; then
     [ -f "$HOME/.config/quickshell/metro/state.json" ] && TMP_STATE="$(mktemp)" && cp -a "$HOME/.config/quickshell/metro/state.json" "$TMP_STATE"
     [ -f "$HOME/.config/quickshell/metro/cam-auth.json" ] && TMP_CAM="$(mktemp)" && cp -a "$HOME/.config/quickshell/metro/cam-auth.json" "$TMP_CAM"
-    [ -f "$HOME/.config/quickshell/metro/kdeconnect-device.txt" ] && TMP_KDC="$(mktemp)" && cp -a "$HOME/.config/quickshell/metro/kdeconnect-device.txt" "$TMP_KDC"
 fi
 
 # 3. Install configs
@@ -230,7 +228,6 @@ if [ "$DRY_RUN" -eq 1 ]; then
 else
     [ -n "$TMP_STATE" ] && mv -f "$TMP_STATE" "$HOME/.config/quickshell/metro/state.json"
     [ -n "$TMP_CAM" ] && mv -f "$TMP_CAM" "$HOME/.config/quickshell/metro/cam-auth.json"
-    [ -n "$TMP_KDC" ] && mv -f "$TMP_KDC" "$HOME/.config/quickshell/metro/kdeconnect-device.txt"
 
     if [ "$TARGET_HOME" != "/home/pipa" ]; then
         log "Adapting /home/pipa paths to $TARGET_HOME..."

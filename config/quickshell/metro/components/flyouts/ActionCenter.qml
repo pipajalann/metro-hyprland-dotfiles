@@ -43,7 +43,7 @@ PanelWindow {
         else if (t === 6) SystemState.cyclePowerProfile();
         else if (t === 7) ThemeState.toggleDnd();
         else if (t === 8) ThemeState.toggleClipboard();
-        else if (t === 9) ThemeState.toggleKdeConnect();
+        else if (t === 9) ThemeState.toggleConnect();
         else if (t === 10) ThemeState.togglePorts();
         else if (t === 11) { ThemeState.closeActionCenter(); ThemeState.openTheme(); }
     }
@@ -70,7 +70,7 @@ PanelWindow {
         if (visible) {
             refreshState();
             ThemeState.checkHotspot();
-            ThemeState.refreshKdeConnectStatus();
+            ThemeState.refreshCompanionStatus();
         }
     }
 
@@ -80,7 +80,7 @@ PanelWindow {
             kbFocus = 2;
             refreshState();
             ThemeState.checkHotspot();
-            ThemeState.refreshKdeConnectStatus();
+            ThemeState.refreshCompanionStatus();
         }
     }
 
@@ -1223,19 +1223,19 @@ PanelWindow {
                     QuickTile {
                         title: "Connect"
                         keyFocused: panel.kbFocus === 11
-                        subTitle: ThemeState.kdeConnectConnected ? (ThemeState.kdeConnectSummary || "Connected") : "Share / Phone"
-                        active: ThemeState.kdeConnectConnected
+                        subTitle: ThemeState.companionRunning ? "Phone Ready" : "Phone / Share"
+                        active: ThemeState.companionRunning
                         glyphName: "mobile-view"
-                        onClicked: ThemeState.toggleKdeConnect()
+                        onClicked: ThemeState.toggleConnect()
                         onRightClicked: function(gx, gy) {
                             ctxMenu.open(gx, gy, [
                                 {
-                                    label: "File Drop",
-                                    action: function() { ThemeState.toggleFileShare(); }
+                                    label: "Metro Companion",
+                                    action: function() { ThemeState.toggleConnect(); }
                                 },
                                 {
-                                    label: "KDE Connect",
-                                    action: function() { ThemeState.toggleKdeConnect(); }
+                                    label: "File Drop QR",
+                                    action: function() { ThemeState.toggleFileShare(); }
                                 }
                             ]);
                         }

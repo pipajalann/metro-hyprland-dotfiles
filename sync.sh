@@ -38,8 +38,7 @@ cp -a \
 rm -rf "$REPO_DIR/config/quickshell/metro/scripts/__pycache__" "$REPO_DIR/config/quickshell/metro/certs"
 rm -f \
     "$REPO_DIR/config/quickshell/metro/state.json" \
-    "$REPO_DIR/config/quickshell/metro/cam-auth.json" \
-    "$REPO_DIR/config/quickshell/metro/kdeconnect-device.txt"
+    "$REPO_DIR/config/quickshell/metro/cam-auth.json"
 find "$REPO_DIR" \( -name "*.pyc" -o -name "*.bak" -o -name "*.tmp" -o -name "*.key" -o -name "*.crt" -o -name "*.pem" \) -delete
 
 # Terminal & CLI configs

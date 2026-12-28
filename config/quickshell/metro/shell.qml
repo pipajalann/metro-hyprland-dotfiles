@@ -100,8 +100,12 @@ ShellRoot {
             ThemeState.toggleAudio();
         }
 
+        function toggleConnect(): void {
+            ThemeState.toggleConnect();
+        }
+
         function toggleKdeConnect(): void {
-            ThemeState.toggleKdeConnect();
+            ThemeState.toggleConnect();
         }
 
         function toggleNotifications(): void {
@@ -330,9 +334,9 @@ ShellRoot {
     }
 
     Loader {
-        id: kdeConnectLoader
-        active: ThemeState.kdeConnectOpen
-        source: "components/flyouts/KdeConnectFlyout.qml"
+        id: connectLoader
+        active: ThemeState.connectOpen
+        source: "components/flyouts/CompanionFlyout.qml"
     }
 
     Loader {
@@ -534,14 +538,14 @@ ShellRoot {
 
     // Close open flyouts cleanly when clicking outside (guarded during panel-to-panel transitions & Polkit hotspot auth)
     HyprlandFocusGrab {
-        active: !ThemeState.hotspotBusy && (ThemeState.wifiOpen || ThemeState.bluetoothOpen || ThemeState.hotspotOpen || ThemeState.clipboardOpen || ThemeState.notesOpen || ThemeState.kdeConnectOpen || ThemeState.audioOpen || ThemeState.actionCenterOpen || ThemeState.notificationsOpen || ThemeState.portsOpen || ThemeState.displayOpen || ThemeState.trayOpen)
+        active: !ThemeState.hotspotBusy && (ThemeState.wifiOpen || ThemeState.bluetoothOpen || ThemeState.hotspotOpen || ThemeState.clipboardOpen || ThemeState.notesOpen || ThemeState.connectOpen || ThemeState.audioOpen || ThemeState.actionCenterOpen || ThemeState.notificationsOpen || ThemeState.portsOpen || ThemeState.displayOpen || ThemeState.trayOpen)
         windows: [
             wifiLoader.item,
             btLoader.item,
             hotspotLoader.item,
             clipLoader.item,
             notesLoader.item,
-            kdeConnectLoader.item,
+            connectLoader.item,
             audioLoader.item,
             actionCenterLoader.item,
             notificationsLoader.item,

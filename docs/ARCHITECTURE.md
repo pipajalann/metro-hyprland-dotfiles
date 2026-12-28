@@ -13,7 +13,7 @@
 - **`hyprland.lua`** — Native Hyprland 0.57+ Lua configuration:
   - Monitor rules (`eDP-1` native 1080p + automatic external fallback) and lid-switch handlers (triggers `remote-control.sh lock` on close and unlocks stealth input/LCD on open).
   - Pure flat Metro look (`rounding = 0`, blur/shadow/wobble disabled, `cursor.no_warps = true`, `metro` cubic-bezier curves).
-  - Autostarts Quickshell, `hypridle`, and native Rust `wl-paste --watch ~/.local/bin/metro-core clip-store ...` (`kdeconnectd` launches on-demand from the Connect tile; USB drives auto-mount via `metro-core hw-watch` + `udisks2`).
+  - Autostarts Quickshell, `hypridle`, silent `remote-control.sh companion autostart`, and native Rust `wl-paste --watch ~/.local/bin/metro-core clip-store ...` (USB drives auto-mount via `metro-core hw-watch` + `udisks2`).
   - Custom `input.keyboard.key` handler for reliable solo Super tap and `Ctrl + Alt` terminal chord.
   - Auto Game Mode detector (`window.active`, `window.fullscreen`, `workspace.active`, `window.close`) with `_G.metroExitGameMode()` bridge for Quickshell sync.
   - Automatic workspace compaction on tiled window close (`compactAndFocusOnClose`).
@@ -22,26 +22,27 @@
 
 ## 3. Native Rust Engine (`metro-core/` → `~/.local/bin/metro-core`, v1.3.0)
 
-Single LTO-stripped multi-call binary (**`1.3 MB`**, **25 subcommands**, **zero external crates**, **zero static OpenSSL linkage**, **0 `.py` files and 0 Python runtime calls** across the entire desktop shell):
+Single LTO-stripped multi-call binary (**`1.4 MB`**, **25 subcommands**, **zero external crates**, **zero static OpenSSL linkage**, **0 `.py` files and 0 Python runtime calls** across the entire desktop shell):
 
 - **Daemons & Realtime**:
   - `touch_gestures.rs` — Raw Linux `input_event` MT Protocol B frames from `/dev/input/event*` (ELAN touchscreen), edge & anti-pinch 2-finger swipes, auto-suppressed during Stealth Lock.
   - `hw_watch.rs` — `/proc` webcam scanner, concurrent `pactl` mic capture detection, and removable USB drive mount/safe-eject.
   - `audio_spectrum.rs` — 16 kHz `s16le` `parec` monitor capture + 512-point radix-2 FFT with adaptive gain and 28 logarithmic bands.
-- **Remote & Transfer Servers**:
+- **Remote, Phone PWA & Transfer Servers**:
+  - `companion.rs` — Tailscale-only HTTPS installable single-origin **Metro Companion PWA (`:8764`)** with `manifest.json`, pass-through `sw.js`, Android `share_target` (text/URL/files), Now Playing & PipeWire volume, 2-way clipboard, 50 MB upload, Open URL, Quick Actions (Lock, audible Ring with volume/mute restore, Screenshot, Power Mode, Keep Awake), streaming loopback proxy to Screen Live (`/screen/`) & Camera Intercom (`/cam/`), 4-stage Tailscale/HTTPS guided setup detector, and zero-rebuild disk HTML overrides (`~/.config/quickshell/metro/web/{companion,screen,cam}.html`).
   - `screen_stream.rs` — Tailscale-only HTTP/HTTPS 30 FPS H.264 fMP4 screen streamer (`grim` seed + `wf-recorder --no-dmabuf` → zero-copy `Arc<Vec<u8>>` → `ffmpeg libx264` → Android PiP MSE), Prompt Bar, Stealth Lock + LCD blackout + failsafe unlock, 2-way `/clip`, and 50 MB `/upload`.
   - `cam_stream.rs` — Tailscale-only HTTP/HTTPS 720p MJPEG webcam streamer + 2-way PipeWire Intercom (`pw-cat` talk-chunk + `ffmpeg -f pulse` listen).
   - `file_share.rs` — Multi-threaded LAN File Drop QR server (`ports 1755..1764`) streaming downloads and multipart uploads up to 4 GB directly to/from disk.
   - `http_tls.rs` — HTTP/1.1 keep-alive parser with strict `413` protection, constant-time Basic Auth, and runtime `dlopen` OpenSSL TLS 1.3 (`libssl.so` → `.4` → `.3` → `.1.1`).
 - **Capture, Clipboard, Notes & Visuals**:
-  - `clip_store.rs` — Exclusive `flock` + atomic `0o600` JSON history, SHA-256 PNG deduplication, 12 secret/token matchers, QR generation, and KDE Connect sharing.
+  - `clip_store.rs` — Exclusive `flock` + atomic `0o600` JSON history, SHA-256 PNG deduplication, 12 secret/token matchers, and QR generation.
   - `notes_store.rs` — Exclusive `flock` + atomic `0o600` multi-note store (`~/.local/share/metro-notes/notes.json`) for Quick Notes (`Super + N`) with pinning and instant snippet append.
   - `translate.rs` — Bidirectional EN ↔ ID translator (`--to auto|id|en|...`) powering Screen Translate (`Super + Alt + T`), Clipboard Translate, and Start Screen `tr:` search.
   - `qr_scan.rs` — QR & barcode decoder (`ZXingReader` + `zbarimg` + upscaled high-contrast retry) classifying URLs, Wi-Fi QR credentials, and plain text for `QrScanModal`.
   - `album_colors.rs` — Dominant palette extraction (`magick` + pure Rust RGB↔HLS) for Party Mode Chill palette (**6 ms**, 56× faster than Python).
   - `scroll_stitch.rs` — Raw PPM (`grim -t ppm`) scrolling screenshot stitcher using coarse+fine MAD, NCC verification, sticky header/footer detection, and `magick` PNG output.
 - **Connectivity, Audio & System Helpers**:
-  - `wifi_connect.rs`, `bt_helper.rs` (POSIX PTY `bluetoothctl` agent + A2DP auto-connect + `--repair`), `hotspot_helper.rs` (AP station/lease telemetry, Wi-Fi QR data URI, and Tailscale MagicDNS FQDN lookup), `kdeconnect_helper.rs`, `audio_helper.rs`, `ports_helper.rs` (native `/proc/net/tcp*` + inode→PID scanner).
+  - `wifi_connect.rs`, `bt_helper.rs` (POSIX PTY `bluetoothctl` agent + A2DP auto-connect + `--repair`), `hotspot_helper.rs` (AP station/lease telemetry, Wi-Fi QR data URI, and Tailscale MagicDNS FQDN lookup), `audio_helper.rs`, `ports_helper.rs` (native `/proc/net/tcp*` + inode→PID scanner).
   - `display_helper.rs` (Hyprland monitor modes + HDMI audio + `recover-internal`), `security_helper.rs` (POSIX PTY `fprintd-enroll` & `passwd` + `pkexec tee` greetd autologin), `cache_cleaner.rs`, `wallpaper_helper.rs`, `weather.rs` (BeaconDB + Open-Meteo), `notif_focus.rs`, `agy_notify.rs`.
 
 ## 4. Quickshell Metro Layer (`config/quickshell/metro/`)
@@ -60,7 +61,7 @@ Single LTO-stripped multi-call binary (**`1.3 MB`**, **25 subcommands**, **zero 
 ### Modular UI Components (`components/`)
 - **`components/common/`**: Reusable 0px Metro primitives (`MetroTile`, `FlipTile`, `AppSlotTile`, `MetroAppIcon`, `MetroSwitch`, `MetroContextMenu`).
 - **`components/shell/`**: Always-ready desktop surfaces (`RightTaskbar`, `TaskbarWindowPopup`, `StartScreenView`, `SettingsView`, `MetroDesktopHome`, `MetroLockscreen`, `MetroNotifications`, `MetroPolkitAgent`, `AltTabSwitcher`).
-- **`components/flyouts/`**: Right-edge panels (`ActionCenter`, `WifiFlyout`, `BluetoothFlyout`, `HotspotFlyout`, `AudioFlyout`, `ClipboardFlyout`, `NotesFlyout`, `NotificationsFlyout`, `PortsFlyout`, `DisplayFlyout`, `KdeConnectFlyout`, `SystemTrayFlyout`).
+- **`components/flyouts/`**: Right-edge panels (`ActionCenter`, `WifiFlyout`, `BluetoothFlyout`, `HotspotFlyout`, `AudioFlyout`, `ClipboardFlyout`, `NotesFlyout`, `NotificationsFlyout`, `PortsFlyout`, `DisplayFlyout`, `CompanionFlyout`, `SystemTrayFlyout`).
 - **`components/modals/`**: Modals & capture overlays (`PowerMenuModal`, `KeybindsModal`, `SecurityModal`, `CacheCleanerModal`, `SnapLayoutModal`, `FileShareModal`, `TranslateModal`, `QrScanModal`, `TileEditorModal`, `MetroSnipFreeze`, `MetroScreenshotEditor`, `MetroScrollCapture`, `MetroPartyMode`).
 
 ### Shell Wrapper Scripts (`scripts/`)

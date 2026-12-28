@@ -43,6 +43,10 @@ is_cam_on() {
     pgrep -f "metro-core cam-stream$" >/dev/null 2>&1
 }
 
+is_companion_on() {
+    pgrep -f "metro-core companion$" >/dev/null 2>&1
+}
+
 unlock_builtin_input() {
     if [ -x "$METRO_CORE" ]; then
         "$METRO_CORE" screen-stream --unlock-input >/dev/null 2>&1 || true
@@ -57,19 +61,19 @@ sync_metro() {
     qs ipc -c metro call metro setRemoteState "$S" "$C" >/dev/null 2>&1 || true
 }
 
-toast() {
-    qs ipc -c metro call metro showToast "$1" >/dev/null 2>&1 || true
+resolve_real_user() {
+    if [ -n "${PKEXEC_UID:-}" ]; then
+        id -nu "$PKEXEC_UID" 2>/dev/null && return 0
+    fi
+    if [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != "root" ]; then
+        printf '%s\n' "$SUDO_USER"
+        return 0
+    fi
+    logname 2>/dev/null || id -un
 }
 
-share_url_to_phone() {
-    local URL="$1"
-    local DEV
-    DEV=$(kdeconnect-cli --list-available --id-only 2>/dev/null | head -n1 || true)
-    if [ -z "$DEV" ] && [ -r "$HOME/.config/quickshell/metro/kdeconnect-device.txt" ]; then
-        DEV=$(tr -d '[:space:]' < "$HOME/.config/quickshell/metro/kdeconnect-device.txt" 2>/dev/null || true)
-    fi
-    [ -z "$DEV" ] && return 0
-    kdeconnect-cli --device "$DEV" --share "$URL" >/dev/null 2>&1 || true
+toast() {
+    qs ipc -c metro call metro showToast "$1" >/dev/null 2>&1 || true
 }
 
 start_cam_server() {
@@ -102,6 +106,20 @@ start_screen_server() {
     fi
 }
 
+start_companion_server() {
+    if ! is_companion_on; then
+        systemctl --user reset-failed metro-companion.service >/dev/null 2>&1 || true
+        systemd-run --user --quiet --collect --unit=metro-companion \
+            -p StandardOutput=truncate:/tmp/metro-companion.log \
+            -p StandardError=inherit \
+            "$METRO_CORE" companion >/dev/null 2>&1
+        for _ in $(seq 1 20); do
+            ss -tln 2>/dev/null | grep -q ":8764 " && break
+            sleep 0.1
+        done
+    fi
+}
+
 case "$TARGET" in
     sync)
         sync_metro
@@ -116,24 +134,78 @@ case "$TARGET" in
             pidof hyprlock >/dev/null 2>&1 || hyprlock >/dev/null 2>&1 &
         fi
         ;;
+    tailscale-connect)
+        if [ "${EUID:-$(id -u)}" -ne 0 ]; then
+            exec pkexec /bin/bash "$0" tailscale-connect
+        fi
+        REAL_USER="$(resolve_real_user)"
+        REAL_UID="$(id -u "$REAL_USER")"
+        REAL_HOME="$(getent passwd "$REAL_USER" | cut -d: -f6)"
+        systemctl enable --now tailscaled >/dev/null 2>&1 || true
+        sleep 0.6
+        if ! tailscale ip -4 >/dev/null 2>&1; then
+            LOG_FILE="/tmp/metro-ts-up.log"
+            rm -f "$LOG_FILE"
+            tailscale up --accept-dns=true >"$LOG_FILE" 2>&1 &
+            TS_PID=$!
+            OPENED=0
+            for _ in $(seq 1 120); do
+                if [ "$OPENED" -eq 0 ] && [ -r "$LOG_FILE" ]; then
+                    AUTH_URL=$(grep -oE 'https://login\.tailscale\.com/[^[:space:]]+' "$LOG_FILE" | head -n1 || true)
+                    if [ -n "$AUTH_URL" ]; then
+                        OPENED=1
+                        W_DISP=$(ls "/run/user/$REAL_UID"/wayland-* 2>/dev/null | grep -v '\.lock$' | head -n1 | xargs -r basename || echo "wayland-1")
+                        sudo -u "$REAL_USER" env XDG_RUNTIME_DIR="/run/user/$REAL_UID" WAYLAND_DISPLAY="$W_DISP" xdg-open "$AUTH_URL" >/dev/null 2>&1 &
+                    fi
+                fi
+                tailscale ip -4 >/dev/null 2>&1 && break
+                kill -0 "$TS_PID" 2>/dev/null || break
+                sleep 0.5
+            done
+            wait "$TS_PID" 2>/dev/null || true
+            rm -f "$LOG_FILE"
+        fi
+        if tailscale ip -4 >/dev/null 2>&1; then
+            sudo -u "$REAL_USER" env XDG_RUNTIME_DIR="/run/user/$REAL_UID" \
+                /bin/bash "$REAL_HOME/.config/quickshell/metro/scripts/remote-control.sh" companion autostart >/dev/null 2>&1 || true
+            echo "Tailscale connected"
+        else
+            echo "Tailscale login timed out — try again" >&2
+            exit 1
+        fi
+        ;;
+    https-all)
+        if [ "${EUID:-$(id -u)}" -ne 0 ]; then
+            exec pkexec /bin/bash "$0" https-all
+        fi
+        REAL_USER="$(resolve_real_user)"
+        REAL_UID="$(id -u "$REAL_USER")"
+        REAL_HOME="$(getent passwd "$REAL_USER" | cut -d: -f6)"
+        SUDO_USER="$REAL_USER" /bin/bash "$0" https-setup
+        SUDO_USER="$REAL_USER" /bin/bash "$0" https-timer
+        sudo -u "$REAL_USER" env XDG_RUNTIME_DIR="/run/user/$REAL_UID" \
+            /bin/bash "$REAL_HOME/.config/quickshell/metro/scripts/remote-control.sh" companion stop >/dev/null 2>&1 || true
+        sudo -u "$REAL_USER" env XDG_RUNTIME_DIR="/run/user/$REAL_UID" \
+            /bin/bash "$REAL_HOME/.config/quickshell/metro/scripts/remote-control.sh" companion autostart >/dev/null 2>&1 || true
+        echo "HTTPS PWA active"
+        ;;
     https-setup)
         if [ "${EUID:-$(id -u)}" -ne 0 ]; then
             echo "Jalankan pakai sudo: sudo $0 https-setup" >&2
             exit 1
         fi
-        REAL_USER="${SUDO_USER:-pipa}"
+        REAL_USER="$(resolve_real_user)"
         REAL_HOME=$(getent passwd "$REAL_USER" | cut -d: -f6)
         CDIR="$REAL_HOME/.config/quickshell/metro/certs"
         FQDN=$("$REAL_HOME/.local/bin/metro-core" hotspot-helper tailscale-fqdn 2>/dev/null || true)
         if [ -z "$FQDN" ]; then
-            echo "Gagal deteksi nama MagicDNS Tailscale. Pastikan Tailscale aktif & MagicDNS ON di https://login.tailscale.com/admin/dns" >&2
+            echo "Enable MagicDNS at https://login.tailscale.com/admin/dns first" >&2
             exit 1
         fi
         mkdir -p "$CDIR"
-        echo "Mengambil sertifikat HTTPS resmi Tailscale untuk: $FQDN ..."
+        echo "Requesting Tailscale HTTPS certificate for: $FQDN ..."
         if ! tailscale cert --cert-file "$CDIR/tailscale.crt" --key-file "$CDIR/tailscale.key" "$FQDN"; then
-            echo "" >&2
-            echo "Belum aktif! Buka https://login.tailscale.com/admin/dns -> aktifkan 'MagicDNS' dan 'HTTPS Certificates', lalu jalankan command ini lagi." >&2
+            echo "Enable MagicDNS & HTTPS Certificates at https://login.tailscale.com/admin/dns then retry" >&2
             exit 1
         fi
         printf '%s\n' "$FQDN" > "$CDIR/fqdn.txt"
@@ -141,15 +213,14 @@ case "$TARGET" in
         chmod 700 "$CDIR"
         chmod 644 "$CDIR/tailscale.crt" "$CDIR/fqdn.txt"
         chmod 600 "$CDIR/tailscale.key"
-        echo "Berhasil! Sertifikat HTTPS tersimpan di $CDIR"
-        echo "URL Kamera HTTPS kamu: https://${FQDN}:8765"
+        echo "HTTPS ready: https://${FQDN}:8764"
         ;;
     https-renew)
         if [ "${EUID:-$(id -u)}" -ne 0 ]; then
             echo "Jalankan pakai sudo: sudo $0 https-renew" >&2
             exit 1
         fi
-        REAL_USER="${SUDO_USER:-pipa}"
+        REAL_USER="$(resolve_real_user)"
         REAL_HOME=$(getent passwd "$REAL_USER" | cut -d: -f6)
         CDIR="$REAL_HOME/.config/quickshell/metro/certs"
         # Skip cleanly (exit 0) if Tailscale is currently offline or certs not set up yet
@@ -172,7 +243,7 @@ case "$TARGET" in
             echo "Jalankan pakai sudo: sudo $0 https-timer" >&2
             exit 1
         fi
-        REAL_USER="${SUDO_USER:-pipa}"
+        REAL_USER="$(resolve_real_user)"
         REAL_HOME=$(getent passwd "$REAL_USER" | cut -d: -f6)
         SCRIPT_PATH="$REAL_HOME/.config/quickshell/metro/scripts/remote-control.sh"
         cat > /etc/systemd/system/metro-tailscale-cert.service <<EOF
@@ -215,8 +286,6 @@ EOF
                 start_screen_server
                 sync_metro
                 if is_screen_on; then
-                    SCREEN_URL=$(screen_url_for_ip "$TS_IP")
-                    share_url_to_phone "$SCREEN_URL"
                     toast "Screen view ON"
                 else
                     toast "Failed to start screen view"
@@ -233,8 +302,8 @@ EOF
                 sync_metro
                 if is_screen_on; then
                     SCREEN_URL=$(screen_url_for_ip "$TS_IP")
-                    share_url_to_phone "$SCREEN_URL"
-                    toast "Opened screen on phone: ${SCREEN_URL}"
+                    wl-copy "$SCREEN_URL" >/dev/null 2>&1 || true
+                    toast "Screen URL copied"
                 else
                     toast "Failed to start screen view"
                 fi
@@ -273,6 +342,56 @@ EOF
                 ;;
         esac
         ;;
+    companion)
+        case "$ACTION" in
+            start)
+                TS_IP=$(tailscale ip -4 2>/dev/null | head -n1 || true)
+                if [ -z "$TS_IP" ]; then
+                    toast "Connect Tailscale first"
+                    exit 1
+                fi
+                start_companion_server
+                if is_companion_on; then
+                    toast "Metro Companion ON"
+                else
+                    toast "Failed to start Metro Companion"
+                fi
+                ;;
+            autostart)
+                TS_IP=$(tailscale ip -4 2>/dev/null | head -n1 || true)
+                [ -z "$TS_IP" ] && exit 0
+                start_companion_server || true
+                ;;
+            stop)
+                systemctl --user stop metro-companion.service >/dev/null 2>&1 || true
+                pkill -f "metro-core companion$" 2>/dev/null || true
+                for _ in $(seq 1 15); do
+                    is_companion_on || break
+                    sleep 0.1
+                done
+                if is_companion_on; then
+                    pkill -9 -f "metro-core companion$" 2>/dev/null || true
+                fi
+                toast "Metro Companion OFF"
+                ;;
+            toggle)
+                if is_companion_on; then
+                    "$0" companion stop
+                else
+                    "$0" companion start
+                fi
+                ;;
+            status)
+                is_companion_on && echo "on" || echo "off"
+                ;;
+            info)
+                "$METRO_CORE" companion --info
+                ;;
+            *)
+                exit 1
+                ;;
+        esac
+        ;;
     cam)
         case "$ACTION" in
             start)
@@ -302,8 +421,8 @@ EOF
                 sync_metro
                 if is_cam_on; then
                     CAM_URL=$(cam_url_for_ip "$TS_IP")
-                    share_url_to_phone "$CAM_URL"
-                    toast "Opened camera on phone: ${CAM_URL}"
+                    wl-copy "$CAM_URL" >/dev/null 2>&1 || true
+                    toast "Camera URL copied"
                 else
                     toast "Failed to start camera stream"
                 fi

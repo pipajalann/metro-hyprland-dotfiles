@@ -365,6 +365,20 @@ pub fn remote_ctl_path() -> PathBuf {
     sys::home_dir().join(".config/quickshell/metro/scripts/remote-control.sh")
 }
 
+pub fn load_web_template(filename: &str, fallback: &'static str) -> String {
+    let custom = sys::home_dir()
+        .join(".config/quickshell/metro/web")
+        .join(filename);
+    if custom.is_file() {
+        if let Ok(raw) = fs::read_to_string(&custom) {
+            if !raw.trim().is_empty() {
+                return raw;
+            }
+        }
+    }
+    fallback.to_string()
+}
+
 pub fn machine_hostname() -> String {
     fs::read_to_string("/etc/hostname")
         .ok()
@@ -411,7 +425,11 @@ pub fn ensure_auth() -> (String, String) {
         let ms = sys::unix_millis();
         rand_bytes[..8].copy_from_slice(&(ms as u64).to_le_bytes());
     }
-    let username = "pipa".to_string();
+    let username = std::env::var("USER")
+        .ok()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| "metro".to_string());
     let password = base64_url_encode_nopad(&rand_bytes);
     let payload = format!(
         "{{\n  \"username\": {},\n  \"password\": {}\n}}\n",

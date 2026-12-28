@@ -1,0 +1,1403 @@
+use crate::http_tls::{self, ConnStream};
+use crate::json::{self, Json};
+use crate::sys;
+use std::fs::{self, File};
+use std::io::{Read, Write};
+use std::net::{SocketAddr, TcpListener, TcpStream};
+use std::os::unix::io::AsRawFd;
+use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+use std::thread;
+use std::time::Duration;
+
+const PORT: u16 = 8764;
+const SCREEN_LOOPBACK_PORT: u16 = 18766;
+const CAM_LOOPBACK_PORT: u16 = 18765;
+const MAX_UPLOAD_BYTES: usize = 50 * 1024 * 1024;
+
+const COMPANION_HTML_TMPL: &str = include_str!("assets/companion.html");
+const SW_JS: &[u8] = include_bytes!("assets/sw.js");
+const ICON_192: &[u8] = include_bytes!("assets/icon-192.png");
+const ICON_512: &[u8] = include_bytes!("assets/icon-512.png");
+
+fn metro_toast(msg: &str) {
+    sys::spawn_detached("qs", &["ipc", "-c", "metro", "call", "metro", "showToast", msg]);
+}
+
+fn read_accent_color() -> String {
+    let path = sys::home_dir().join(".config/quickshell/metro/state.json");
+    if let Ok(raw) = fs::read_to_string(path) {
+        if let Ok(parsed) = json::parse(&raw) {
+            if let Some(c) = parsed.get("accentColor").and_then(|v| v.as_str()) {
+                let s = c.trim();
+                if s.len() == 7
+                    && s.starts_with('#')
+                    && s[1..].bytes().all(|b| b.is_ascii_hexdigit())
+                {
+                    return s.to_string();
+                }
+            }
+        }
+    }
+    "#00aba9".to_string()
+}
+
+fn read_battery_info() -> (i64, bool) {
+    let ps = Path::new("/sys/class/power_supply");
+    if let Ok(entries) = fs::read_dir(ps) {
+        let mut names: Vec<String> = entries
+            .flatten()
+            .filter_map(|e| e.file_name().into_string().ok())
+            .filter(|n| n.starts_with("BAT"))
+            .collect();
+        names.sort();
+        if let Some(bat) = names.first() {
+            let dir = ps.join(bat);
+            let pct = fs::read_to_string(dir.join("capacity"))
+                .ok()
+                .and_then(|s| s.trim().parse::<i64>().ok())
+                .unwrap_or(-1);
+            let status = fs::read_to_string(dir.join("status"))
+                .unwrap_or_default()
+                .trim()
+                .to_lowercase();
+            let charging = status == "charging";
+            return (pct, charging);
+        }
+    }
+    (-1, false)
+}
+
+fn read_cpu_temp() -> i64 {
+    let tz_root = Path::new("/sys/class/thermal");
+    let mut fallback_temp: i64 = -1;
+    if let Ok(entries) = fs::read_dir(tz_root) {
+        for e in entries.flatten() {
+            let p = e.path();
+            let name = e.file_name().to_string_lossy().to_string();
+            if !name.starts_with("thermal_zone") {
+                continue;
+            }
+            let kind = fs::read_to_string(p.join("type"))
+                .unwrap_or_default()
+                .trim()
+                .to_lowercase();
+            let milli = fs::read_to_string(p.join("temp"))
+                .ok()
+                .and_then(|s| s.trim().parse::<i64>().ok())
+                .unwrap_or(0);
+            if milli <= 0 {
+                continue;
+            }
+            let c = milli / 1000;
+            if kind.contains("x86_pkg") || kind.contains("coretemp") || kind.contains("k10temp") {
+                return c;
+            }
+            if fallback_temp < 0 {
+                fallback_temp = c;
+            }
+        }
+    }
+    fallback_temp
+}
+
+fn read_power_profile() -> String {
+    let res = sys::run_cmd("powerprofilesctl", &["get"], None, 1200);
+    match res.stdout.trim() {
+        "power-saver" => "Power Saver".to_string(),
+        "performance" => "Performance".to_string(),
+        "balanced" => "Balanced".to_string(),
+        other if !other.is_empty() => other.to_string(),
+        _ => "Balanced".to_string(),
+    }
+}
+
+fn read_keep_awake() -> bool {
+    let script = sys::home_dir().join(".config/quickshell/metro/scripts/keep-awake.sh");
+    let res = sys::run_cmd("/bin/bash", &[&script.to_string_lossy(), "status"], None, 1200);
+    res.stdout.trim() == "on"
+}
+
+fn read_media_info() -> (String, String, String) {
+    let res = sys::run_cmd(
+        "playerctl",
+        &["metadata", "--format", "{{status}}\t{{title}}\t{{artist}}"],
+        None,
+        1000,
+    );
+    if res.code != 0 {
+        return ("Stopped".into(), String::new(), String::new());
+    }
+    let line = res.stdout.lines().next().unwrap_or("").trim_end_matches('\r');
+    let mut parts = line.splitn(3, '\t');
+    let status = parts.next().unwrap_or("Stopped").trim().to_string();
+    let title = parts.next().unwrap_or("").trim().to_string();
+    let artist = parts.next().unwrap_or("").trim().to_string();
+    (status, title, artist)
+}
+
+fn parse_wpctl_volume(raw: &str) -> (i64, bool) {
+    let muted = raw.contains("[MUTED]");
+    let mut pct = 50i64;
+    for tok in raw.split_whitespace() {
+        if let Ok(v) = tok.parse::<f64>() {
+            pct = (v * 100.0).round().clamp(0.0, 150.0) as i64;
+            break;
+        }
+    }
+    (pct, muted)
+}
+
+fn read_audio_info() -> (i64, bool) {
+    let res = sys::run_cmd("wpctl", &["get-volume", "@DEFAULT_AUDIO_SINK@"], None, 1200);
+    if res.code != 0 {
+        return (50, false);
+    }
+    parse_wpctl_volume(&res.stdout)
+}
+
+fn is_proc_running(pattern: &str) -> bool {
+    sys::run_cmd("pgrep", &["-f", pattern], None, 1000).code == 0
+}
+
+fn tailscale_url_for_port(ts_ip: &str, port: u16) -> (String, bool) {
+    let cert_dir = sys::home_dir().join(".config/quickshell/metro/certs");
+    let crt = cert_dir.join("tailscale.crt");
+    let key = cert_dir.join("tailscale.key");
+    let fqdn_file = cert_dir.join("fqdn.txt");
+    if crt.is_file() && key.is_file() && fqdn_file.is_file() {
+        if let Ok(fqdn) = fs::read_to_string(&fqdn_file) {
+            let clean = fqdn.trim();
+            if !clean.is_empty() {
+                return (format!("https://{}:{}", clean, port), true);
+            }
+        }
+    }
+    (format!("http://{}:{}", ts_ip, port), false)
+}
+
+fn read_laptop_clipboard() -> String {
+    let res = sys::run_cmd("wl-paste", &["--no-newline", "--type", "text/plain"], None, 1500);
+    if res.code == 0 {
+        return res.stdout;
+    }
+    let res2 = sys::run_cmd("wl-paste", &["--no-newline"], None, 1500);
+    if res2.code == 0 {
+        res2.stdout
+    } else {
+        String::new()
+    }
+}
+
+fn write_laptop_clipboard(text: &str) -> Result<(), String> {
+    let res = sys::run_cmd("wl-copy", &[], Some(text.as_bytes()), 2000);
+    if res.code == 0 {
+        metro_toast("Clipboard synced from phone");
+        Ok(())
+    } else {
+        Err("wl-copy failed".into())
+    }
+}
+
+fn sanitize_filename(raw: &str) -> String {
+    let base = raw
+        .rsplit(['/', '\\'])
+        .next()
+        .unwrap_or("upload.bin")
+        .trim();
+    let mut clean: String = base
+        .chars()
+        .map(|c| {
+            if c.is_ascii_control() || matches!(c, '/' | '\\' | '\0') {
+                '_'
+            } else {
+                c
+            }
+        })
+        .collect();
+    clean = clean.trim_matches('.').trim().to_string();
+    if clean.is_empty() {
+        clean = format!("phone-upload-{}.bin", sys::unix_millis());
+    }
+    if clean.len() > 160 {
+        clean.truncate(160);
+    }
+    clean
+}
+
+fn save_uploaded_file(raw_name: &str, data: &[u8]) -> Result<(String, String), String> {
+    let dl_dir = sys::home_dir().join("Downloads");
+    fs::create_dir_all(&dl_dir).map_err(|e| e.to_string())?;
+    let clean = sanitize_filename(raw_name);
+    let mut candidate = dl_dir.join(&clean);
+    let mut final_name = clean.clone();
+
+    if candidate.exists() {
+        let (stem, ext) = match clean.rsplit_once('.') {
+            Some((s, e)) if !s.is_empty() => (s.to_string(), format!(".{}", e)),
+            _ => (clean.clone(), String::new()),
+        };
+        for idx in 1..1000 {
+            let alt = format!("{} ({}){}", stem, idx, ext);
+            let p = dl_dir.join(&alt);
+            if !p.exists() {
+                final_name = alt;
+                candidate = p;
+                break;
+            }
+        }
+    }
+
+    let mut f = File::create(&candidate).map_err(|e| e.to_string())?;
+    f.write_all(data).map_err(|e| e.to_string())?;
+    let path_str = candidate.to_string_lossy().to_string();
+    metro_toast(&format!("Saved {} to Downloads", final_name));
+    Ok((final_name, path_str))
+}
+
+fn is_safe_web_url(raw: &str) -> bool {
+    let s = raw.trim();
+    if s.is_empty() || s.len() > 4096 {
+        return false;
+    }
+    if !(s.starts_with("http://") || s.starts_with("https://")) {
+        return false;
+    }
+    !s.chars().any(|c| c.is_control() || c.is_whitespace())
+}
+
+fn extract_boundary(content_type: &str) -> Option<String> {
+    for part in content_type.split(';') {
+        let trimmed = part.trim();
+        if let Some(rest) = trimmed.strip_prefix("boundary=") {
+            let b = rest.trim().trim_matches('"');
+            if !b.is_empty() {
+                return Some(b.to_string());
+            }
+        }
+    }
+    None
+}
+
+fn extract_cd_attr(header: &str, attr: &str) -> Option<String> {
+    let needle = format!("{}=", attr);
+    let pos = header.find(&needle)?;
+    let rest = &header[pos + needle.len()..];
+    if let Some(stripped) = rest.strip_prefix('"') {
+        let end = stripped.find('"')?;
+        Some(stripped[..end].to_string())
+    } else {
+        let end = rest.find(';').unwrap_or(rest.len());
+        Some(rest[..end].trim().to_string())
+    }
+}
+
+#[derive(Default)]
+struct SharePayload {
+    title: String,
+    text: String,
+    url: String,
+    files: Vec<(String, Vec<u8>)>,
+}
+
+fn find_bytes(haystack: &[u8], needle: &[u8]) -> Option<usize> {
+    if needle.is_empty() || needle.len() > haystack.len() {
+        return None;
+    }
+    haystack.windows(needle.len()).position(|w| w == needle)
+}
+
+fn parse_multipart_share(content_type: &str, body: &[u8]) -> SharePayload {
+    let mut out = SharePayload::default();
+    let boundary = match extract_boundary(content_type) {
+        Some(b) => b,
+        None => return out,
+    };
+    let delim = format!("--{}", boundary).into_bytes();
+    let mut pos = match find_bytes(body, &delim) {
+        Some(i) => i + delim.len(),
+        None => return out,
+    };
+
+    while pos < body.len() {
+        if body[pos..].starts_with(b"--") {
+            break;
+        }
+        if body[pos..].starts_with(b"\r\n") {
+            pos += 2;
+        } else if body[pos..].starts_with(b"\n") {
+            pos += 1;
+        }
+        let next = match find_bytes(&body[pos..], &delim) {
+            Some(rel) => pos + rel,
+            None => break,
+        };
+        let mut part = &body[pos..next];
+        if part.ends_with(b"\r\n") {
+            part = &part[..part.len() - 2];
+        } else if part.ends_with(b"\n") {
+            part = &part[..part.len() - 1];
+        }
+
+        if let Some(hdr_end) = find_bytes(part, b"\r\n\r\n") {
+            let hdr_str = String::from_utf8_lossy(&part[..hdr_end]);
+            let data = &part[hdr_end + 4..];
+            let mut cd_line = "";
+            for line in hdr_str.lines() {
+                if line.to_ascii_lowercase().starts_with("content-disposition:") {
+                    cd_line = line;
+                    break;
+                }
+            }
+            let field_name = extract_cd_attr(cd_line, "name").unwrap_or_default();
+            let filename = extract_cd_attr(cd_line, "filename");
+            if let Some(fname) = filename {
+                if !fname.is_empty() && !data.is_empty() {
+                    out.files.push((fname, data.to_vec()));
+                }
+            } else {
+                let val = String::from_utf8_lossy(data).trim().to_string();
+                match field_name.as_str() {
+                    "title" => out.title = val,
+                    "text" => out.text = val,
+                    "url" => out.url = val,
+                    _ => {}
+                }
+            }
+        }
+        pos = next + delim.len();
+    }
+    out
+}
+
+fn percent_encode_query(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for b in s.bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~') {
+            out.push(b as char);
+        } else if b == b' ' {
+            out.push_str("%20");
+        } else {
+            out.push_str(&format!("%{:02X}", b));
+        }
+    }
+    out
+}
+
+fn trigger_ring() {
+    metro_toast("Phone is ringing this laptop");
+    thread::spawn(|| {
+        let (prev_vol, prev_muted) = read_audio_info();
+        let bumped = prev_muted || prev_vol < 65;
+        if prev_muted {
+            let _ = sys::run_cmd(
+                "wpctl",
+                &["set-mute", "@DEFAULT_AUDIO_SINK@", "0"],
+                None,
+                1200,
+            );
+        }
+        if prev_vol < 65 {
+            let _ = sys::run_cmd(
+                "wpctl",
+                &["set-volume", "@DEFAULT_AUDIO_SINK@", "70%"],
+                None,
+                1200,
+            );
+        }
+        for _ in 0..3 {
+            let _ = sys::run_cmd(
+                "ffplay",
+                &[
+                    "-f",
+                    "lavfi",
+                    "-i",
+                    "sine=frequency=920:duration=0.22",
+                    "-nodisp",
+                    "-autoexit",
+                    "-loglevel",
+                    "quiet",
+                ],
+                None,
+                1500,
+            );
+            thread::sleep(Duration::from_millis(140));
+        }
+        if bumped {
+            let restore_arg = format!("{}%", prev_vol.clamp(0, 150));
+            let _ = sys::run_cmd(
+                "wpctl",
+                &["set-volume", "@DEFAULT_AUDIO_SINK@", &restore_arg],
+                None,
+                1200,
+            );
+            if prev_muted {
+                let _ = sys::run_cmd(
+                    "wpctl",
+                    &["set-mute", "@DEFAULT_AUDIO_SINK@", "1"],
+                    None,
+                    1200,
+                );
+            }
+        }
+    });
+}
+
+fn proxy_to_loopback(
+    client: &mut ConnStream,
+    req: &http_tls::HttpRequest,
+    backend_port: u16,
+    sub_path: &str,
+) {
+    let addr = SocketAddr::from(([127, 0, 0, 1], backend_port));
+    let mut backend = match TcpStream::connect_timeout(&addr, Duration::from_secs(2)) {
+        Ok(s) => s,
+        Err(_) => {
+            let body = b"<!doctype html><html><body style='background:#000;color:#fff;font-family:sans-serif;padding:24px'><h2>Stream offline</h2><p><a href='/' style='color:#00aba9'>Back to Metro Companion</a></p></body></html>";
+            let _ = http_tls::write_response(
+                client,
+                503,
+                "Service Unavailable",
+                Some("text/html; charset=utf-8"),
+                &[("Cache-Control", "no-store")],
+                body,
+                true,
+            );
+            return;
+        }
+    };
+    let _ = backend.set_nodelay(true);
+    client.set_nodelay(true);
+
+    let target = if req.query.is_empty() {
+        sub_path.to_string()
+    } else {
+        format!("{}?{}", sub_path, req.query)
+    };
+    let mut head = format!(
+        "{} {} HTTP/1.1\r\nHost: 127.0.0.1:{}\r\nConnection: close\r\n",
+        req.method, target, backend_port
+    );
+    let auth = req.header("authorization");
+    if !auth.is_empty() {
+        head.push_str(&format!("Authorization: {}\r\n", auth));
+    }
+    let ct = req.header("content-type");
+    if !ct.is_empty() {
+        head.push_str(&format!("Content-Type: {}\r\n", ct));
+    }
+    if !req.body.is_empty() {
+        head.push_str(&format!("Content-Length: {}\r\n", req.body.len()));
+    }
+    head.push_str("\r\n");
+
+    if backend.write_all(head.as_bytes()).is_err() {
+        return;
+    }
+    if !req.body.is_empty() && backend.write_all(&req.body).is_err() {
+        return;
+    }
+    let _ = backend.flush();
+
+    let mut buf = [0u8; 8192];
+    loop {
+        match backend.read(&mut buf) {
+            Ok(0) | Err(_) => break,
+            Ok(n) => {
+                if client.write_all(&buf[..n]).is_err() || client.flush().is_err() {
+                    break;
+                }
+            }
+        }
+    }
+}
+
+fn build_manifest_json() -> String {
+    let accent = read_accent_color();
+    Json::obj(vec![
+        ("name", Json::Str("Metro Companion".into())),
+        ("short_name", Json::Str("Metro".into())),
+        ("start_url", Json::Str("/".into())),
+        ("scope", Json::Str("/".into())),
+        ("display", Json::Str("standalone".into())),
+        ("orientation", Json::Str("portrait".into())),
+        ("background_color", Json::Str("#000000".into())),
+        ("theme_color", Json::Str(accent)),
+        (
+            "icons",
+            Json::Array(vec![
+                Json::obj(vec![
+                    ("src", Json::Str("/icon-192.png".into())),
+                    ("sizes", Json::Str("192x192".into())),
+                    ("type", Json::Str("image/png".into())),
+                    ("purpose", Json::Str("any maskable".into())),
+                ]),
+                Json::obj(vec![
+                    ("src", Json::Str("/icon-512.png".into())),
+                    ("sizes", Json::Str("512x512".into())),
+                    ("type", Json::Str("image/png".into())),
+                    ("purpose", Json::Str("any maskable".into())),
+                ]),
+            ]),
+        ),
+        (
+            "share_target",
+            Json::obj(vec![
+                ("action", Json::Str("/share-target".into())),
+                ("method", Json::Str("POST".into())),
+                ("enctype", Json::Str("multipart/form-data".into())),
+                (
+                    "params",
+                    Json::obj(vec![
+                        ("title", Json::Str("title".into())),
+                        ("text", Json::Str("text".into())),
+                        ("url", Json::Str("url".into())),
+                        (
+                            "files",
+                            Json::Array(vec![Json::obj(vec![
+                                ("name", Json::Str("files".into())),
+                                (
+                                    "accept",
+                                    Json::Array(vec![
+                                        Json::Str("*/*".into()),
+                                        Json::Str("image/*".into()),
+                                        Json::Str("video/*".into()),
+                                        Json::Str("application/*".into()),
+                                        Json::Str("text/*".into()),
+                                    ]),
+                                ),
+                            ])]),
+                        ),
+                    ]),
+                ),
+            ]),
+        ),
+    ])
+    .to_string_compact()
+}
+
+fn render_companion_html(ts_ip: &str, is_https: bool) -> String {
+    let accent = read_accent_color();
+    let (screen_url, _) = tailscale_url_for_port(ts_ip, 8766);
+    let (cam_url, _) = tailscale_url_for_port(ts_ip, 8765);
+    http_tls::load_web_template("companion.html", COMPANION_HTML_TMPL)
+        .replace("{{ACCENT}}", &accent)
+        .replace("{{HOST_NAME}}", &http_tls::machine_hostname())
+        .replace("{{TLS_CLS}}", if is_https { "tls" } else { "" })
+        .replace("{{TLS_BADGE}}", if is_https { "HTTPS" } else { "HTTP" })
+        .replace("{{SCREEN_URL}}", &screen_url)
+        .replace("{{CAM_URL}}", &cam_url)
+}
+
+fn build_status_json(ts_ip: &str) -> String {
+    let (bat_pct, bat_chg) = read_battery_info();
+    let cpu_temp = read_cpu_temp();
+    let power_profile = read_power_profile();
+    let keep_awake = read_keep_awake();
+    let (m_status, m_title, m_artist) = read_media_info();
+    let (vol_pct, muted) = read_audio_info();
+    let screen_on = is_proc_running("metro-core screen-stream$");
+    let cam_on = is_proc_running("metro-core cam-stream$");
+    let (screen_url, _) = tailscale_url_for_port(ts_ip, 8766);
+    let (cam_url, _) = tailscale_url_for_port(ts_ip, 8765);
+
+    Json::obj(vec![
+        ("ok", Json::Bool(true)),
+        ("host", Json::Str(http_tls::machine_hostname())),
+        ("accent", Json::Str(read_accent_color())),
+        (
+            "battery",
+            Json::obj(vec![
+                ("pct", Json::Int(bat_pct)),
+                ("charging", Json::Bool(bat_chg)),
+            ]),
+        ),
+        ("cpuTemp", Json::Int(cpu_temp)),
+        ("powerProfile", Json::Str(power_profile)),
+        ("keepAwake", Json::Bool(keep_awake)),
+        (
+            "media",
+            Json::obj(vec![
+                ("status", Json::Str(m_status)),
+                ("title", Json::Str(m_title)),
+                ("artist", Json::Str(m_artist)),
+            ]),
+        ),
+        (
+            "audio",
+            Json::obj(vec![
+                ("volumePct", Json::Int(vol_pct)),
+                ("muted", Json::Bool(muted)),
+            ]),
+        ),
+        (
+            "remote",
+            Json::obj(vec![
+                ("screenOn", Json::Bool(screen_on)),
+                ("camOn", Json::Bool(cam_on)),
+                ("screenUrl", Json::Str(screen_url)),
+                ("camUrl", Json::Str(cam_url)),
+            ]),
+        ),
+    ])
+    .to_string_compact()
+}
+
+fn run_action(action: &str) -> Result<String, String> {
+    let ctl = http_tls::remote_ctl_path();
+    let ctl_s = ctl.to_string_lossy().to_string();
+    let scripts_dir = sys::home_dir().join(".config/quickshell/metro/scripts");
+
+    match action {
+        "lock" => {
+            sys::spawn_detached("/bin/bash", &[&ctl_s, "lock"]);
+            Ok("locked".into())
+        }
+        "unlock-input" => {
+            sys::spawn_detached("/bin/bash", &[&ctl_s, "input", "unlock"]);
+            Ok("unlocked".into())
+        }
+        "screenshot" => {
+            let ss = scripts_dir.join("screenshot.sh");
+            sys::spawn_detached("/bin/bash", &[&ss.to_string_lossy(), "save-screen"]);
+            Ok("screenshot".into())
+        }
+        "ring" => {
+            trigger_ring();
+            Ok("ringing".into())
+        }
+        "keep-awake" => {
+            let ka = scripts_dir.join("keep-awake.sh");
+            let res = sys::run_cmd("/bin/bash", &[&ka.to_string_lossy(), "toggle"], None, 2000);
+            Ok(res.stdout.trim().to_string())
+        }
+        "cycle-power" => {
+            let cur = sys::run_cmd("powerprofilesctl", &["get"], None, 1200);
+            let next = match cur.stdout.trim() {
+                "power-saver" => "balanced",
+                "balanced" => "performance",
+                _ => "power-saver",
+            };
+            let res = sys::run_cmd("powerprofilesctl", &["set", next], None, 1500);
+            if res.code == 0 {
+                metro_toast(&format!("Power mode: {}", next));
+                Ok(next.into())
+            } else {
+                Err("powerprofilesctl failed".into())
+            }
+        }
+        "screen-start" => {
+            let res = sys::run_cmd("/bin/bash", &[&ctl_s, "screen", "start"], None, 6000);
+            if res.code == 0 {
+                Ok("started".into())
+            } else {
+                Err("Failed to start screen stream".into())
+            }
+        }
+        "screen-stop" => {
+            let _ = sys::run_cmd("/bin/bash", &[&ctl_s, "screen", "stop"], None, 4000);
+            Ok("stopped".into())
+        }
+        "cam-start" => {
+            let res = sys::run_cmd("/bin/bash", &[&ctl_s, "cam", "start"], None, 6000);
+            if res.code == 0 {
+                Ok("started".into())
+            } else {
+                Err("Failed to start camera stream".into())
+            }
+        }
+        "cam-stop" => {
+            let _ = sys::run_cmd("/bin/bash", &[&ctl_s, "cam", "stop"], None, 4000);
+            Ok("stopped".into())
+        }
+        _ => Err("Unknown action".into()),
+    }
+}
+
+fn handle_client(
+    mut stream: ConnStream,
+    ts_ip: Arc<String>,
+    expected_token: Arc<String>,
+    is_https: bool,
+    shutdown_flag: Arc<AtomicBool>,
+) {
+    let mut read_buf = Vec::new();
+    loop {
+        if shutdown_flag.load(Ordering::SeqCst) {
+            break;
+        }
+        let req = match http_tls::read_http_request_with_limit(&mut stream, &mut read_buf, |p| {
+            if p == "/api/upload" || p == "/share-target" || p == "/screen/upload" {
+                MAX_UPLOAD_BYTES
+            } else if p == "/cam/talk-chunk" {
+                131072
+            } else {
+                65536
+            }
+        }) {
+            Ok(http_tls::HttpReadResult::Request(r)) => r,
+            Ok(http_tls::HttpReadResult::PayloadTooLarge) => {
+                let _ = http_tls::write_413(&mut stream);
+                break;
+            }
+            _ => break,
+        };
+
+        let close = req.wants_close();
+
+        // Public PWA metadata on Tailscale-only interface (no sensitive data)
+        match (req.method.as_str(), req.path.as_str()) {
+            ("GET", "/manifest.json") => {
+                let body = build_manifest_json();
+                if http_tls::write_response(
+                    &mut stream,
+                    200,
+                    "OK",
+                    Some("application/manifest+json; charset=utf-8"),
+                    &[("Cache-Control", "no-cache")],
+                    body.as_bytes(),
+                    close,
+                )
+                .is_err()
+                {
+                    break;
+                }
+                if close {
+                    break;
+                }
+                continue;
+            }
+            ("GET", "/sw.js") => {
+                if http_tls::write_response(
+                    &mut stream,
+                    200,
+                    "OK",
+                    Some("application/javascript; charset=utf-8"),
+                    &[
+                        ("Cache-Control", "no-cache"),
+                        ("Service-Worker-Allowed", "/"),
+                    ],
+                    SW_JS,
+                    close,
+                )
+                .is_err()
+                {
+                    break;
+                }
+                if close {
+                    break;
+                }
+                continue;
+            }
+            ("GET", "/icon-192.png") => {
+                if http_tls::write_response(
+                    &mut stream,
+                    200,
+                    "OK",
+                    Some("image/png"),
+                    &[("Cache-Control", "public, max-age=86400")],
+                    ICON_192,
+                    close,
+                )
+                .is_err()
+                {
+                    break;
+                }
+                if close {
+                    break;
+                }
+                continue;
+            }
+            ("GET", "/icon-512.png") => {
+                if http_tls::write_response(
+                    &mut stream,
+                    200,
+                    "OK",
+                    Some("image/png"),
+                    &[("Cache-Control", "public, max-age=86400")],
+                    ICON_512,
+                    close,
+                )
+                .is_err()
+                {
+                    break;
+                }
+                if close {
+                    break;
+                }
+                continue;
+            }
+            _ => {}
+        }
+
+        if !req.check_basic_auth(&expected_token) {
+            let _ = http_tls::write_401(&mut stream, "Metro Companion");
+            break;
+        }
+
+        // Single-origin reverse proxy for Screen Live (/screen/*) & Camera Intercom (/cam/*)
+        if req.path == "/screen" {
+            let _ = http_tls::write_response(
+                &mut stream,
+                302,
+                "Found",
+                None,
+                &[("Location", "/screen/")],
+                b"",
+                close,
+            );
+            if close {
+                break;
+            }
+            continue;
+        }
+        if let Some(rest) = req.path.strip_prefix("/screen/") {
+            let sub = format!("/{}", rest);
+            proxy_to_loopback(&mut stream, &req, SCREEN_LOOPBACK_PORT, &sub);
+            break;
+        }
+        if req.path == "/cam" {
+            let _ = http_tls::write_response(
+                &mut stream,
+                302,
+                "Found",
+                None,
+                &[("Location", "/cam/")],
+                b"",
+                close,
+            );
+            if close {
+                break;
+            }
+            continue;
+        }
+        if let Some(rest) = req.path.strip_prefix("/cam/") {
+            let sub = format!("/{}", rest);
+            proxy_to_loopback(&mut stream, &req, CAM_LOOPBACK_PORT, &sub);
+            break;
+        }
+
+        match (req.method.as_str(), req.path.as_str()) {
+            ("GET", "/") => {
+                let html = render_companion_html(&ts_ip, is_https);
+                if http_tls::write_response(
+                    &mut stream,
+                    200,
+                    "OK",
+                    Some("text/html; charset=utf-8"),
+                    &[("Cache-Control", "no-store")],
+                    html.as_bytes(),
+                    close,
+                )
+                .is_err()
+                {
+                    break;
+                }
+            }
+            ("GET", "/api/status") => {
+                let body = build_status_json(&ts_ip);
+                if http_tls::write_response(
+                    &mut stream,
+                    200,
+                    "OK",
+                    Some("application/json"),
+                    &[("Cache-Control", "no-store")],
+                    body.as_bytes(),
+                    close,
+                )
+                .is_err()
+                {
+                    break;
+                }
+            }
+            ("POST", "/api/media") => {
+                let raw = String::from_utf8_lossy(&req.body);
+                let parsed = json::parse(&raw).unwrap_or(Json::Null);
+                let act = parsed.get("action").and_then(|v| v.as_str()).unwrap_or("");
+                let sub = match act {
+                    "play-pause" => Some("play-pause"),
+                    "next" => Some("next"),
+                    "prev" | "previous" => Some("previous"),
+                    _ => None,
+                };
+                if let Some(cmd) = sub {
+                    let _ = sys::run_cmd("playerctl", &[cmd], None, 1500);
+                    let body = Json::obj(vec![("ok", Json::Bool(true))]).to_string_compact();
+                    if http_tls::write_response(
+                        &mut stream,
+                        200,
+                        "OK",
+                        Some("application/json"),
+                        &[],
+                        body.as_bytes(),
+                        close,
+                    )
+                    .is_err()
+                    {
+                        break;
+                    }
+                } else if http_tls::write_response(&mut stream, 400, "Bad Request", None, &[], b"", close).is_err() {
+                    break;
+                }
+            }
+            ("POST", "/api/volume") => {
+                let raw = String::from_utf8_lossy(&req.body);
+                let parsed = json::parse(&raw).unwrap_or(Json::Null);
+                if parsed.get("mute").is_some() {
+                    let _ = sys::run_cmd(
+                        "wpctl",
+                        &["set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"],
+                        None,
+                        1500,
+                    );
+                } else if let Some(pct) = parsed.get("pct").and_then(|v| v.as_i64()) {
+                    let clamped = pct.clamp(0, 100);
+                    let arg = format!("{}%", clamped);
+                    let _ = sys::run_cmd(
+                        "wpctl",
+                        &["set-volume", "@DEFAULT_AUDIO_SINK@", &arg],
+                        None,
+                        1500,
+                    );
+                }
+                let (v_pct, muted) = read_audio_info();
+                let body = Json::obj(vec![
+                    ("ok", Json::Bool(true)),
+                    ("volumePct", Json::Int(v_pct)),
+                    ("muted", Json::Bool(muted)),
+                ])
+                .to_string_compact();
+                if http_tls::write_response(
+                    &mut stream,
+                    200,
+                    "OK",
+                    Some("application/json"),
+                    &[],
+                    body.as_bytes(),
+                    close,
+                )
+                .is_err()
+                {
+                    break;
+                }
+            }
+            ("GET", "/api/clip") => {
+                let txt = read_laptop_clipboard();
+                let body = Json::obj(vec![
+                    ("ok", Json::Bool(true)),
+                    ("text", Json::Str(txt)),
+                ])
+                .to_string_compact();
+                if http_tls::write_response(
+                    &mut stream,
+                    200,
+                    "OK",
+                    Some("application/json"),
+                    &[("Cache-Control", "no-store")],
+                    body.as_bytes(),
+                    close,
+                )
+                .is_err()
+                {
+                    break;
+                }
+            }
+            ("POST", "/api/clip") => {
+                let raw = String::from_utf8_lossy(&req.body);
+                let parsed = json::parse(&raw).unwrap_or(Json::Null);
+                let mut text = parsed
+                    .get("text")
+                    .and_then(|v| v.as_str())
+                    .unwrap_or("")
+                    .to_string();
+                if text.chars().count() > 32768 {
+                    text = text.chars().take(32768).collect();
+                }
+                let (status, reason, ok, err) = match write_laptop_clipboard(&text) {
+                    Ok(()) => (200, "OK", true, String::new()),
+                    Err(e) => (500, "Internal Server Error", false, e),
+                };
+                let body = Json::obj(vec![
+                    ("ok", Json::Bool(ok)),
+                    ("error", Json::Str(err)),
+                ])
+                .to_string_compact();
+                if http_tls::write_response(
+                    &mut stream,
+                    status,
+                    reason,
+                    Some("application/json"),
+                    &[],
+                    body.as_bytes(),
+                    close,
+                )
+                .is_err()
+                {
+                    break;
+                }
+            }
+            ("POST", "/api/upload") => {
+                let raw_name = req.query_param("name").unwrap_or_default();
+                let (status, reason, body) = match save_uploaded_file(&raw_name, &req.body) {
+                    Ok((fname, path)) => (
+                        200,
+                        "OK",
+                        Json::obj(vec![
+                            ("ok", Json::Bool(true)),
+                            ("filename", Json::Str(fname)),
+                            ("size", Json::Int(req.body.len() as i64)),
+                            ("path", Json::Str(path)),
+                        ])
+                        .to_string_compact(),
+                    ),
+                    Err(e) => (
+                        500,
+                        "Internal Server Error",
+                        Json::obj(vec![
+                            ("ok", Json::Bool(false)),
+                            ("error", Json::Str(e)),
+                        ])
+                        .to_string_compact(),
+                    ),
+                };
+                if http_tls::write_response(
+                    &mut stream,
+                    status,
+                    reason,
+                    Some("application/json"),
+                    &[],
+                    body.as_bytes(),
+                    close,
+                )
+                .is_err()
+                {
+                    break;
+                }
+            }
+            ("POST", "/api/open-url") => {
+                let raw = String::from_utf8_lossy(&req.body);
+                let parsed = json::parse(&raw).unwrap_or(Json::Null);
+                let url = parsed.get("url").and_then(|v| v.as_str()).unwrap_or("").trim();
+                if !is_safe_web_url(url) {
+                    let body = Json::obj(vec![
+                        ("ok", Json::Bool(false)),
+                        ("error", Json::Str("Invalid URL".into())),
+                    ])
+                    .to_string_compact();
+                    if http_tls::write_response(
+                        &mut stream,
+                        400,
+                        "Bad Request",
+                        Some("application/json"),
+                        &[],
+                        body.as_bytes(),
+                        close,
+                    )
+                    .is_err()
+                    {
+                        break;
+                    }
+                } else {
+                    sys::spawn_detached("xdg-open", &[url]);
+                    metro_toast("Opened URL from phone");
+                    let body = Json::obj(vec![("ok", Json::Bool(true))]).to_string_compact();
+                    if http_tls::write_response(
+                        &mut stream,
+                        200,
+                        "OK",
+                        Some("application/json"),
+                        &[],
+                        body.as_bytes(),
+                        close,
+                    )
+                    .is_err()
+                    {
+                        break;
+                    }
+                }
+            }
+            ("POST", "/api/action") => {
+                let raw = String::from_utf8_lossy(&req.body);
+                let parsed = json::parse(&raw).unwrap_or(Json::Null);
+                let act = parsed.get("action").and_then(|v| v.as_str()).unwrap_or("");
+                let (status, reason, body) = match run_action(act) {
+                    Ok(res) => (
+                        200,
+                        "OK",
+                        Json::obj(vec![
+                            ("ok", Json::Bool(true)),
+                            ("result", Json::Str(res)),
+                        ])
+                        .to_string_compact(),
+                    ),
+                    Err(e) => (
+                        400,
+                        "Bad Request",
+                        Json::obj(vec![
+                            ("ok", Json::Bool(false)),
+                            ("error", Json::Str(e)),
+                        ])
+                        .to_string_compact(),
+                    ),
+                };
+                if http_tls::write_response(
+                    &mut stream,
+                    status,
+                    reason,
+                    Some("application/json"),
+                    &[],
+                    body.as_bytes(),
+                    close,
+                )
+                .is_err()
+                {
+                    break;
+                }
+            }
+            ("POST", "/share-target") => {
+                let ct = req.header("content-type").to_string();
+                let payload = parse_multipart_share(&ct, &req.body);
+                let mut saved_files = 0usize;
+                for (fname, data) in &payload.files {
+                    if save_uploaded_file(fname, data).is_ok() {
+                        saved_files += 1;
+                    }
+                }
+                let shared_text = if !payload.url.is_empty() {
+                    payload.url.clone()
+                } else if !payload.text.is_empty() {
+                    payload.text.clone()
+                } else {
+                    payload.title.clone()
+                };
+                if !shared_text.is_empty() {
+                    let _ = write_laptop_clipboard(&shared_text);
+                }
+                let summary = if saved_files > 0 {
+                    format!("Saved {} file(s) to Downloads", saved_files)
+                } else if !shared_text.is_empty() {
+                    "Shared text copied to laptop".to_string()
+                } else {
+                    "Nothing shared".to_string()
+                };
+                let loc = format!("/?shared={}", percent_encode_query(&summary));
+                if http_tls::write_response(
+                    &mut stream,
+                    303,
+                    "See Other",
+                    None,
+                    &[("Location", &loc)],
+                    b"",
+                    close,
+                )
+                .is_err()
+                {
+                    break;
+                }
+            }
+            _ => {
+                if http_tls::write_response(&mut stream, 404, "Not Found", None, &[], b"", close)
+                    .is_err()
+                {
+                    break;
+                }
+            }
+        }
+
+        if close {
+            break;
+        }
+    }
+}
+
+fn detect_tailscale_state(ts_ip: &str, tls: bool) -> &'static str {
+    let has_bin = sys::run_cmd("which", &["tailscale"], None, 1000).code == 0;
+    if !has_bin {
+        return "not_installed";
+    }
+    if !ts_ip.is_empty() {
+        return if tls { "ready" } else { "no_https" };
+    }
+    let active = sys::run_cmd("systemctl", &["is-active", "--quiet", "tailscaled"], None, 1200).code == 0;
+    if !active {
+        "stopped"
+    } else {
+        "logged_out"
+    }
+}
+
+fn cmd_info() {
+    let running = is_proc_running("metro-core companion$");
+    let screen_on = is_proc_running("metro-core screen-stream$");
+    let cam_on = is_proc_running("metro-core cam-stream$");
+    let ts_ip = http_tls::get_tailscale_ip().unwrap_or_default();
+    let (url, tls) = if !ts_ip.is_empty() {
+        tailscale_url_for_port(&ts_ip, PORT)
+    } else {
+        (String::new(), false)
+    };
+    let ts_state = detect_tailscale_state(&ts_ip, tls);
+    let fqdn = fs::read_to_string(sys::home_dir().join(".config/quickshell/metro/certs/fqdn.txt"))
+        .unwrap_or_default()
+        .trim()
+        .to_string();
+    let (username, password) = http_tls::ensure_auth();
+
+    let mut qr_uri = String::new();
+    if !url.is_empty() {
+        let res = sys::run_cmd_bytes(
+            "qrencode",
+            &["-t", "PNG", "-s", "6", "-m", "2", "-l", "M", "-o", "-"],
+            Some(url.as_bytes()),
+            4000,
+        );
+        if res.code == 0 && !res.stdout.is_empty() {
+            qr_uri = format!(
+                "data:image/png;base64,{}",
+                http_tls::base64_encode(&res.stdout)
+            );
+        }
+    }
+
+    json::emit(&Json::obj(vec![
+        ("running", Json::Bool(running)),
+        ("screenOn", Json::Bool(screen_on)),
+        ("camOn", Json::Bool(cam_on)),
+        ("tailscaleState", Json::Str(ts_state.into())),
+        ("url", Json::Str(url)),
+        ("fqdn", Json::Str(fqdn)),
+        ("qrDataUri", Json::Str(qr_uri)),
+        ("username", Json::Str(username)),
+        ("password", Json::Str(password)),
+        ("tls", Json::Bool(tls)),
+        ("tailscaleIp", Json::Str(ts_ip)),
+    ]));
+}
+
+pub fn run(args: &[String]) {
+    if args.iter().any(|a| a == "--info") {
+        cmd_info();
+        return;
+    }
+
+    sys::install_stop_handlers();
+
+    let ts_ip = match http_tls::get_tailscale_ip() {
+        Some(ip) => ip,
+        None => {
+            eprintln!(
+                "[companion] Tailscale IPv4 not available (refusing to bind non-Tailscale interface)."
+            );
+            std::process::exit(2);
+        }
+    };
+
+    let (username, password) = http_tls::ensure_auth();
+    let expected_token = Arc::new(http_tls::base64_encode(
+        format!("{}:{}", username, password).as_bytes(),
+    ));
+    let tls_ctx = http_tls::load_tailscale_tls_context("companion");
+    let is_https = tls_ctx.is_some();
+
+    let bind_addr = format!("{}:{}", ts_ip, PORT);
+    let listener = match TcpListener::bind(&bind_addr) {
+        Ok(l) => l,
+        Err(e) => {
+            eprintln!("[companion] bind {} failed: {}", bind_addr, e);
+            std::process::exit(1);
+        }
+    };
+    let _ = listener.set_nonblocking(true);
+
+    let ts_ip_arc = Arc::new(ts_ip);
+    let shutdown_flag = Arc::new(AtomicBool::new(false));
+    let listener_fd = listener.as_raw_fd();
+
+    while !shutdown_flag.load(Ordering::SeqCst) && !sys::STOP_REQUESTED.load(Ordering::SeqCst) {
+        let pr = sys::poll_readable(listener_fd, 250);
+        if pr <= 0 {
+            continue;
+        }
+        match listener.accept() {
+            Ok((tcp, _)) => {
+                let _ = tcp.set_nonblocking(false);
+                let tls_c = tls_ctx.clone();
+                let ip_c = Arc::clone(&ts_ip_arc);
+                let tok_c = Arc::clone(&expected_token);
+                let flag_c = Arc::clone(&shutdown_flag);
+                thread::spawn(move || {
+                    let conn = match tls_c {
+                        Some(ctx) => match ctx.accept(tcp) {
+                            Ok(ts) => ConnStream::Tls(ts),
+                            Err(_) => return,
+                        },
+                        None => ConnStream::Plain(tcp),
+                    };
+                    handle_client(conn, ip_c, tok_c, is_https, flag_c);
+                });
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => continue,
+            Err(_) => thread::sleep(Duration::from_millis(50)),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_url_and_filename_safety() {
+        assert!(is_safe_web_url("https://example.com/path?a=1"));
+        assert!(is_safe_web_url("http://100.64.0.1:8764/"));
+        assert!(!is_safe_web_url("javascript:alert(1)"));
+        assert!(!is_safe_web_url("file:///etc/passwd"));
+        assert!(!is_safe_web_url("https://bad url.com"));
+
+        assert_eq!(sanitize_filename("../../etc/passwd"), "passwd");
+        assert_eq!(sanitize_filename("photo.jpg"), "photo.jpg");
+        assert!(sanitize_filename("...").starts_with("phone-upload-"));
+    }
+
+    #[test]
+    fn test_wpctl_parser() {
+        assert_eq!(parse_wpctl_volume("Volume: 0.64"), (64, false));
+        assert_eq!(parse_wpctl_volume("Volume: 0.30 [MUTED]"), (30, true));
+    }
+
+    #[test]
+    fn test_multipart_share_parser() {
+        let ct = "multipart/form-data; boundary=----TestBound";
+        let body = b"------TestBound\r\n\
+Content-Disposition: form-data; name=\"url\"\r\n\r\n\
+https://archlinux.org\r\n\
+------TestBound\r\n\
+Content-Disposition: form-data; name=\"files\"; filename=\"hello.txt\"\r\n\
+Content-Type: text/plain\r\n\r\n\
+Hello Metro\r\n\
+------TestBound--\r\n";
+        let parsed = parse_multipart_share(ct, body);
+        assert_eq!(parsed.url, "https://archlinux.org");
+        assert_eq!(parsed.files.len(), 1);
+        assert_eq!(parsed.files[0].0, "hello.txt");
+        assert_eq!(parsed.files[0].1, b"Hello Metro");
+    }
+
+    #[test]
+    fn test_manifest_json_valid() {
+        let raw = build_manifest_json();
+        let parsed = json::parse(&raw).expect("manifest must be valid JSON");
+        assert_eq!(
+            parsed.get("display").and_then(|v| v.as_str()),
+            Some("standalone")
+        );
+        assert_eq!(
+            parsed
+                .get("share_target")
+                .and_then(|s| s.get("action"))
+                .and_then(|v| v.as_str()),
+            Some("/share-target")
+        );
+    }
+}

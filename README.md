@@ -64,17 +64,17 @@ Hyprland 0.57+ Lua · Quickshell QML · IBM Carbon Icons · Rust `metro-core`
 - **Pure Flat Metro Design** — `0px` corner radius, zero blur/shadow overhead, **100% verbatim IBM Carbon Icons (`32×32`)**, customizable shell opacity (`40–100%`), Dark/Light themes, custom accents, and shell-only Monochrome Mode.
 - **Right Vertical Taskbar** — `52px` auto-hide bar with Start button, **Windows-style hover window switcher** for grouped apps (`2+` windows), animated 3-sheet stacked workspace switcher, borderless red privacy/kill-switch icons (Cam, Remote, Rec, Mic), USB tray, and Carbon battery.
 - **Desktop Home & Lockscreen** — Minimalist click-through Desktop Home (clock, weather, media thumbnail — auto-hides whenever any window is open), Dolphin right-click *Set as Metro Wallpaper*, and a **2-stage Windows-style slide-up Lockscreen** (`WlSessionLock` + PAM + Fingerprint + Profile Photo) matched 1:1 with the `greetd` boot greeter.
-- **Action Center & Connectivity** — Merged Brightness ↔ Night Light slider, 150% headset volume boost, smart Wi-Fi auto-rescan, quiet Bluetooth known-device A2DP auto-connect, on-demand KDE Connect, AC ↔ Battery auto-power switching, custom startup sound, and `400ms` touchscreen long-press everywhere.
+- **Action Center & Connectivity** — Merged Brightness ↔ Night Light slider, 150% headset volume boost, smart Wi-Fi auto-rescan, quiet Bluetooth known-device A2DP auto-connect, 1-click guided Tailscale + HTTPS setup for **Metro Companion**, AC ↔ Battery auto-power switching, custom startup sound, and `400ms` touchscreen long-press everywhere.
 - **Hyprland 0.57+ Lua** — Directional workspace animations (`Super + 1/2` horizontal, `Super + 3/4` vertical), Auto Game Mode (iGPU boost + 0 gaps/animations + DND), Zen Mode, smart workspace compaction, and `cursor.no_warps = true`.
 - **Capture & Productivity** — Freeze Snip (`Super + Shift + S`) with annotation editor, scrolling stitcher, OCR (`Super + Shift + T`), Instant Screen Translate (`Super + Alt + T`), QR Reader, Pixel Ruler, Smart Clipboard (`Super + V`), Quick Notes (`Super + N`), File Drop QR, and Local Ports Monitor.
-- **Tailscale Remote Suite** — Zero open LAN ports: 30 FPS H.264 fMP4 Android PiP Screen View (`:8766`) with Prompt Bar, Stealth Lock (`0%` LCD + input lock), 2-way clipboard/upload, and 720p 2-way PipeWire Camera Intercom (`:8765`).
+- **Tailscale Remote Suite & Phone PWA** — Zero open LAN ports: installable single-origin **Metro Companion PWA (`:8764`)** with Android Share Sheet (`share_target`), Now Playing + Volume, Clipboard, File Upload, Open URL, Quick Actions, and live zero-rebuild HTML overrides (`~/.config/quickshell/metro/web/`), plus integrated fullscreen 30 FPS H.264 fMP4 PiP Screen View (`/screen/`) and 720p 2-way Camera Intercom (`/cam/`).
 - **Sub-1 GB Idle Footprint** — **~770–840 MB** fresh desktop stack — 100% Zero-Python runtime, lazy-loaded flyouts/shaders, native `udisks2` 1-click USB mount/eject, and warm `<5ms` Start Screen & Action Center.
 
 ---
 
 ## Rust Engine
 
-All always-on daemons, flyout helpers, capture stitchers, and Tailscale streaming servers compile into a **single `1.3 MB` zero-crate Rust binary** (`~/.local/bin/metro-core`) with **25 subcommands** and **zero Python runtime dependencies**.
+All always-on daemons, flyout helpers, capture stitchers, and Tailscale streaming servers compile into a **single `1.4 MB` zero-crate Rust binary** (`~/.local/bin/metro-core`) with **25 subcommands** and **zero Python runtime dependencies**.
 
 It links only against `libc`, `libm`, and `libgcc_s`, loading OpenSSL dynamically via `dlopen` when TLS is active so Arch/CachyOS rolling updates never break the binary.
 
@@ -85,8 +85,8 @@ It links only against `libc`, `libm`, and `libgcc_s`, loading OpenSSL dynamicall
 
 - **Always-On Daemons** (`touch-gestures`, `hw-watch`, `audio-spectrum`) — Raw evdev MT Protocol B (**19.6×** faster, ~1–2 MB RSS), parallel PipeWire/USB scanner (**7.5×** faster), 512-pt radix-2 FFT visualizer.
 - **Clipboard, Notes & Capture** (`clip-store`, `notes`, `translate`, `qr-scan`, `album-colors`, `scroll-stitch`) — `clip-store` (**30–51×** faster, 1.4–7 ms), atomic Quick Notes + checklists, EN ↔ ID Translate, screen QR Reader, `album-colors` (**56.3×** faster, 6 ms), raw PPM scroll stitcher.
-- **Tailscale Remote Suite** (`screen-stream`, `cam-stream`, `file-share`) — Zero-copy `Arc<Vec<u8>>` 30 FPS H.264 fMP4 PiP + Prompt Bar + Stealth Lock + `CLIP`/`UPLOAD`, 720p MJPEG + 2-way Intercom, 4 GB File Drop QR.
-- **Connectivity & Audio** (`wifi-connect`, `bt-helper`, `hotspot-helper`, `kdeconnect-helper`, `audio-helper`, `ports-helper`) — `audio-helper` (**4.4×** faster, 51 ms), `ports-helper` (**5.3–6.8×** faster, 18–22 ms), POSIX PTY Bluetooth agent (`auto-connect` + `--repair`), Hotspot telemetry & QR.
+- **Tailscale Remote & Phone PWA** (`companion`, `screen-stream`, `cam-stream`, `file-share`) — Installable single-origin HTTPS **Metro Companion PWA (`:8764`)** with Android `share_target`, Media/Volume, Clipboard, Upload, Open URL, Quick Actions, and zero-login proxy to 30 FPS H.264 fMP4 PiP Screen View (`/screen/`) & 720p 2-way Intercom (`/cam/`); 4 GB LAN File Drop QR.
+- **Connectivity & Audio** (`wifi-connect`, `bt-helper`, `hotspot-helper`, `audio-helper`, `ports-helper`) — `audio-helper` (**4.4×** faster, 51 ms), `ports-helper` (**5.3–6.8×** faster, 18–22 ms), POSIX PTY Bluetooth agent (`auto-connect` + `--repair`), Hotspot telemetry & QR.
 - **System & Desktop** (`display-helper`, `security-helper`, `cache-cleaner`, `wallpaper-helper`, `weather`, `notif-focus`, `agy-notify`) — `wallpaper-helper` (**25.6×** faster, 5 ms), `security-helper` (**7.1×** faster, 22 ms), `display-helper` (**2.8×** faster), fprintd PTY enrollment, Open-Meteo + BeaconDB weather.
 
 </details>
@@ -119,10 +119,21 @@ sudo pacman -S hyprland quickshell hypridle hyprlock hyprsunset hyprpicker \
 # Shell utilities & integrations
 sudo pacman -S brightnessctl wireplumber pipewire-pulse playerctl networkmanager \
   power-profiles-daemon wl-clipboard grim slurp wf-recorder ffmpeg tesseract \
-  kdeconnect udisks2 iw imagemagick tailscale qrencode
+  udisks2 iw imagemagick tailscale qrencode
 ```
 
 - **Fonts**: `Selawik` / `Selawik Light` (UI) · `Hack` (Monospace)
+
+</details>
+
+<details>
+<summary><strong>Phone Companion Setup (1-Minute Guided Flow)</strong></summary>
+
+1. Open **Action Center → Connect** on the laptop — the panel automatically detects your Tailscale & HTTPS status.
+2. Click **CONNECT TAILSCALE** (signs in via browser) → enable *MagicDNS* & *HTTPS Certificates* on your free Tailscale account → click **ENABLE HTTPS (PWA)**.
+3. Tap **QR** in the Connect panel, scan with Chrome on your phone (with Tailscale connected), enter the shown login once, and tap **INSTALL** to add **Metro Companion** to your Home Screen & Android Share Sheet.
+
+> To customize the phone UI live without recompiling Rust, copy `metro-core/src/assets/{companion,screen,cam}.html` to `~/.config/quickshell/metro/web/` and refresh on your phone.
 
 </details>
 

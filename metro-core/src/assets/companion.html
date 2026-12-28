@@ -1,0 +1,799 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="/manifest.json" crossorigin="use-credentials">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<title>Metro Companion</title>
+<style>
+  :root {
+    --bg: #000000;
+    --surface: #121212;
+    --surface2: #1c1c1c;
+    --border: #2a2a2a;
+    --text: #ffffff;
+    --muted: #9a9a9a;
+    --accent: {{ACCENT}};
+    --danger: #e51400;
+    --warn: #f0a30a;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg); color: var(--text);
+    font-family: "Selawik", "Segoe UI", system-ui, -apple-system, sans-serif;
+    min-height: 100%;
+    overscroll-behavior-y: contain;
+  }
+  body {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: env(safe-area-inset-top, 0px) 14px calc(24px + env(safe-area-inset-bottom, 0px)) 14px;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 16px 0 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .brand { min-width: 0; }
+  .brand h1 {
+    margin: 0;
+    font-size: 24px;
+    font-weight: 300;
+    letter-spacing: -0.3px;
+    line-height: 1.1;
+  }
+  .sub {
+    margin-top: 4px;
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .pill {
+    font-family: ui-monospace, monospace;
+    font-size: 10px;
+    padding: 2px 6px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+  }
+  .pill.tls { border-color: var(--accent); color: var(--accent); }
+  .hdr-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .icon-btn {
+    width: 38px; height: 38px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    border-radius: 0;
+    padding: 0;
+  }
+  .icon-btn:active { background: var(--accent); border-color: var(--accent); }
+  svg.ic { width: 20px; height: 20px; fill: currentColor; display: block; flex-shrink: 0; }
+  svg.ic-sm { width: 16px; height: 16px; fill: currentColor; display: block; flex-shrink: 0; }
+
+  #installBanner {
+    display: none;
+    margin-top: 12px;
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    padding: 10px 12px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  #installBanner.show { display: flex; }
+  #installBanner span { font-size: 12px; color: var(--text); }
+  .btn-accent {
+    background: var(--accent);
+    color: #ffffff;
+    border: none;
+    padding: 8px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    cursor: pointer;
+    border-radius: 0;
+    flex-shrink: 0;
+  }
+
+  .sec-title {
+    margin: 18px 0 8px 0;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1.2px;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  /* Now Playing + Volume Card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 14px;
+  }
+  .media-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .media-info { min-width: 0; flex: 1; }
+  .media-title {
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .media-artist {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .media-ctrls { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .media-ctrls .play {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    width: 42px; height: 38px;
+  }
+  .vol-row {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .vol-btn {
+    width: 34px; height: 34px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+  }
+  .vol-btn.muted { border-color: var(--danger); color: var(--danger); }
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    flex: 1;
+    height: 4px;
+    background: #2e2e2e;
+    outline: none;
+    border-radius: 0;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px; height: 22px;
+    background: #ffffff;
+    border: none;
+    border-radius: 0;
+    cursor: pointer;
+  }
+  .vol-pct {
+    font-family: ui-monospace, monospace;
+    font-size: 12px;
+    width: 38px;
+    text-align: right;
+    color: var(--text);
+  }
+
+  /* Metro Tile Grid */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .tile {
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    min-height: 86px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    text-align: left;
+    cursor: pointer;
+    border-radius: 0;
+    user-select: none;
+    transition: transform 80ms ease;
+  }
+  .tile:active { transform: scale(0.97); }
+  .tile.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+  .tile.live { border-color: var(--danger); }
+  .tile-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .live-tag {
+    display: none;
+    font-family: ui-monospace, monospace;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 5px;
+    background: var(--danger);
+    color: #fff;
+    letter-spacing: 0.5px;
+  }
+  .tile.live .live-tag { display: inline-block; }
+  .tile-title { font-size: 14px; font-weight: 600; line-height: 1.2; }
+  .tile-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .tile.active .tile-sub { color: rgba(255,255,255,0.85); }
+
+  .remote-wrap { display: flex; flex-direction: column; gap: 0; }
+  .remote-stop {
+    display: none;
+    background: var(--danger);
+    color: #fff;
+    border: none;
+    padding: 7px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    text-align: center;
+  }
+  .remote-wrap.live .remote-stop { display: block; }
+
+  /* Expandable Drawers */
+  .drawer {
+    display: none;
+    margin-top: 8px;
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    padding: 12px;
+  }
+  .drawer.open { display: block; }
+  .drawer-row { display: flex; gap: 6px; margin-bottom: 8px; }
+  .drawer-row button {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 9px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    border-radius: 0;
+  }
+  .drawer-row button:active { background: var(--accent); border-color: var(--accent); }
+  textarea, input[type="url"] {
+    width: 100%;
+    background: #0b0b0b;
+    color: #fff;
+    border: 1px solid var(--border);
+    border-radius: 0;
+    padding: 10px;
+    font-family: inherit;
+    font-size: 14px;
+    outline: none;
+    resize: vertical;
+  }
+  textarea:focus, input[type="url"]:focus { border-color: var(--accent); }
+  .drawer-send {
+    margin-top: 8px;
+    width: 100%;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    cursor: pointer;
+  }
+
+  #toast {
+    position: fixed;
+    left: 14px; right: 14px;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    max-width: 532px;
+    margin: 0 auto;
+    background: var(--accent);
+    color: #fff;
+    padding: 11px 14px;
+    font-size: 13px;
+    font-weight: 500;
+    display: none;
+    z-index: 999;
+  }
+  #toast.err { background: var(--danger); }
+  #toast.show { display: block; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1 id="hostLabel">{{HOST_NAME}}</h1>
+      <div class="sub">
+        <span class="pill {{TLS_CLS}}">{{TLS_BADGE}}</span>
+        <span id="batText">--%</span>
+        <span id="tempText">--°C</span>
+      </div>
+    </div>
+    <div class="hdr-right">
+      <button type="button" class="icon-btn" id="refreshBtn" title="Refresh">
+        <svg class="ic" viewBox="0 0 32 32"><path d="M12 10H6.78A11 11 0 0 1 27 16h2A13 13 0 0 0 6 7.68V4H4v8h8zM20 22h5.22A11 11 0 0 1 5 16H3a13 13 0 0 0 23 8.32V28h2v-8h-8z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div id="installBanner">
+    <span>Install Metro Companion as a home screen app</span>
+    <button type="button" class="btn-accent" id="installBtn">INSTALL</button>
+  </div>
+
+  <div class="sec-title">Now Playing &amp; Audio</div>
+  <section class="card">
+    <div class="media-top">
+      <div class="media-info">
+        <div class="media-title" id="mediaTitle">No active media</div>
+        <div class="media-artist" id="mediaArtist">Ready</div>
+      </div>
+      <div class="media-ctrls">
+        <button type="button" class="icon-btn" id="prevBtn" title="Previous">
+          <svg class="ic-sm" viewBox="0 0 32 32"><path d="M27 28a1 1 0 0 1-.5-.13l-19-11a1 1 0 0 1 0-1.74l19-11a1 1 0 0 1 1 0A1 1 0 0 1 28 5v22a1 1 0 0 1-1 1zM10 16l16 9.27V6.73zM4 4h2v24H4z"/></svg>
+        </button>
+        <button type="button" class="icon-btn play" id="playBtn" title="Play / Pause">
+          <svg class="ic-sm" id="playIcon" viewBox="0 0 32 32"><path d="M7 28a1 1 0 0 1-1-1V5a1 1 0 0 1 1.48-.88l20 11a1 1 0 0 1 0 1.76l-20 11A1 1 0 0 1 7 28zM8 6.69v18.62L24.92 16z"/></svg>
+        </button>
+        <button type="button" class="icon-btn" id="nextBtn" title="Next">
+          <svg class="ic-sm" viewBox="0 0 32 32"><path d="M5 28a1 1 0 0 1-1-1V5a1 1 0 0 1 1.5-.87l19 11a1 1 0 0 1 0 1.74l-19 11A1 1 0 0 1 5 28zM6 6.73v18.54L22 16zM26 4h2v24h-2z"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="vol-row">
+      <button type="button" class="vol-btn" id="muteBtn" title="Mute">
+        <svg class="ic-sm" id="volIcon" viewBox="0 0 32 32"><path d="M27.16 8.08l-1.53 1.29a10 10 0 0 1-.29 13.23l1.47 1.36a12 12 0 0 0 .35-15.88zM21.58 12A6 6 0 0 1 21.48 20l1.46 1.36a8 8 0 0 0 .14-10.67zM18 30a1 1 0 0 1-.71-.3L9.67 22H3a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1h6.67l7.62-7.7a1 1 0 0 1 1.09-.22A1 1 0 0 1 19 3v26a1 1 0 0 1-1 1zM4 20h6a1 1 0 0 1 .71.3L17 26.6V5.4l-6.29 6.3A1 1 0 0 1 10 12H4z"/></svg>
+      </button>
+      <input type="range" id="volSlider" min="0" max="100" step="2" value="50">
+      <span class="vol-pct" id="volPct">50%</span>
+    </div>
+  </section>
+
+  <div class="sec-title">Remote Live</div>
+  <section class="grid">
+    <div class="remote-wrap" id="screenWrap">
+      <button type="button" class="tile" id="screenTile">
+        <div class="tile-top">
+          <svg class="ic" viewBox="0 0 32 32"><path d="M28 4H4a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h8v4H8v2h16v-2h-4v-4h8a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zM18 28h-4v-4h4zm10-6H4V6h24z"/></svg>
+          <span class="live-tag">LIVE</span>
+        </div>
+        <div>
+          <div class="tile-title">Screen Live</div>
+          <div class="tile-sub" id="screenSub">Tap to start &amp; open</div>
+        </div>
+      </button>
+      <button type="button" class="remote-stop" id="screenStopBtn">STOP SCREEN</button>
+    </div>
+
+    <div class="remote-wrap" id="camWrap">
+      <button type="button" class="tile" id="camTile">
+        <div class="tile-top">
+          <svg class="ic" viewBox="0 0 32 32"><path d="M29 26H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1h6.46l1.71-2.55A1 1 0 0 1 12 4h8a1 1 0 0 1 .83.45L22.54 7H29a1 1 0 0 1 1 1v17a1 1 0 0 1-1 1zM4 24h24V9h-6a1 1 0 0 1-.83-.45L19.46 6h-6.92l-1.71 2.55A1 1 0 0 1 10 9H4z"/><path d="M16 22a6 6 0 1 1 6-6 6 6 0 0 1-6 6zm0-10a4 4 0 1 0 4 4 4 4 0 0 0-4-4z"/></svg>
+          <span class="live-tag">LIVE</span>
+        </div>
+        <div>
+          <div class="tile-title">Camera</div>
+          <div class="tile-sub" id="camSub">720p &amp; intercom</div>
+        </div>
+      </button>
+      <button type="button" class="remote-stop" id="camStopBtn">STOP CAMERA</button>
+    </div>
+  </section>
+
+  <div class="sec-title">Transfer &amp; Sync</div>
+  <section class="grid">
+    <button type="button" class="tile" id="clipTile">
+      <div class="tile-top">
+        <svg class="ic" viewBox="0 0 32 32"><path d="M25 5h-3V4a2 2 0 0 0-2-2h-8a2 2 0 0 0-2 2v1H7a2 2 0 0 0-2 2v21a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zM12 4h8v4h-8zm13 24H7V7h3v3h12V7h3z"/></svg>
+      </div>
+      <div>
+        <div class="tile-title">Clipboard</div>
+        <div class="tile-sub">2-way sync</div>
+      </div>
+    </button>
+
+    <button type="button" class="tile" id="fileTile">
+      <div class="tile-top">
+        <svg class="ic" viewBox="0 0 32 32"><path d="M11 18l1.41 1.41L15 16.83V29h2V16.83l2.59 2.58L21 18l-5-5-5 5z"/><path d="M23.5 22H23v-2h.5a4.5 4.5 0 0 0 .36-9H23l-.1-.82a7 7 0 0 0-13.88 0L9 11h-.86a4.5 4.5 0 0 0 .36 9H9v2h-.5A6.5 6.5 0 0 1 7.2 9.14a9 9 0 0 1 17.6 0A6.5 6.5 0 0 1 23.5 22z"/></svg>
+      </div>
+      <div>
+        <div class="tile-title">Send File</div>
+        <div class="tile-sub" id="fileSub">To ~/Downloads</div>
+      </div>
+    </button>
+
+    <button type="button" class="tile" id="urlTile">
+      <div class="tile-top">
+        <svg class="ic" viewBox="0 0 32 32"><path d="M26 28H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h10v2H6v20h20V16h2v10a2 2 0 0 1-2 2z"/><path d="M20 2v2h6.59L18 12.59 19.41 14 28 5.41V12h2V2H20z"/></svg>
+      </div>
+      <div>
+        <div class="tile-title">Open URL</div>
+        <div class="tile-sub">Launch in browser</div>
+      </div>
+    </button>
+
+    <button type="button" class="tile" id="shotTile">
+      <div class="tile-top">
+        <svg class="ic" viewBox="0 0 32 32"><path d="M28 6H4a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h24a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2zm0 18H4V8h24z"/><circle cx="16" cy="16" r="4"/></svg>
+      </div>
+      <div>
+        <div class="tile-title">Screenshot</div>
+        <div class="tile-sub">Save full screen</div>
+      </div>
+    </button>
+  </section>
+
+  <input type="file" id="fileInput" multiple style="display:none">
+
+  <div class="drawer" id="clipDrawer">
+    <div class="drawer-row">
+      <button type="button" id="clipPullBtn">GET LAPTOP CLIP</button>
+      <button type="button" id="clipPhoneBtn">SEND PHONE CLIP</button>
+    </div>
+    <textarea id="clipBox" rows="3" placeholder="Laptop clipboard text appears here, or paste text to send..."></textarea>
+    <button type="button" class="drawer-send" id="clipPushBtn">SEND TO LAPTOP</button>
+  </div>
+
+  <div class="drawer" id="urlDrawer">
+    <input type="url" id="urlBox" placeholder="https://example.com">
+    <button type="button" class="drawer-send" id="urlSendBtn">OPEN ON LAPTOP</button>
+  </div>
+
+  <div class="sec-title">Quick Actions</div>
+  <section class="grid">
+    <button type="button" class="tile" id="lockTile">
+      <div class="tile-top">
+        <svg class="ic" viewBox="0 0 32 32"><path d="M24 14h-2V8a6 6 0 0 0-12 0v6H8a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V16a2 2 0 0 0-2-2zM12 8a4 4 0 0 1 8 0v6h-8zm12 20H8V16h16z"/></svg>
+      </div>
+      <div>
+        <div class="tile-title">Lock Laptop</div>
+        <div class="tile-sub">Metro lockscreen</div>
+      </div>
+    </button>
+
+    <button type="button" class="tile" id="ringTile">
+      <div class="tile-top">
+        <svg class="ic" viewBox="0 0 32 32"><path d="M28.7 20.3L26 17.6V13A10.07 10.07 0 0 0 17 3.05V1h-2v2.05A10.07 10.07 0 0 0 6 13v4.6l-2.7 2.7A1 1 0 0 0 3 21v3a1 1 0 0 0 1 1h7v1a5 5 0 0 0 10 0v-1h7a1 1 0 0 0 1-1v-3a1 1 0 0 0-.3-.7zM19 26a3 3 0 0 1-6 0v-1h6zm8-3H5v-1.59l2.7-2.7A1 1 0 0 0 8 18v-5a8 8 0 0 1 16 0v5a1 1 0 0 0 .3.71L27 21.41z"/></svg>
+      </div>
+      <div>
+        <div class="tile-title">Ring Laptop</div>
+        <div class="tile-sub">Play locate chime</div>
+      </div>
+    </button>
+
+    <button type="button" class="tile" id="powerTile">
+      <div class="tile-top">
+        <svg class="ic" viewBox="0 0 32 32"><path d="M11.61 29.92a1 1 0 0 1-.6-1.07L12.83 17H8a1 1 0 0 1-1-1.23l3-13A1 1 0 0 1 11 2h10a1 1 0 0 1 .78.37 1 1 0 0 1 .2.85L20.25 11H25a1 1 0 0 1 .9.56 1 1 0 0 1-.11 1l-13 17A1 1 0 0 1 12 30a1.09 1.09 0 0 1-.39-.08zM17.75 13l2-9H11.8L9.26 15h5.91L13.58 25.28 23 13z"/></svg>
+      </div>
+      <div>
+        <div class="tile-title">Power Mode</div>
+        <div class="tile-sub" id="powerSub">Balanced</div>
+      </div>
+    </button>
+
+    <button type="button" class="tile" id="awakeTile">
+      <div class="tile-top">
+        <svg class="ic" viewBox="0 0 32 32"><path d="M26 10h-2V8a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a7 7 0 0 0 7 7h8a7 7 0 0 0 6.71-5H26a4 4 0 0 0 4-4v-3a4 4 0 0 0-4-4zm-4 9a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8h18zm6-2a2 2 0 0 1-2 2h-2v-7h2a2 2 0 0 1 2 2z"/></svg>
+      </div>
+      <div>
+        <div class="tile-title">Keep Awake</div>
+        <div class="tile-sub" id="awakeSub">Off</div>
+      </div>
+    </button>
+  </section>
+
+  <div id="toast"></div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const toastEl = $('toast');
+  let toastTimer = null;
+  let deferredInstall = null;
+  let volBusy = false;
+  let volDebounce = null;
+  let lastState = null;
+
+  const PLAY_PATH = '<path d="M7 28a1 1 0 0 1-1-1V5a1 1 0 0 1 1.48-.88l20 11a1 1 0 0 1 0 1.76l-20 11A1 1 0 0 1 7 28zM8 6.69v18.62L24.92 16z"/>';
+  const PAUSE_PATH = '<path d="M12 6h-2v20h2V6zm10 0h-2v20h2V6z"/>';
+
+  function toast(msg, isErr = false) {
+    toastEl.textContent = msg;
+    toastEl.classList.toggle('err', isErr);
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2600);
+  }
+
+  async function api(path, method = 'GET', bodyObj = null) {
+    const opts = { method, credentials: 'same-origin', headers: {} };
+    if (bodyObj !== null) {
+      opts.headers['Content-Type'] = 'application/json';
+      opts.body = JSON.stringify(bodyObj);
+    }
+    const res = await fetch(path, opts);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    return res.json();
+  }
+
+  function applyStatus(st) {
+    lastState = st;
+    if (st.accent) document.documentElement.style.setProperty('--accent', st.accent);
+    if (st.host) $('hostLabel').textContent = st.host;
+
+    if (st.battery && st.battery.pct >= 0) {
+      const chg = st.battery.charging ? ' CHG' : '';
+      $('batText').textContent = st.battery.pct + '%' + chg;
+    } else {
+      $('batText').textContent = 'AC';
+    }
+    $('tempText').textContent = st.cpuTemp > 0 ? (st.cpuTemp + '°C') : '--°C';
+
+    const m = st.media || {};
+    $('mediaTitle').textContent = m.title || 'No active media';
+    $('mediaArtist').textContent = m.artist || (m.status === 'Playing' ? 'Playing' : 'Ready');
+    $('playIcon').innerHTML = m.status === 'Playing' ? PAUSE_PATH : PLAY_PATH;
+
+    if (st.audio && !volBusy) {
+      $('volSlider').value = st.audio.volumePct;
+      $('volPct').textContent = st.audio.volumePct + '%';
+      $('muteBtn').classList.toggle('muted', !!st.audio.muted);
+    }
+
+    const r = st.remote || {};
+    $('screenWrap').classList.toggle('live', !!r.screenOn);
+    $('screenTile').classList.toggle('live', !!r.screenOn);
+    $('screenSub').textContent = r.screenOn ? 'Running — tap to open' : 'Tap to start & open';
+
+    $('camWrap').classList.toggle('live', !!r.camOn);
+    $('camTile').classList.toggle('live', !!r.camOn);
+    $('camSub').textContent = r.camOn ? 'Running — tap to open' : '720p & intercom';
+
+    $('powerSub').textContent = st.powerProfile || 'Balanced';
+    $('awakeTile').classList.toggle('active', !!st.keepAwake);
+    $('awakeSub').textContent = st.keepAwake ? 'Active' : 'Off';
+  }
+
+  async function refresh() {
+    try {
+      const st = await api('/api/status');
+      applyStatus(st);
+    } catch (e) {
+      toast('Connection error', true);
+    }
+  }
+
+  $('refreshBtn').onclick = () => refresh();
+
+  $('prevBtn').onclick = async () => {
+    await api('/api/media', 'POST', { action: 'prev' }).catch(() => {});
+    setTimeout(refresh, 300);
+  };
+  $('playBtn').onclick = async () => {
+    await api('/api/media', 'POST', { action: 'play-pause' }).catch(() => {});
+    setTimeout(refresh, 250);
+  };
+  $('nextBtn').onclick = async () => {
+    await api('/api/media', 'POST', { action: 'next' }).catch(() => {});
+    setTimeout(refresh, 300);
+  };
+
+  $('muteBtn').onclick = async () => {
+    try {
+      const r = await api('/api/volume', 'POST', { mute: 'toggle' });
+      $('muteBtn').classList.toggle('muted', !!r.muted);
+    } catch (e) { toast('Volume error', true); }
+  };
+
+  $('volSlider').addEventListener('input', (e) => {
+    volBusy = true;
+    const pct = parseInt(e.target.value, 10);
+    $('volPct').textContent = pct + '%';
+    clearTimeout(volDebounce);
+    volDebounce = setTimeout(async () => {
+      try { await api('/api/volume', 'POST', { pct }); } catch (_) {}
+      volBusy = false;
+    }, 90);
+  });
+
+  $('screenTile').onclick = async () => {
+    try {
+      if (!lastState || !lastState.remote || !lastState.remote.screenOn) {
+        toast('Starting Screen Live...');
+        await api('/api/action', 'POST', { action: 'screen-start' });
+      }
+      window.location.href = '/screen/';
+    } catch (e) { toast('Failed to start Screen Live', true); }
+  };
+
+  $('screenStopBtn').onclick = async (e) => {
+    e.stopPropagation();
+    try {
+      await api('/api/action', 'POST', { action: 'screen-stop' });
+      toast('Screen Live stopped');
+      setTimeout(refresh, 400);
+    } catch (_) { toast('Stop failed', true); }
+  };
+
+  $('camTile').onclick = async () => {
+    try {
+      if (!lastState || !lastState.remote || !lastState.remote.camOn) {
+        toast('Starting Camera...');
+        await api('/api/action', 'POST', { action: 'cam-start' });
+      }
+      window.location.href = '/cam/';
+    } catch (e) { toast('Failed to start Camera', true); }
+  };
+
+  $('camStopBtn').onclick = async (e) => {
+    e.stopPropagation();
+    try {
+      await api('/api/action', 'POST', { action: 'cam-stop' });
+      toast('Camera stopped');
+      setTimeout(refresh, 400);
+    } catch (_) { toast('Stop failed', true); }
+  };
+
+  // Clipboard Drawer
+  $('clipTile').onclick = async () => {
+    $('urlDrawer').classList.remove('open');
+    $('urlTile').classList.remove('active');
+    const open = $('clipDrawer').classList.toggle('open');
+    $('clipTile').classList.toggle('active', open);
+    if (open) {
+      try {
+        const d = await api('/api/clip');
+        $('clipBox').value = d.text || '';
+      } catch (_) {}
+    }
+  };
+  $('clipPullBtn').onclick = async () => {
+    try {
+      const d = await api('/api/clip');
+      $('clipBox').value = d.text || '';
+      if (navigator.clipboard && d.text) {
+        await navigator.clipboard.writeText(d.text).catch(() => {});
+      }
+      toast('Copied laptop clipboard');
+    } catch (_) { toast('Failed to read clipboard', true); }
+  };
+  $('clipPhoneBtn').onclick = async () => {
+    try {
+      const txt = await navigator.clipboard.readText();
+      $('clipBox').value = txt;
+      await api('/api/clip', 'POST', { text: txt });
+      toast('Phone clipboard sent to laptop');
+    } catch (_) { toast('Paste text below then tap SEND', true); }
+  };
+  $('clipPushBtn').onclick = async () => {
+    try {
+      await api('/api/clip', 'POST', { text: $('clipBox').value });
+      toast('Sent to laptop clipboard');
+    } catch (_) { toast('Failed to send clipboard', true); }
+  };
+
+  // File Upload
+  $('fileTile').onclick = () => $('fileInput').click();
+  $('fileInput').onchange = async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    $('fileSub').textContent = 'Uploading...';
+    let ok = 0;
+    for (const f of files) {
+      try {
+        const res = await fetch('/api/upload?name=' + encodeURIComponent(f.name), {
+          method: 'POST',
+          credentials: 'same-origin',
+          body: f
+        });
+        if (res.ok) ok++;
+      } catch (_) {}
+    }
+    $('fileInput').value = '';
+    $('fileSub').textContent = 'To ~/Downloads';
+    toast(ok === files.length ? ('Uploaded ' + ok + ' file(s)') : ('Uploaded ' + ok + '/' + files.length), ok !== files.length);
+  };
+
+  // Open URL Drawer
+  $('urlTile').onclick = () => {
+    $('clipDrawer').classList.remove('open');
+    $('clipTile').classList.remove('active');
+    const open = $('urlDrawer').classList.toggle('open');
+    $('urlTile').classList.toggle('active', open);
+    if (open) $('urlBox').focus();
+  };
+  $('urlSendBtn').onclick = async () => {
+    const u = $('urlBox').value.trim();
+    if (!u) return;
+    try {
+      await api('/api/open-url', 'POST', { url: u });
+      $('urlBox').value = '';
+      $('urlDrawer').classList.remove('open');
+      $('urlTile').classList.remove('active');
+      toast('Opened on laptop');
+    } catch (_) { toast('Use a valid http:// or https:// URL', true); }
+  };
+
+  // Quick Actions
+  $('shotTile').onclick = async () => {
+    try { await api('/api/action', 'POST', { action: 'screenshot' }); toast('Screenshot saved'); }
+    catch (_) { toast('Screenshot failed', true); }
+  };
+  $('lockTile').onclick = async () => {
+    try { await api('/api/action', 'POST', { action: 'lock' }); toast('Laptop locked'); }
+    catch (_) { toast('Lock failed', true); }
+  };
+  $('ringTile').onclick = async () => {
+    try { await api('/api/action', 'POST', { action: 'ring' }); toast('Ringing laptop'); }
+    catch (_) { toast('Ring failed', true); }
+  };
+  $('powerTile').onclick = async () => {
+    try {
+      await api('/api/action', 'POST', { action: 'cycle-power' });
+      setTimeout(refresh, 350);
+    } catch (_) { toast('Power switch failed', true); }
+  };
+  $('awakeTile').onclick = async () => {
+    try {
+      await api('/api/action', 'POST', { action: 'keep-awake' });
+      setTimeout(refresh, 350);
+    } catch (_) { toast('Keep Awake failed', true); }
+  };
+
+  // PWA Service Worker + Install Prompt
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstall = e;
+    $('installBanner').classList.add('show');
+  });
+  $('installBtn').onclick = async () => {
+    if (!deferredInstall) return;
+    deferredInstall.prompt();
+    await deferredInstall.userChoice.catch(() => {});
+    deferredInstall = null;
+    $('installBanner').classList.remove('show');
+  };
+
+  // Show feedback if opened via Android Share Target
+  const params = new URLSearchParams(window.location.search);
+  if (params.has('shared')) {
+    toast(params.get('shared') || 'Shared to laptop');
+    history.replaceState(null, '', '/');
+  }
+
+  refresh();
+  setInterval(() => { if (!document.hidden) refresh(); }, 5000);
+</script>
+</body>
+</html>

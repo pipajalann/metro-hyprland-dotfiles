@@ -14,6 +14,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 const PORT: u16 = 8766;
+const LOOPBACK_PORT: u16 = 18766;
 const AUTO_OFF_SECONDS: u64 = 1800;
 const MAX_UPLOAD_BYTES: usize = 50 * 1024 * 1024;
 const LOCK_STATE_FILE: &str = "/tmp/metro-locked-devices.json";
@@ -1161,7 +1162,7 @@ fn render_screen_html(hub: &ScreenHub, start_instant: Instant, is_https: bool) -
         ));
     }
 
-    SCREEN_HTML_TMPL
+    http_tls::load_web_template("screen.html", SCREEN_HTML_TMPL)
         .replace("{{HOST_NAME}}", &http_tls::machine_hostname())
         .replace("{{TLS_CLS}}", if is_https { "tls" } else { "" })
         .replace("{{TLS_BADGE}}", if is_https { "HTTPS" } else { "HTTP" })
@@ -1700,6 +1701,42 @@ pub fn run(args: &[String]) {
             trigger_shutdown(&hub_auto, &flag_auto);
         }
     });
+
+    // Loopback-only listener for single-origin PWA proxy from metro-core companion (:8764)
+    if let Ok(lb_listener) = TcpListener::bind(format!("127.0.0.1:{}", LOOPBACK_PORT)) {
+        let _ = lb_listener.set_nonblocking(true);
+        let hub_lb = Arc::clone(&hub);
+        let tok_lb = Arc::clone(&expected_token);
+        let flag_lb = Arc::clone(&shutdown_flag);
+        thread::spawn(move || {
+            let lb_fd = lb_listener.as_raw_fd();
+            while !flag_lb.load(Ordering::SeqCst) && !sys::STOP_REQUESTED.load(Ordering::SeqCst) {
+                if sys::poll_readable(lb_fd, 250) <= 0 {
+                    continue;
+                }
+                match lb_listener.accept() {
+                    Ok((tcp, _)) => {
+                        let _ = tcp.set_nonblocking(false);
+                        let hub_c = Arc::clone(&hub_lb);
+                        let tok_c = Arc::clone(&tok_lb);
+                        let flag_c = Arc::clone(&flag_lb);
+                        thread::spawn(move || {
+                            handle_client(
+                                ConnStream::Plain(tcp),
+                                hub_c,
+                                tok_c,
+                                start_instant,
+                                is_https,
+                                flag_c,
+                            );
+                        });
+                    }
+                    Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => continue,
+                    Err(_) => thread::sleep(Duration::from_millis(50)),
+                }
+            }
+        });
+    }
 
     let listener_fd = listener.as_raw_fd();
     while !shutdown_flag.load(Ordering::SeqCst) && !sys::STOP_REQUESTED.load(Ordering::SeqCst) {

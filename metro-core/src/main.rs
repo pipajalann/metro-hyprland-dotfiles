@@ -6,13 +6,13 @@ mod bt_helper;
 mod cache_cleaner;
 mod cam_stream;
 mod clip_store;
+mod companion;
 mod display_helper;
 mod file_share;
 mod hotspot_helper;
 mod http_tls;
 mod hw_watch;
 mod json;
-mod kdeconnect_helper;
 mod notes_store;
 mod notif_focus;
 mod ports_helper;
@@ -38,10 +38,10 @@ fn print_usage() {
            touch-gestures   hw-watch          audio-spectrum    clip-store\n  \
            screen-stream    cam-stream        audio-helper      ports-helper\n  \
            notif-focus      cache-cleaner     wallpaper-helper  agy-notify\n  \
-           wifi-connect     bt-helper         kdeconnect-helper display-helper\n  \
-           security-helper  weather           file-share        album-colors\n  \
-           scroll-stitch    hotspot-helper    notes             translate\n  \
-           qr-scan",
+           wifi-connect     bt-helper         display-helper    security-helper\n  \
+           weather          file-share        album-colors      scroll-stitch\n  \
+           hotspot-helper   notes             translate         qr-scan\n  \
+           companion",
         env!("CARGO_PKG_VERSION")
     );
 }
@@ -71,7 +71,6 @@ fn main() {
         "agy-notify" => agy_notify::run(rest),
         "wifi-connect" => wifi_connect::run(),
         "bt-helper" => bt_helper::run(rest),
-        "kdeconnect-helper" => kdeconnect_helper::run(rest),
         "display-helper" => display_helper::run(rest),
         "security-helper" => security_helper::run(rest),
         "weather" => weather::run(rest),
@@ -82,6 +81,7 @@ fn main() {
         "notes" => notes_store::run(rest),
         "translate" => translate::run(rest),
         "qr-scan" => qr_scan::run(rest),
+        "companion" => companion::run(rest),
         "--version" | "-V" => println!("metro-core {}", env!("CARGO_PKG_VERSION")),
         "--help" | "-h" => print_usage(),
         _ => {

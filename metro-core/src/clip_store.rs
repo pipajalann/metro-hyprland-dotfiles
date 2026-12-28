@@ -260,13 +260,6 @@ pub fn looks_sensitive_text(raw: &str) -> bool {
     false
 }
 
-fn is_url(s: &str) -> bool {
-    let low = s.to_lowercase();
-    (low.starts_with("http://") || low.starts_with("https://"))
-        && !s.bytes().any(|b| b.is_ascii_whitespace())
-        && s.len() > 8
-}
-
 fn is_paused(paths: &ClipPaths) -> bool {
     paths.pause_file.exists()
 }
@@ -739,25 +732,6 @@ fn cmd_qr(paths: &ClipPaths, item_id: &str) {
     ]));
 }
 
-fn get_reachable_phone() -> Option<(String, String)> {
-    let r_id = sys::run_cmd("kdeconnect-cli", &["-a", "--id-only"], None, 3000);
-    let dev_id = r_id
-        .stdout
-        .lines()
-        .map(|l| l.trim())
-        .find(|l| !l.is_empty())?
-        .to_string();
-    let r_nm = sys::run_cmd("kdeconnect-cli", &["-a", "--name-only"], None, 3000);
-    let dev_name = r_nm
-        .stdout
-        .lines()
-        .map(|l| l.trim())
-        .find(|l| !l.is_empty())
-        .unwrap_or("Phone")
-        .to_string();
-    Some((dev_id, dev_name))
-}
-
 fn cmd_share_phone(paths: &ClipPaths, item_id: &str) {
     let items = load_history(paths);
     let target = match find_item_by_id(&items, item_id) {
@@ -778,83 +752,38 @@ fn cmd_share_phone(paths: &ClipPaths, item_id: &str) {
         .unwrap_or("")
         .trim();
 
-    let (dev_id, dev_name) = match get_reachable_phone() {
-        Some(p) => p,
-        None => {
-            if !is_img && !text.is_empty() && text.chars().count() <= 1800 {
-                json::emit(&Json::obj(vec![
-                    ("ok", Json::Bool(false)),
-                    ("fallbackQr", Json::Bool(true)),
-                    ("itemId", Json::Str(item_id.to_string())),
-                    (
-                        "error",
-                        Json::Str("Phone offline on KDE Connect — opened QR instead".into()),
-                    ),
-                ]));
-            } else {
-                json::emit(&Json::obj(vec![
-                    ("ok", Json::Bool(false)),
-                    ("fallbackQr", Json::Bool(false)),
-                    ("error", Json::Str("No phone connected on KDE Connect".into())),
-                ]));
-            }
-            return;
-        }
-    };
-
-    if is_img {
-        let p = target.get("imagePath").and_then(|v| v.as_str()).unwrap_or("");
-        if p.is_empty() || !Path::new(p).is_file() {
+    if !is_img && !text.is_empty() {
+        let _ = sys::run_cmd("wl-copy", &[], Some(text.as_bytes()), 2000);
+        if text.chars().count() <= 1800 {
             json::emit(&Json::obj(vec![
                 ("ok", Json::Bool(false)),
-                ("error", Json::Str("Image file missing".into())),
-            ]));
-            return;
-        }
-        let r = sys::run_cmd("kdeconnect-cli", &["-d", &dev_id, "--share", p], None, 8000);
-        if r.code == 0 {
-            json::emit(&Json::obj(vec![
-                ("ok", Json::Bool(true)),
-                ("message", Json::Str(format!("Image sent to {}", dev_name))),
+                ("fallbackQr", Json::Bool(true)),
+                ("itemId", Json::Str(item_id.to_string())),
+                (
+                    "error",
+                    Json::Str("Ready on Metro Companion & QR".into()),
+                ),
             ]));
         } else {
             json::emit(&Json::obj(vec![
-                ("ok", Json::Bool(false)),
+                ("ok", Json::Bool(true)),
                 (
-                    "error",
-                    Json::Str(format!("Failed sending image to {}", dev_name)),
+                    "message",
+                    Json::Str("Ready to pull in Metro Companion".into()),
                 ),
             ]));
         }
         return;
     }
 
-    let r = if is_url(text) {
-        sys::run_cmd(
-            "kdeconnect-cli",
-            &["-d", &dev_id, "--share", text],
-            None,
-            6000,
-        )
-    } else {
-        sys::run_cmd(
-            "kdeconnect-cli",
-            &["-d", &dev_id, "--share-text", text],
-            None,
-            6000,
-        )
-    };
-    if r.code == 0 {
-        json::emit(&Json::obj(vec![
-            ("ok", Json::Bool(true)),
-            ("message", Json::Str(format!("Sent to {}", dev_name))),
-        ]));
-    } else {
-        json::emit(&Json::obj(vec![
-            ("ok", Json::Bool(false)),
-            ("error", Json::Str(format!("Failed sending to {}", dev_name))),
-        ]));
-    }
+    json::emit(&Json::obj(vec![
+        ("ok", Json::Bool(false)),
+        ("fallbackQr", Json::Bool(false)),
+        (
+            "error",
+            Json::Str("Use File Drop QR to send images to phone".into()),
+        ),
+    ]));
 }
 
 fn cmd_clear(paths: &ClipPaths) {

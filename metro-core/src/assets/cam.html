@@ -34,9 +34,12 @@
       <span class="pill {{TLS_CLS}}">{{TLS_BADGE}}</span>
       <span>720p (~{{REM_MIN}}m)</span>
     </div>
-    <form id="stopForm" method="POST" action="/stop" style="margin:0"><button type="submit" id="stopBtn" class="stop">STOP</button></form>
+    <div style="display:flex;gap:6px;align-items:center">
+      <button type="button" onclick="window.location.href=(location.pathname.startsWith('/cam')?'/':(location.protocol+'//'+location.hostname+':8764/'))">HUB</button>
+      <form id="stopForm" method="POST" action="./stop" style="margin:0"><button type="submit" id="stopBtn" class="stop">STOP</button></form>
+    </div>
   </header>
-  <main><img id="feedImg" src="/stream" alt="Live Camera"></main>
+  <main><img id="feedImg" src="./stream" alt="Live Camera"></main>
   <section class="dock">
     <div class="row">
       <button type="button" id="pttBtn">HOLD TO TALK<span id="lvlBar"></span></button>
@@ -108,7 +111,7 @@
       pendingPosts++;
       const bytes = new Uint8Array(int16Arr.buffer, int16Arr.byteOffset, int16Arr.byteLength);
       sendChain = sendChain.then(() =>
-        fetch('/talk-chunk', {
+        fetch('./talk-chunk', {
           method: 'POST',
           headers: { 'Content-Type': 'application/octet-stream' },
           body: bytes,
@@ -192,7 +195,7 @@
         pushPcmChunk(merged);
       }
       lvlBar.style.width = '0%';
-      sendChain = sendChain.then(() => fetch('/talk-end', { method: 'POST' }).catch(() => {}));
+      sendChain = sendChain.then(() => fetch('./talk-end', { method: 'POST' }).catch(() => {}));
     }
 
     function updateTalkUi() {
@@ -255,7 +258,7 @@
         listening = true;
         listenBtn.classList.add('active');
         roomAudio.muted = isTalking();
-        roomAudio.src = '/audio?t=' + Date.now();
+        roomAudio.src = './audio?t=' + Date.now();
         roomAudio.play().catch(() => {});
         updateTalkUi();
       }
@@ -278,8 +281,9 @@
       stopBtn.textContent = '...';
       teardownLocalMedia();
       try { feedImg.src = ''; feedImg.removeAttribute('src'); } catch (_) {}
-      try { await fetch('/stop', { method: 'POST', keepalive: true }); } catch (_) {}
-      document.body.innerHTML = '<div style="padding:28px;font-family:sans-serif"><h2>Camera stopped</h2><p style="color:#9a9a9a">Kamera, audio & indikator taskbar laptop sudah dimatikan.</p></div>';
+      try { await fetch('./stop', { method: 'POST', keepalive: true }); } catch (_) {}
+      const hubHref = location.pathname.startsWith('/cam') ? '/' : (location.protocol + '//' + location.hostname + ':8764/');
+      document.body.innerHTML = '<div style="padding:28px;font-family:sans-serif"><h2>Camera stopped</h2><p style="color:#9a9a9a">Kamera, audio & indikator taskbar laptop sudah dimatikan.</p><p><a href="' + hubHref + '" style="display:inline-block;margin-top:8px;padding:10px 16px;background:#00aba9;color:#fff;text-decoration:none;font-weight:600">BACK TO HUB</a></p></div>';
     });
   </script>
 </body>

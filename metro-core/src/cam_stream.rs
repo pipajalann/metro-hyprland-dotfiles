@@ -11,6 +11,7 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 const PORT: u16 = 8765;
+const LOOPBACK_PORT: u16 = 18765;
 const AUTO_OFF_SECONDS: u64 = 1800;
 const DEVICE: &str = "/dev/video0";
 
@@ -332,7 +333,7 @@ fn render_cam_html(start_instant: Instant, is_https: bool) -> String {
     let elapsed_s = start_instant.elapsed().as_secs();
     let rem_s = AUTO_OFF_SECONDS.saturating_sub(elapsed_s);
     let rem_min = ((rem_s / 60) + 1).max(1);
-    CAM_HTML_TMPL
+    http_tls::load_web_template("cam.html", CAM_HTML_TMPL)
         .replace("{{HOST_NAME}}", &http_tls::machine_hostname())
         .replace("{{TLS_CLS}}", if is_https { "tls" } else { "" })
         .replace("{{TLS_BADGE}}", if is_https { "HTTPS" } else { "HTTP" })
@@ -649,6 +650,48 @@ pub fn run(args: &[String]) {
             trigger_shutdown(&hub_auto, &audio_auto, &mics_auto, &flag_auto);
         }
     });
+
+    // Loopback-only listener for single-origin PWA proxy from metro-core companion (:8764)
+    if let Ok(lb_listener) = TcpListener::bind(format!("127.0.0.1:{}", LOOPBACK_PORT)) {
+        let _ = lb_listener.set_nonblocking(true);
+        let hub_lb = Arc::clone(&hub);
+        let audio_lb = Arc::clone(&audio_out);
+        let mics_lb = Arc::clone(&room_mics);
+        let tok_lb = Arc::clone(&expected_token);
+        let flag_lb = Arc::clone(&shutdown_flag);
+        thread::spawn(move || {
+            let lb_fd = lb_listener.as_raw_fd();
+            while !flag_lb.load(Ordering::SeqCst) && !sys::STOP_REQUESTED.load(Ordering::SeqCst) {
+                if sys::poll_readable(lb_fd, 250) <= 0 {
+                    continue;
+                }
+                match lb_listener.accept() {
+                    Ok((tcp, _)) => {
+                        let _ = tcp.set_nonblocking(false);
+                        let hub_c = Arc::clone(&hub_lb);
+                        let audio_c = Arc::clone(&audio_lb);
+                        let mics_c = Arc::clone(&mics_lb);
+                        let tok_c = Arc::clone(&tok_lb);
+                        let flag_c = Arc::clone(&flag_lb);
+                        thread::spawn(move || {
+                            handle_client(
+                                ConnStream::Plain(tcp),
+                                hub_c,
+                                audio_c,
+                                mics_c,
+                                tok_c,
+                                start_instant,
+                                is_https,
+                                flag_c,
+                            );
+                        });
+                    }
+                    Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => continue,
+                    Err(_) => thread::sleep(Duration::from_millis(50)),
+                }
+            }
+        });
+    }
 
     let listener_fd = listener.as_raw_fd();
     while !shutdown_flag.load(Ordering::SeqCst) && !sys::STOP_REQUESTED.load(Ordering::SeqCst) {

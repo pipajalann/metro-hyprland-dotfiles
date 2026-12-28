@@ -70,7 +70,7 @@ Singleton {
     property int qrScanX: 0
     property int qrScanY: 0
     property int qrScanBump: 0
-    property bool kdeConnectOpen: false
+    property bool connectOpen: false
     property bool audioOpen: false
     property bool actionCenterOpen: false
     property bool notificationsOpen: false
@@ -78,15 +78,14 @@ Singleton {
     property bool displayOpen: false
     property int activeDevPortCount: 0
     property bool trayOpen: false
-    readonly property bool rightFlyoutOpen: wifiOpen || bluetoothOpen || hotspotOpen || clipboardOpen || notesOpen || kdeConnectOpen || audioOpen || actionCenterOpen || notificationsOpen || portsOpen || displayOpen
+    readonly property bool rightFlyoutOpen: wifiOpen || bluetoothOpen || hotspotOpen || clipboardOpen || notesOpen || connectOpen || audioOpen || actionCenterOpen || notificationsOpen || portsOpen || displayOpen
     property var trayMenuItem: null
     property real trayMenuY: 800
     property bool flyoutSwitchGuard: false
     property bool dndEnabled: false
     property var notificationHistory: []
     property int unreadNotifCount: 0
-    property bool kdeConnectConnected: false
-    property string kdeConnectSummary: ""
+    property bool companionRunning: false
     property bool altTabOpen: false
     property bool screenshotEditorOpen: false
     property string screenshotEditorPath: ""
@@ -390,7 +389,7 @@ Singleton {
         if (exceptKey !== "notes") notesOpen = false;
         if (exceptKey !== "translate") translateOpen = false;
         if (exceptKey !== "qrscan") qrScanOpen = false;
-        if (exceptKey !== "kdeconnect") kdeConnectOpen = false;
+        if (exceptKey !== "connect") connectOpen = false;
         if (exceptKey !== "audio") audioOpen = false;
         if (exceptKey !== "actioncenter") actionCenterOpen = false;
         if (exceptKey !== "notifications") notificationsOpen = false;
@@ -1243,63 +1242,34 @@ Singleton {
         qrScanPath = "";
     }
 
-    property bool kdeConnectStarted: false
-
-    function toggleKdeConnect() {
-        if (kdeConnectOpen) {
-            kdeConnectOpen = false;
+    function toggleConnect() {
+        if (connectOpen) {
+            connectOpen = false;
         } else {
-            if (!kdeConnectStarted) {
-                kdeConnectStarted = true;
-                Quickshell.execDetached(["/usr/bin/kdeconnectd"]);
-            }
             armFlyoutGuard();
             closeStart();
-            closeAllFlyouts("kdeconnect");
-            kdeConnectOpen = true;
+            closeAllFlyouts("connect");
+            connectOpen = true;
         }
     }
 
-    function stopKdeConnectDaemon() {
-        Quickshell.execDetached(["pkill", "-x", "kdeconnectd"]);
-        kdeConnectStarted = false;
-        kdeConnectConnected = false;
-        kdeConnectSummary = "";
-        kdeConnectOpen = false;
-        showToast("KDE Connect stopped");
+    function closeConnect() {
+        connectOpen = false;
     }
 
-    function closeKdeConnect() {
-        kdeConnectOpen = false;
-    }
-
-    function refreshKdeConnectStatus() {
-        if (!kdeConnectStarted || kcStatusProc.running) return;
-        kcStatusProc.running = true;
+    function refreshCompanionStatus() {
+        if (companionStatusProc.running) return;
+        companionStatusProc.running = true;
     }
 
     Process {
-        id: kcStatusProc
-        command: [root.metroCoreBin, "kdeconnect-helper", "list"]
+        id: companionStatusProc
+        command: [root.metroCoreBin, "companion", "--info"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
-                    const parsed = JSON.parse(text.trim() || "{}");
-                    const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.devices) ? parsed.devices : []);
-                    let conn = null;
-                    for (let i = 0; i < list.length; i++) {
-                        if (list[i].paired && list[i].reachable) {
-                            conn = list[i];
-                            break;
-                        }
-                    }
-                    if (conn) {
-                        root.kdeConnectSummary = conn.name;
-                        root.kdeConnectConnected = true;
-                    } else {
-                        root.kdeConnectSummary = "";
-                        root.kdeConnectConnected = false;
-                    }
+                    const d = JSON.parse(text.trim() || "{}");
+                    root.companionRunning = !!d.running;
                 } catch (e) {}
             }
         }
@@ -1602,7 +1572,7 @@ Singleton {
                     root.closeStart();
                     root.closeAllFlyouts("");
                 } else if (res.action === "kdeconnect" && !notifFocusProc.triggeredNativeAction) {
-                    if (!root.kdeConnectOpen) root.toggleKdeConnect();
+                    if (!root.connectOpen) root.toggleConnect();
                 } else if (notifFocusProc.fallbackToPanel && !notifFocusProc.triggeredNativeAction) {
                     if (!root.notificationsOpen) root.toggleNotifications();
                 }
