@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Io
 import "../../services"
+import "../common"
 
 PanelWindow {
     id: panel
@@ -303,6 +304,8 @@ PanelWindow {
             width: 1
             color: ThemeState.flyoutBorder
         }
+
+        FlyoutMouseNav {}
 
         ColumnLayout {
             anchors.fill: parent

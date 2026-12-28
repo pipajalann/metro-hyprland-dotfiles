@@ -192,6 +192,8 @@ PanelWindow {
             color: ThemeState.flyoutBorder
         }
 
+        FlyoutMouseNav {}
+
         ColumnLayout {
             anchors.fill: parent
             anchors.leftMargin: 24
@@ -226,7 +228,7 @@ PanelWindow {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: ThemeState.toggleActionCenter()
+                        onClicked: ThemeState.flyoutGoBack()
                     }
                 }
 

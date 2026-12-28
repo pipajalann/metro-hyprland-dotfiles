@@ -41,7 +41,7 @@ PanelWindow {
         else if (t === 4) { if (openSub) ThemeState.toggleAudio(); else SystemState.toggleMute(); }
         else if (t === 5) SystemState.toggleKeepAwake();
         else if (t === 6) SystemState.cyclePowerProfile();
-        else if (t === 7) ThemeState.toggleDnd();
+        else if (t === 7) { if (openSub) ThemeState.toggleNotifications(); else ThemeState.toggleDnd(); }
         else if (t === 8) ThemeState.toggleClipboard();
         else if (t === 9) ThemeState.toggleConnect();
         else if (t === 10) ThemeState.togglePorts();
@@ -362,30 +362,44 @@ PanelWindow {
             spacing: 24
 
             // =========================================================
-            // 1. TOP SECTION: CLEAN METRO CLOCK & DATE (NO BATTERY %)
+            // 1. TOP SECTION: CLEAN METRO CLOCK & DATE (TAP TO OPEN NOTIFICATIONS)
             // =========================================================
-            ColumnLayout {
+            Item {
                 Layout.fillWidth: true
-                spacing: 4
+                implicitHeight: clockDateCol.implicitHeight
 
-                Text {
-                    text: SystemState.timeStr
-                    color: ThemeState.text
-                    font.family: ThemeState.fontLight
-                    font.pixelSize: 80
-                    font.weight: Font.ExtraLight
-                    topPadding: -12
-                    bottomPadding: -8
+                ColumnLayout {
+                    id: clockDateCol
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.top: parent.top
+                    spacing: 4
+
+                    Text {
+                        text: SystemState.timeStr
+                        color: ThemeState.text
+                        font.family: ThemeState.fontLight
+                        font.pixelSize: 80
+                        font.weight: Font.ExtraLight
+                        topPadding: -12
+                        bottomPadding: -8
+                    }
+
+                    Text {
+                        text: SystemState.dateStr
+                        color: ThemeState.textMuted
+                        font.family: ThemeState.fontLight
+                        font.pixelSize: 18
+                        font.weight: Font.Light
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                    }
                 }
 
-                Text {
-                    text: SystemState.dateStr
-                    color: ThemeState.textMuted
-                    font.family: ThemeState.fontLight
-                    font.pixelSize: 18
-                    font.weight: Font.Light
-                    elide: Text.ElideRight
-                    Layout.fillWidth: true
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: ThemeState.toggleNotifications()
                 }
             }
 
@@ -1209,6 +1223,7 @@ PanelWindow {
                         active: ThemeState.dndEnabled
                         glyphName: "notifications-paused"
                         onClicked: ThemeState.toggleDnd()
+                        onRightClicked: ThemeState.toggleNotifications()
                     }
 
                     QuickTile {
@@ -1268,5 +1283,7 @@ PanelWindow {
         MetroContextMenu {
             id: ctxMenu
         }
+
+        FlyoutMouseNav {}
     }
 }

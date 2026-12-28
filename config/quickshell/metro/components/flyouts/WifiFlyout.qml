@@ -578,7 +578,7 @@ PanelWindow {
                 panel.activateSelectedWifi();
             } else if (event.key === Qt.Key_Backspace) {
                 event.accepted = true;
-                ThemeState.toggleActionCenter();
+                ThemeState.flyoutGoBack();
             } else if (event.key === Qt.Key_R && panel.wifiEnabled && !panel.busy) {
                 event.accepted = true;
                 panel.refreshAll(true);
@@ -592,6 +592,8 @@ PanelWindow {
             width: 1
             color: ThemeState.flyoutBorder
         }
+
+        FlyoutMouseNav {}
 
         ColumnLayout {
             anchors.fill: parent
@@ -627,7 +629,7 @@ PanelWindow {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: ThemeState.toggleActionCenter()
+                        onClicked: ThemeState.flyoutGoBack()
                     }
                 }
 

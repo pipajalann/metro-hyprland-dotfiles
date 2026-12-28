@@ -207,6 +207,8 @@ PanelWindow {
             color: ThemeState.flyoutBorder
         }
 
+        FlyoutMouseNav {}
+
         ColumnLayout {
             anchors.fill: parent
             anchors.leftMargin: 24

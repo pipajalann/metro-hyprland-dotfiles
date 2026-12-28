@@ -285,7 +285,7 @@ PanelWindow {
 
             if (event.key === Qt.Key_Backspace) {
                 event.accepted = true;
-                ThemeState.toggleActionCenter();
+                ThemeState.flyoutGoBack();
             } else if (event.key === Qt.Key_Space) {
                 event.accepted = true;
                 ThemeState.toggleHotspot();
@@ -322,6 +322,8 @@ PanelWindow {
             color: ThemeState.flyoutBorder
         }
 
+        FlyoutMouseNav {}
+
         ColumnLayout {
             anchors.fill: parent
             anchors.leftMargin: 24
@@ -356,7 +358,7 @@ PanelWindow {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: ThemeState.toggleActionCenter()
+                        onClicked: ThemeState.flyoutGoBack()
                     }
                 }
 

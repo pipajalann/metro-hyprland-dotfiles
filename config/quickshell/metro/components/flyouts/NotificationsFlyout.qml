@@ -159,6 +159,8 @@ PanelWindow {
             color: ThemeState.flyoutBorder
         }
 
+        FlyoutMouseNav {}
+
         ColumnLayout {
             anchors.fill: parent
             anchors.leftMargin: 24
@@ -167,10 +169,35 @@ PanelWindow {
             anchors.bottomMargin: 20
             spacing: 12
 
-            // === HEADER: NOTIFICATIONS + QUIET HOURS + CLEAR ALL ===
+            // === HEADER: BACK + NOTIFICATIONS + QUIET HOURS + CLEAR ALL ===
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 8
+                spacing: 10
+
+                Rectangle {
+                    width: 34
+                    height: 34
+                    radius: 0
+                    color: backM.containsMouse ? ThemeState.hiAccent : ThemeState.flyoutCardBg
+
+                    Image {
+                        anchors.centerIn: parent
+                        width: 16
+                        height: 16
+                        sourceSize: Qt.size(32, 32)
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        source: MetroIcons.glyph("chevron-left", backM.containsMouse ? ThemeState.hiAccentText : ThemeState.text)
+                    }
+
+                    MouseArea {
+                        id: backM
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: ThemeState.flyoutGoBack()
+                    }
+                }
 
                 Text {
                     text: "notifications"
@@ -187,7 +214,7 @@ PanelWindow {
                     height: 32
                     radius: 0
                     color: ThemeState.dndEnabled
-                        ? ThemeState.accentColor
+                        ? ThemeState.hiAccent
                         : (dndM.containsMouse ? ThemeState.flyoutCardHover : ThemeState.flyoutCardBg)
 
                     Image {
@@ -195,7 +222,7 @@ PanelWindow {
                         width: 15
                         height: 15
                         sourceSize: Qt.size(30, 30)
-                        source: MetroIcons.glyph("notifications-paused", ThemeState.dndEnabled ? "#ffffff" : ThemeState.text)
+                        source: MetroIcons.glyph("notifications-paused", ThemeState.dndEnabled ? ThemeState.hiAccentText : ThemeState.text)
                     }
 
                     MouseArea {

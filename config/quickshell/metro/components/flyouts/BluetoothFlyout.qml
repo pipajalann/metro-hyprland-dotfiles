@@ -476,7 +476,7 @@ PanelWindow {
                 panel.adapter.discovering = !panel.adapter.discovering;
             } else if (event.key === Qt.Key_Backspace) {
                 event.accepted = true;
-                ThemeState.toggleActionCenter();
+                ThemeState.flyoutGoBack();
             }
         }
 
@@ -487,6 +487,8 @@ PanelWindow {
             width: 1
             color: ThemeState.flyoutBorder
         }
+
+        FlyoutMouseNav {}
 
         ColumnLayout {
             anchors.fill: parent
@@ -522,7 +524,7 @@ PanelWindow {
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: ThemeState.toggleActionCenter()
+                        onClicked: ThemeState.flyoutGoBack()
                     }
                 }
 

@@ -84,6 +84,9 @@ Singleton {
     property var trayMenuItem: null
     property real trayMenuY: 800
     property bool flyoutSwitchGuard: false
+    property var _flyoutHistory: []
+    property int _flyoutHistoryIdx: -1
+    property bool _flyoutNavBypass: false
     property bool dndEnabled: false
     property var notificationHistory: []
     property int unreadNotifCount: 0
@@ -383,7 +386,96 @@ Singleton {
         flyoutGuardTimer.restart();
     }
 
+    function activeRightFlyoutKey() {
+        if (actionCenterOpen) return "actioncenter";
+        if (notificationsOpen) return "notifications";
+        if (wifiOpen) return "wifi";
+        if (bluetoothOpen) return "bluetooth";
+        if (hotspotOpen) return "hotspot";
+        if (clipboardOpen) return "clipboard";
+        if (notesOpen) return "notes";
+        if (connectOpen) return "connect";
+        if (audioOpen) return "audio";
+        if (portsOpen) return "ports";
+        if (displayOpen) return "display";
+        return "";
+    }
+
+    function clearFlyoutHistory() {
+        _flyoutHistory = [];
+        _flyoutHistoryIdx = -1;
+    }
+
+    function recordFlyoutNav(nextKey) {
+        if (_flyoutNavBypass || !nextKey) return;
+        const cur = activeRightFlyoutKey();
+        if (!cur) {
+            _flyoutHistory = [nextKey];
+            _flyoutHistoryIdx = 0;
+            return;
+        }
+        if (cur === nextKey) return;
+        const hist = _flyoutHistory.slice(0, _flyoutHistoryIdx + 1);
+        if (hist.length === 0 || hist[hist.length - 1] !== cur) {
+            hist.push(cur);
+        }
+        hist.push(nextKey);
+        while (hist.length > 16) hist.shift();
+        _flyoutHistory = hist;
+        _flyoutHistoryIdx = hist.length - 1;
+    }
+
+    function openFlyoutByKey(key) {
+        if (!key) return;
+        armFlyoutGuard();
+        closeStart();
+        closeAllFlyouts(key);
+        if (key === "actioncenter") actionCenterOpen = true;
+        else if (key === "notifications") { unreadNotifCount = 0; notificationsOpen = true; }
+        else if (key === "wifi") wifiOpen = true;
+        else if (key === "bluetooth") bluetoothOpen = true;
+        else if (key === "hotspot") hotspotOpen = true;
+        else if (key === "clipboard") clipboardOpen = true;
+        else if (key === "notes") notesOpen = true;
+        else if (key === "connect") connectOpen = true;
+        else if (key === "audio") audioOpen = true;
+        else if (key === "ports") portsOpen = true;
+        else if (key === "display") displayOpen = true;
+    }
+
+    function flyoutGoBack() {
+        if (_flyoutHistoryIdx > 0 && _flyoutHistoryIdx - 1 < _flyoutHistory.length) {
+            _flyoutHistoryIdx = _flyoutHistoryIdx - 1;
+            _flyoutNavBypass = true;
+            openFlyoutByKey(_flyoutHistory[_flyoutHistoryIdx]);
+            _flyoutNavBypass = false;
+            return true;
+        }
+        const cur = activeRightFlyoutKey();
+        if (cur.length > 0 && cur !== "actioncenter") {
+            _flyoutHistory = ["actioncenter", cur];
+            _flyoutHistoryIdx = 0;
+            _flyoutNavBypass = true;
+            openFlyoutByKey("actioncenter");
+            _flyoutNavBypass = false;
+            return true;
+        }
+        return false;
+    }
+
+    function flyoutGoForward() {
+        if (_flyoutHistoryIdx >= 0 && _flyoutHistoryIdx + 1 < _flyoutHistory.length) {
+            _flyoutHistoryIdx = _flyoutHistoryIdx + 1;
+            _flyoutNavBypass = true;
+            openFlyoutByKey(_flyoutHistory[_flyoutHistoryIdx]);
+            _flyoutNavBypass = false;
+            return true;
+        }
+        return false;
+    }
+
     function closeAllFlyouts(exceptKey) {
+        if (!exceptKey) clearFlyoutHistory();
         if (exceptKey !== "wifi") wifiOpen = false;
         if (exceptKey !== "bluetooth") bluetoothOpen = false;
         if (exceptKey !== "hotspot") hotspotOpen = false;
@@ -1136,7 +1228,9 @@ Singleton {
     function toggleWifi() {
         if (wifiOpen) {
             wifiOpen = false;
+            clearFlyoutHistory();
         } else {
+            recordFlyoutNav("wifi");
             armFlyoutGuard();
             closeStart();
             closeAllFlyouts("wifi");
@@ -1146,12 +1240,15 @@ Singleton {
 
     function closeWifi() {
         wifiOpen = false;
+        if (!rightFlyoutOpen) clearFlyoutHistory();
     }
 
     function toggleBluetooth() {
         if (bluetoothOpen) {
             bluetoothOpen = false;
+            clearFlyoutHistory();
         } else {
+            recordFlyoutNav("bluetooth");
             armFlyoutGuard();
             closeStart();
             closeAllFlyouts("bluetooth");
@@ -1161,12 +1258,15 @@ Singleton {
 
     function closeBluetooth() {
         bluetoothOpen = false;
+        if (!rightFlyoutOpen) clearFlyoutHistory();
     }
 
     function toggleHotspotPanel() {
         if (hotspotOpen) {
             hotspotOpen = false;
+            clearFlyoutHistory();
         } else {
+            recordFlyoutNav("hotspot");
             armFlyoutGuard();
             closeStart();
             closeAllFlyouts("hotspot");
@@ -1176,12 +1276,15 @@ Singleton {
 
     function closeHotspotPanel() {
         hotspotOpen = false;
+        if (!rightFlyoutOpen) clearFlyoutHistory();
     }
 
     function toggleClipboard() {
         if (clipboardOpen && clipboardTab === "clipboard") {
             clipboardOpen = false;
+            clearFlyoutHistory();
         } else {
+            recordFlyoutNav("clipboard");
             armFlyoutGuard();
             closeStart();
             closeAllFlyouts("clipboard");
@@ -1193,7 +1296,9 @@ Singleton {
     function toggleEmoji() {
         if (clipboardOpen && clipboardTab === "emoji") {
             clipboardOpen = false;
+            clearFlyoutHistory();
         } else {
+            recordFlyoutNav("clipboard");
             armFlyoutGuard();
             closeStart();
             closeAllFlyouts("clipboard");
@@ -1204,12 +1309,15 @@ Singleton {
 
     function closeClipboard() {
         clipboardOpen = false;
+        if (!rightFlyoutOpen) clearFlyoutHistory();
     }
 
     function toggleNotes() {
         if (notesOpen) {
             notesOpen = false;
+            clearFlyoutHistory();
         } else {
+            recordFlyoutNav("notes");
             armFlyoutGuard();
             closeStart();
             closeAllFlyouts("notes");
@@ -1219,6 +1327,7 @@ Singleton {
 
     function closeNotes() {
         notesOpen = false;
+        if (!rightFlyoutOpen) clearFlyoutHistory();
     }
 
     function openTranslate(srcText, targetLang) {
@@ -1285,7 +1394,9 @@ Singleton {
     function toggleConnect() {
         if (connectOpen) {
             connectOpen = false;
+            clearFlyoutHistory();
         } else {
+            recordFlyoutNav("connect");
             armFlyoutGuard();
             closeStart();
             closeAllFlyouts("connect");
@@ -1295,6 +1406,7 @@ Singleton {
 
     function closeConnect() {
         connectOpen = false;
+        if (!rightFlyoutOpen) clearFlyoutHistory();
     }
 
     function refreshCompanionStatus() {
@@ -1318,7 +1430,9 @@ Singleton {
     function toggleAudio() {
         if (audioOpen) {
             audioOpen = false;
+            clearFlyoutHistory();
         } else {
+            recordFlyoutNav("audio");
             armFlyoutGuard();
             closeStart();
             closeAllFlyouts("audio");
@@ -1328,12 +1442,15 @@ Singleton {
 
     function closeAudio() {
         audioOpen = false;
+        if (!rightFlyoutOpen) clearFlyoutHistory();
     }
 
     function toggleActionCenter() {
         if (actionCenterOpen) {
             actionCenterOpen = false;
+            clearFlyoutHistory();
         } else {
+            recordFlyoutNav("actioncenter");
             armFlyoutGuard();
             closeStart();
             closeAllFlyouts("actioncenter");
@@ -1343,12 +1460,15 @@ Singleton {
 
     function closeActionCenter() {
         actionCenterOpen = false;
+        if (!rightFlyoutOpen) clearFlyoutHistory();
     }
 
     function toggleNotifications() {
         if (notificationsOpen) {
             notificationsOpen = false;
+            clearFlyoutHistory();
         } else {
+            recordFlyoutNav("notifications");
             armFlyoutGuard();
             closeStart();
             closeAllFlyouts("notifications");
@@ -1359,12 +1479,15 @@ Singleton {
 
     function closeNotifications() {
         notificationsOpen = false;
+        if (!rightFlyoutOpen) clearFlyoutHistory();
     }
 
     function togglePorts() {
         if (portsOpen) {
             portsOpen = false;
+            clearFlyoutHistory();
         } else {
+            recordFlyoutNav("ports");
             armFlyoutGuard();
             closeStart();
             closeAllFlyouts("ports");
@@ -1374,6 +1497,7 @@ Singleton {
 
     function closePorts() {
         portsOpen = false;
+        if (!rightFlyoutOpen) clearFlyoutHistory();
     }
 
     function refreshPortCount() {
@@ -1422,7 +1546,9 @@ Singleton {
         if (screenLocked) return;
         if (displayOpen) {
             displayOpen = false;
+            clearFlyoutHistory();
         } else {
+            recordFlyoutNav("display");
             armFlyoutGuard();
             closeStart();
             closeAllFlyouts("display");
@@ -1433,6 +1559,7 @@ Singleton {
     function openDisplaySwitcher() {
         if (screenLocked) return;
         if (!displayOpen) {
+            recordFlyoutNav("display");
             armFlyoutGuard();
             closeStart();
             closeAllFlyouts("display");
@@ -1442,6 +1569,7 @@ Singleton {
 
     function closeDisplay() {
         displayOpen = false;
+        if (!rightFlyoutOpen) clearFlyoutHistory();
     }
 
     function closeTray() {
