@@ -5,20 +5,45 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Greetd
 
+// =========================================================================
+// METRO BOOT GREETER (greetd) — Matches Windows 2-Stage MetroLockscreen 1:1
+// Stage 1: Wallpaper + Stacked Bold Clock & Date Slide-Up Curtain
+// Stage 2: 168x168 Profile Photo + Account Name + Boxless Password/Fingerprint
+// Icons: IBM Carbon Icons (@carbon/icons v11.94.0, Apache-2.0)
+// =========================================================================
 ShellRoot {
     id: root
 
     // === User & Theme Configuration (Synced with Metro ThemeState) ===
     readonly property string targetUser: "pipa"
-    property color accentColor: "#00aba9"
+    property color accentColor: "#60a917"
     property bool darkTheme: true
+    property string wallpaperColor: "#000000"
+    property string wallpaperFit: "cover"
+    property real wallpaperDim: 0.35
+    property bool hasWallpaper: false
+    property bool hasAvatar: false
+
     readonly property color bgColor: darkTheme ? "#000000" : "#ffffff"
-    readonly property color surfaceColor: darkTheme ? "#121212" : "#f0f0f0"
     readonly property color borderColor: darkTheme ? "#2a2a2a" : "#cccccc"
     readonly property color textColor: darkTheme ? "#ffffff" : "#000000"
     readonly property color textMuted: darkTheme ? "#9a9a9a" : "#5a5a5a"
     readonly property string fontFamily: "Selawik"
     readonly property string fontLight: "Selawik Light"
+
+    readonly property string avatarUrl: hasAvatar ? "file:///etc/greetd/metro-greeter/assets/avatar" : ""
+    readonly property string wallpaperUrl: hasWallpaper ? "file:///etc/greetd/metro-greeter/assets/wallpaper" : ""
+
+    function carbonUri(body, color) {
+        const c = (color !== undefined && color !== null) ? color.toString() : "#ffffff";
+        return "data:image/svg+xml;utf8," + encodeURIComponent(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="' + c + '">' + body + '</svg>'
+        );
+    }
+
+    // Verbatim IBM Carbon Icons (v11.94.0, Apache-2.0): fingerprint-recognition & chevron--up
+    readonly property string fpBody: '<path d="M7,5.21a.77.77,0,0,1-.46-1.38A15.46,15.46,0,0,1,16,1c2.66,0,6.48.45,9.5,2.62a.77.77,0,0,1,.18,1.07.78.78,0,0,1-1.08.17A15,15,0,0,0,16,2.53,14,14,0,0,0,7.5,5.05.74.74,0,0,1,7,5.21Z"/><path d="M28.23,12.26a.78.78,0,0,1-.63-.33C25.87,9.49,22.78,6.24,16,6.24a14,14,0,0,0-11.63,5.7.77.77,0,0,1-1.07.17A.76.76,0,0,1,3.15,11,15.54,15.54,0,0,1,16,4.71c5.61,0,9.81,2.08,12.84,6.34a.77.77,0,0,1-.19,1.07A.79.79,0,0,1,28.23,12.26Z"/><path d="M12.28,31a.78.78,0,0,1-.72-.49.75.75,0,0,1,.44-1c4.37-1.68,7-5.12,7-9.21a2.8,2.8,0,0,0-3-3c-1.86,0-2.76,1-3,3.35a4.27,4.27,0,0,1-4.52,3.83,4.27,4.27,0,0,1-4.32-4.59A11.71,11.71,0,0,1,16,8.39a12,12,0,0,1,12,11.93,18.66,18.66,0,0,1-1.39,6.5.78.78,0,0,1-1,.41.76.76,0,0,1-.41-1,17.25,17.25,0,0,0,1.27-5.91A10.45,10.45,0,0,0,16,9.92a10.18,10.18,0,0,0-10.38,10,2.77,2.77,0,0,0,2.79,3.06,2.74,2.74,0,0,0,3-2.48c.36-3.11,1.89-4.69,4.56-4.69a4.31,4.31,0,0,1,4.52,4.56c0,4.74-3,8.72-8,10.63A.92.92,0,0,1,12.28,31Z"/><path d="M19.77,30.28a.81.81,0,0,1-.52-.2.76.76,0,0,1,0-1.08,12.63,12.63,0,0,0,3.54-8.68c0-1.56-.48-6.65-6.7-6.65a6.83,6.83,0,0,0-4.94,1.87A6.17,6.17,0,0,0,9.32,20a.77.77,0,0,1-.77.76h0A.76.76,0,0,1,7.78,20,7.73,7.73,0,0,1,10,14.46a8.34,8.34,0,0,1,6-2.32c6.08,0,8.24,4.4,8.24,8.18A14.09,14.09,0,0,1,20.34,30,.75.75,0,0,1,19.77,30.28Z"/><path d="M8.66,27.74a14.14,14.14,0,0,1-1.56-.09.76.76,0,1,1,.17-1.52c2.49.28,4.45-.16,5.84-1.32a6.37,6.37,0,0,0,2.12-4.53.75.75,0,0,1,.82-.71.78.78,0,0,1,.72.81A7.89,7.89,0,0,1,14.09,26,8.2,8.2,0,0,1,8.66,27.74Z"/>'
+    readonly property string chevUpBody: '<path d="M16 10 26 20 24.6 21.4 16 12.8 7.4 21.4 6 20z"/>'
 
     FileView {
         id: greeterThemeFile
@@ -33,6 +58,13 @@ ShellRoot {
                     root.accentColor = parsed.accentColor;
                 }
                 if (typeof parsed.darkTheme === "boolean") root.darkTheme = parsed.darkTheme;
+                if (typeof parsed.wallpaperColor === "string" && /^#[0-9a-fA-F]{6}$/.test(parsed.wallpaperColor)) {
+                    root.wallpaperColor = parsed.wallpaperColor;
+                }
+                if (typeof parsed.wallpaperFit === "string") root.wallpaperFit = parsed.wallpaperFit;
+                if (typeof parsed.wallpaperDim === "number") root.wallpaperDim = Math.max(0, Math.min(0.85, parsed.wallpaperDim));
+                if (typeof parsed.hasWallpaper === "boolean") root.hasWallpaper = parsed.hasWallpaper;
+                if (typeof parsed.hasAvatar === "boolean") root.hasAvatar = parsed.hasAvatar;
             } catch (e) {}
         }
     }
@@ -145,7 +177,7 @@ ShellRoot {
         if (!Greetd.available) {
             authWatchdog.stop();
             authenticating = false;
-            errorText = "Preview mode (Greetd inactive)";
+            errorText = "Preview mode";
             return;
         }
 
@@ -205,7 +237,6 @@ ShellRoot {
                     root.waitingForResponse = false;
                     Greetd.respond(pw);
                 } else {
-                    // Stay calmly at password prompt with 0% CPU and 0 session cancellations
                     root.waitingForResponse = true;
                 }
             } else {
@@ -238,7 +269,7 @@ ShellRoot {
             root.typedPassword = "";
             const m = (message || "").toLowerCase();
             const isLocked = root.lockoutDetected || m.includes("locked") || m.includes("faillock") || m.includes("too many");
-            root.errorText = isLocked ? "Account locked (wait 2 min)" : "Incorrect password";
+            root.errorText = isLocked ? "Account locked" : "Incorrect password";
             root.lockoutDetected = false;
             sessionRestartTimer.restart();
         }
@@ -255,7 +286,7 @@ ShellRoot {
             root.authenticating = false;
             root.pendingPassword = "";
             root.typedPassword = "";
-            root.errorText = root.lockoutDetected ? "Account locked (wait 2 min)" : "Login failed";
+            root.errorText = root.lockoutDetected ? "Account locked" : "Login failed";
             root.lockoutDetected = false;
             sessionRestartTimer.restart();
         }
@@ -266,11 +297,12 @@ ShellRoot {
         ensureSessionStarted();
     }
 
-    // === FULLSCREEN METRO GREETER ===
+    // === FULLSCREEN WINDOWS 2-STAGE METRO GREETER ===
     Variants {
         model: Quickshell.screens
 
         PanelWindow {
+            id: greetWin
             required property var modelData
             screen: modelData
 
@@ -292,12 +324,79 @@ ShellRoot {
             Rectangle {
                 id: keyCatcher
                 anchors.fill: parent
-                color: root.bgColor
+                color: root.hasWallpaper ? "#000000" : (root.wallpaperColor || root.bgColor)
                 focus: true
+                clip: true
+
+                // Windows 2-stage state: false = Slide-Up Curtain, true = Account Sign-In
+                property bool signInOpen: false
+                property bool draggingCurtain: false
+                property real curtainDragY: 0
+
+                readonly property bool hasWallReady: root.hasWallpaper && greetWallImg.status === Image.Ready
+                readonly property color fgMain: hasWallReady ? "#ffffff" : root.textColor
+                readonly property color fgMuted: hasWallReady ? "#d4d4d4" : root.textMuted
+
+                function openSignIn() {
+                    if (!signInOpen) {
+                        signInOpen = true;
+                        draggingCurtain = false;
+                        curtainDragY = 0;
+                    }
+                    signInIdleTimer.restart();
+                    keyCatcher.forceActiveFocus();
+                }
+
+                function closeSignIn() {
+                    if (root.authenticating) return;
+                    signInOpen = false;
+                    draggingCurtain = false;
+                    curtainDragY = 0;
+                    autoSubmitTimer.stop();
+                    root.typedPassword = "";
+                    root.errorText = "";
+                    signInIdleTimer.stop();
+                    keyCatcher.forceActiveFocus();
+                }
+
+                // Auto-return to curtain after 30s idle with no password typed
+                Timer {
+                    id: signInIdleTimer
+                    interval: 30000
+                    repeat: false
+                    onTriggered: {
+                        if (keyCatcher.signInOpen && !root.authenticating && root.typedPassword.length === 0) {
+                            keyCatcher.closeSignIn();
+                        }
+                    }
+                }
 
                 Component.onCompleted: forceActiveFocus()
 
+                // === SHARED WALLPAPER LAYER (Synced from Metro Settings / Dolphin) ===
+                Image {
+                    id: greetWallImg
+                    anchors.fill: parent
+                    source: root.wallpaperUrl
+                    sourceSize: Qt.size(greetWin.screen ? greetWin.screen.width : 1920, greetWin.screen ? greetWin.screen.height : 1080)
+                    fillMode: root.wallpaperFit === "contain" ? Image.PreserveAspectFit : Image.PreserveAspectCrop
+                    asynchronous: true
+                    cache: true
+                    smooth: true
+                    visible: root.hasWallpaper && status === Image.Ready
+                }
+
+                // Wallpaper dim scrim
                 Rectangle {
+                    visible: keyCatcher.hasWallReady && root.wallpaperDim > 0
+                    anchors.fill: parent
+                    color: "#000000"
+                    opacity: Math.max(0.28, root.wallpaperDim)
+                }
+
+                // Subtle accent wash when solid color background
+                Rectangle {
+                    visible: !keyCatcher.hasWallReady
                     anchors.fill: parent
                     gradient: Gradient {
                         orientation: Gradient.Horizontal
@@ -309,12 +408,44 @@ ShellRoot {
                     }
                 }
 
+                // === KEYBOARD HANDLING ===
                 Keys.onPressed: function(event) {
                     if (root.authenticating) {
                         event.accepted = true;
                         return;
                     }
-                    // Spacebar is a screen-wake / dismiss key — never treat ASCII 32 (' ') as password input
+
+                    // Stage 1 (Curtain): Space / Enter / Up slides curtain up; typing opens Sign-In AND captures char
+                    if (!keyCatcher.signInOpen) {
+                        if (
+                            event.key === Qt.Key_Space ||
+                            event.key === Qt.Key_Return ||
+                            event.key === Qt.Key_Enter ||
+                            event.key === Qt.Key_Up
+                        ) {
+                            event.accepted = true;
+                            keyCatcher.openSignIn();
+                            return;
+                        }
+                        if (
+                            event.text &&
+                            event.text.length === 1 &&
+                            event.text.charCodeAt(0) > 32 &&
+                            !(event.modifiers & (Qt.ControlModifier | Qt.AltModifier | Qt.MetaModifier))
+                        ) {
+                            event.accepted = true;
+                            keyCatcher.openSignIn();
+                            root.errorText = "";
+                            root.typedPassword += event.text;
+                            if (root.typedPassword.length >= 4) autoSubmitTimer.restart();
+                            return;
+                        }
+                        return;
+                    }
+
+                    // Stage 2 (Sign-In)
+                    signInIdleTimer.restart();
+
                     if (event.key === Qt.Key_Space || event.text === " ") {
                         event.accepted = true;
                         return;
@@ -323,19 +454,20 @@ ShellRoot {
                         event.accepted = true;
                         if (root.typedPassword.length > 0) {
                             root.typedPassword = root.typedPassword.slice(0, -1);
-                            if (root.typedPassword.length >= 4) {
-                                autoSubmitTimer.restart();
-                            } else {
-                                autoSubmitTimer.stop();
-                            }
+                            if (root.typedPassword.length >= 4) autoSubmitTimer.restart();
+                            else autoSubmitTimer.stop();
                         }
                         return;
                     }
                     if (event.key === Qt.Key_Escape) {
                         event.accepted = true;
-                        autoSubmitTimer.stop();
-                        root.typedPassword = "";
-                        root.errorText = "";
+                        if (root.typedPassword.length > 0) {
+                            autoSubmitTimer.stop();
+                            root.typedPassword = "";
+                            root.errorText = "";
+                        } else {
+                            keyCatcher.closeSignIn();
+                        }
                         return;
                     }
                     if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
@@ -354,185 +486,336 @@ ShellRoot {
                         event.accepted = true;
                         root.errorText = "";
                         root.typedPassword += event.text;
-                        if (root.typedPassword.length >= 4) {
-                            autoSubmitTimer.restart();
-                        } else {
-                            autoSubmitTimer.stop();
-                        }
+                        if (root.typedPassword.length >= 4) autoSubmitTimer.restart();
+                        else autoSubmitTimer.stop();
                     }
                 }
 
-                MouseArea {
-                    anchors.fill: parent
-                    z: -1
-                    onClicked: {
-                        keyCatcher.forceActiveFocus();
-                    }
-                }
-
-                // === CENTER: STACKED BOLD CLOCK & 2-LINE DATE (MATCHES METROLOCKSCREEN) ===
-                Column {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.verticalCenterOffset: -64
-                    spacing: 14
-
-                    Column {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        spacing: -28
-
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: {
-                                const parts = String(root.timeStr || "00:00").split(":");
-                                return parts[0] || "00";
-                            }
-                            color: root.textColor
-                            font.family: root.fontFamily
-                            font.pixelSize: 136
-                            font.weight: Font.Bold
-                            font.letterSpacing: 2
-                            lineHeight: 0.9
-                            lineHeightMode: Text.ProportionalHeight
-                        }
-
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: {
-                                const parts = String(root.timeStr || "00:00").split(":");
-                                return parts[1] || "00";
-                            }
-                            color: root.textColor
-                            font.family: root.fontFamily
-                            font.pixelSize: 136
-                            font.weight: Font.Bold
-                            font.letterSpacing: 2
-                            lineHeight: 0.9
-                            lineHeightMode: Text.ProportionalHeight
-                        }
-                    }
-
-                    Column {
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        spacing: 2
-
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: {
-                                const raw = String(root.dateStr || "");
-                                const comma = raw.indexOf(",");
-                                return comma > 0 ? raw.slice(0, comma).trim() : raw;
-                            }
-                            color: root.textColor
-                            opacity: 0.92
-                            font.family: root.fontFamily
-                            font.pixelSize: 19
-                            font.weight: Font.DemiBold
-                        }
-
-                        Text {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            text: {
-                                const raw = String(root.dateStr || "");
-                                const comma = raw.indexOf(",");
-                                if (comma < 0) return "";
-                                const rest = raw.slice(comma + 1).trim().split(/\s+/);
-                                if (rest.length >= 3) return rest[0] + " " + rest[1].slice(0, 3) + " " + rest[2];
-                                if (rest.length >= 2) return rest[0] + " " + rest[1].slice(0, 3);
-                                return rest.join(" ");
-                            }
-                            color: root.textMuted
-                            opacity: 0.92
-                            font.family: root.fontFamily
-                            font.pixelSize: 15
-                            font.weight: Font.Medium
-                        }
-                    }
-                }
-
-                // === BOTTOM CENTER: MINIMAL FINGERPRINT-ONLY / PASSWORD SQUARES-ONLY ===
+                // =====================================================
+                // STAGE 2: WINDOWS SIGN-IN LAYER (168x168 PP + Name + Boxless Auth)
+                // =====================================================
                 Item {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 92
-                    width: 420
-                    height: 44
+                    id: signInLayer
+                    anchors.fill: parent
+                    opacity: keyCatcher.signInOpen ? 1.0 : 0.0
+                    visible: opacity > 0.01
 
-                    // Mode 1: Typing password -> ONLY password sensor squares
-                    Row {
-                        anchors.centerIn: parent
-                        spacing: 10
-                        visible: root.typedPassword.length > 0
+                    Behavior on opacity {
+                        NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                    }
 
-                        Repeater {
-                            model: Math.min(20, root.typedPassword.length)
-                            Rectangle {
-                                width: 10
-                                height: 10
-                                radius: 0
-                                color: root.authenticating ? root.accentColor : root.textColor
+                    // Clean flat dark scrim behind Sign-In (zero blur)
+                    Rectangle {
+                        anchors.fill: parent
+                        color: root.darkTheme ? "#000000" : "#ffffff"
+                        opacity: keyCatcher.hasWallReady ? 0.56 : 0.0
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        onClicked: {
+                            signInIdleTimer.restart();
+                            keyCatcher.forceActiveFocus();
+                        }
+                    }
+
+                    // Invisible 72px top-edge strip: click or drag down returns to Curtain
+                    MouseArea {
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        height: 72
+                        property real pressY: 0
+                        property bool draggedDown: false
+
+                        onPressed: function(mouse) {
+                            pressY = mouse.y;
+                            draggedDown = false;
+                            signInIdleTimer.restart();
+                            keyCatcher.forceActiveFocus();
+                        }
+                        onPositionChanged: function(mouse) {
+                            if (!pressed) return;
+                            if ((mouse.y - pressY) > 36) draggedDown = true;
+                        }
+                        onReleased: function(mouse) {
+                            const dy = mouse.y - pressY;
+                            if (draggedDown || Math.abs(dy) < 12) {
+                                keyCatcher.closeSignIn();
                             }
                         }
                     }
 
-                    // Mode 2: Idle (no password typed) -> ONLY fingerprint icon (tap to rescan if timed out)
-                    Item {
+                    // Centered Windows Account Block
+                    Column {
                         anchors.centerIn: parent
-                        width: parent.width
-                        height: 44
-                        visible: root.typedPassword.length === 0
+                        anchors.verticalCenterOffset: -16
+                        spacing: 16
 
-                        Text {
-                            visible: root.errorText.length > 0
-                            anchors.centerIn: parent
-                            text: root.errorText
-                            color: "#e51400"
-                            font.family: root.fontFamily
-                            font.pixelSize: 15
-                            font.weight: Font.Medium
-                        }
-
-                        Item {
-                            visible: root.errorText.length === 0
-                            anchors.centerIn: parent
-                            width: 44
-                            height: 44
+                        // 1. Account Profile Photo (168x168 sharp Metro square)
+                        Rectangle {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: 168
+                            height: 168
+                            radius: 0
+                            color: root.accentColor
+                            border.width: 2
+                            border.color: keyCatcher.hasWallReady ? Qt.rgba(1, 1, 1, 0.35) : root.borderColor
+                            clip: true
 
                             Image {
-                                anchors.centerIn: parent
-                                width: 32
-                                height: 32
-                                sourceSize: Qt.size(64, 64)
-                                fillMode: Image.PreserveAspectFit
+                                id: greetAvatarImg
+                                anchors.fill: parent
+                                source: root.avatarUrl
+                                sourceSize: Qt.size(336, 336)
+                                fillMode: Image.PreserveAspectCrop
+                                asynchronous: true
                                 smooth: true
-                                opacity: root.authenticating ? 0.45 : (root.fpPromptActive ? 1.0 : 0.42)
-                                Behavior on opacity { NumberAnimation { duration: 180 } }
-                                source: "data:image/svg+xml;utf8," + encodeURIComponent(
-                                    '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="' +
-                                    (root.fpPromptActive ? root.accentColor.toString() : root.textMuted.toString()) +
-                                    '" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">' +
-                                    '<path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/>' +
-                                    '<path d="M14 13.12c0 2.38 0 6.38-1 8.88"/>' +
-                                    '<path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/>' +
-                                    '<path d="M2 12a10 10 0 0 1 18-6"/>' +
-                                    '<path d="M2 16h.01"/>' +
-                                    '<path d="M21.8 16c.2-2 .131-5.354 0-6"/>' +
-                                    '<path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/>' +
-                                    '<path d="M8.65 22c.21-.66.45-1.32.57-2"/>' +
-                                    '<path d="M9 6.8a6 6 0 0 1 9 5.2v2"/>' +
-                                    '</svg>'
-                                )
+                                visible: root.hasAvatar && status === Image.Ready
                             }
 
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    root.rescanFingerprint();
-                                    keyCatcher.forceActiveFocus();
+                            Text {
+                                visible: !root.hasAvatar || greetAvatarImg.status !== Image.Ready
+                                anchors.centerIn: parent
+                                text: root.targetUser.substring(0, 2).toUpperCase()
+                                color: "#ffffff"
+                                font.family: root.fontLight
+                                font.pixelSize: 58
+                                font.weight: Font.Light
+                            }
+                        }
+
+                        // 2. Account Name
+                        Text {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            text: root.targetUser
+                            color: keyCatcher.fgMain
+                            font.family: root.fontLight
+                            font.pixelSize: 34
+                            font.weight: Font.Light
+                        }
+
+                        // 3. Minimal Boxless Password Squares / IBM Carbon Fingerprint
+                        Item {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: 420
+                            height: 48
+
+                            // Mode 1: Typing password -> ONLY password squares
+                            Row {
+                                anchors.centerIn: parent
+                                spacing: 10
+                                visible: root.typedPassword.length > 0
+
+                                Repeater {
+                                    model: Math.min(20, root.typedPassword.length)
+                                    Rectangle {
+                                        width: 10
+                                        height: 10
+                                        radius: 0
+                                        color: root.authenticating ? root.accentColor : keyCatcher.fgMain
+                                    }
+                                }
+                            }
+
+                            // Mode 2: Idle -> ONLY IBM Carbon fingerprint logo (tap to rescan)
+                            Item {
+                                anchors.centerIn: parent
+                                width: parent.width
+                                height: 44
+                                visible: root.typedPassword.length === 0
+
+                                Text {
+                                    visible: root.errorText.length > 0
+                                    anchors.centerIn: parent
+                                    text: root.errorText
+                                    color: "#e51400"
+                                    font.family: root.fontFamily
+                                    font.pixelSize: 15
+                                    font.weight: Font.Medium
+                                }
+
+                                Item {
+                                    visible: root.errorText.length === 0
+                                    anchors.centerIn: parent
+                                    width: 44
+                                    height: 44
+
+                                    Image {
+                                        anchors.centerIn: parent
+                                        width: 32
+                                        height: 32
+                                        sourceSize: Qt.size(64, 64)
+                                        fillMode: Image.PreserveAspectFit
+                                        smooth: true
+                                        opacity: root.authenticating ? 0.45 : (root.fpPromptActive ? 1.0 : 0.42)
+                                        Behavior on opacity { NumberAnimation { duration: 180 } }
+                                        source: root.carbonUri(root.fpBody, root.fpPromptActive ? root.accentColor : keyCatcher.fgMuted)
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            signInIdleTimer.restart();
+                                            root.rescanFingerprint();
+                                            keyCatcher.forceActiveFocus();
+                                        }
+                                    }
                                 }
                             }
                         }
+                    }
+                }
+
+                // =====================================================
+                // STAGE 1: WINDOWS SLIDE-UP CURTAIN (Stacked Bold Clock + Date)
+                // =====================================================
+                Item {
+                    id: curtainLayer
+                    width: parent.width
+                    height: parent.height
+                    y: keyCatcher.draggingCurtain
+                        ? keyCatcher.curtainDragY
+                        : (keyCatcher.signInOpen ? -height : 0)
+                    opacity: keyCatcher.signInOpen
+                        ? 0.0
+                        : Math.max(0.25, 1.0 - (Math.abs(y) / Math.max(1, height * 0.75)))
+                    visible: !keyCatcher.signInOpen || y > -height + 2
+
+                    Behavior on y {
+                        enabled: !keyCatcher.draggingCurtain
+                        NumberAnimation { duration: 280; easing.type: Easing.OutCubic }
+                    }
+                    Behavior on opacity {
+                        enabled: !keyCatcher.draggingCurtain
+                        NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
+                    }
+
+                    // Drag / swipe up, scroll up, or click anywhere to slide up curtain
+                    MouseArea {
+                        anchors.fill: parent
+                        property real startY: 0
+
+                        onPressed: function(mouse) {
+                            startY = mouse.y;
+                            keyCatcher.draggingCurtain = true;
+                            keyCatcher.curtainDragY = 0;
+                            keyCatcher.forceActiveFocus();
+                        }
+                        onPositionChanged: function(mouse) {
+                            if (!pressed) return;
+                            const dy = mouse.y - startY;
+                            keyCatcher.curtainDragY = Math.min(0, dy);
+                        }
+                        onReleased: function(mouse) {
+                            const dy = mouse.y - startY;
+                            keyCatcher.draggingCurtain = false;
+                            if (dy < -70 || Math.abs(dy) < 12) {
+                                keyCatcher.openSignIn();
+                            } else {
+                                keyCatcher.curtainDragY = 0;
+                            }
+                        }
+                        onWheel: function(wheel) {
+                            if (wheel.angleDelta.y !== 0) {
+                                keyCatcher.openSignIn();
+                            }
+                        }
+                    }
+
+                    // Center: Stacked Bold Clock & 2-Line Date
+                    Column {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.verticalCenter: parent.verticalCenter
+                        anchors.verticalCenterOffset: -42
+                        spacing: 14
+
+                        Column {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            spacing: -28
+
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: {
+                                    const parts = String(root.timeStr || "00:00").split(":");
+                                    return parts[0] || "00";
+                                }
+                                color: keyCatcher.fgMain
+                                font.family: root.fontFamily
+                                font.pixelSize: 136
+                                font.weight: Font.Bold
+                                font.letterSpacing: 2
+                                lineHeight: 0.9
+                                lineHeightMode: Text.ProportionalHeight
+                            }
+
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: {
+                                    const parts = String(root.timeStr || "00:00").split(":");
+                                    return parts[1] || "00";
+                                }
+                                color: keyCatcher.fgMain
+                                font.family: root.fontFamily
+                                font.pixelSize: 136
+                                font.weight: Font.Bold
+                                font.letterSpacing: 2
+                                lineHeight: 0.9
+                                lineHeightMode: Text.ProportionalHeight
+                            }
+                        }
+
+                        Column {
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            spacing: 2
+
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: {
+                                    const raw = String(root.dateStr || "");
+                                    const comma = raw.indexOf(",");
+                                    return comma > 0 ? raw.slice(0, comma).trim() : raw;
+                                }
+                                color: keyCatcher.fgMain
+                                opacity: 0.92
+                                font.family: root.fontFamily
+                                font.pixelSize: 19
+                                font.weight: Font.DemiBold
+                            }
+
+                            Text {
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                text: {
+                                    const raw = String(root.dateStr || "");
+                                    const comma = raw.indexOf(",");
+                                    if (comma < 0) return "";
+                                    const rest = raw.slice(comma + 1).trim().split(/\s+/);
+                                    if (rest.length >= 3) return rest[0] + " " + rest[1].slice(0, 3) + " " + rest[2];
+                                    if (rest.length >= 2) return rest[0] + " " + rest[1].slice(0, 3);
+                                    return rest.join(" ");
+                                }
+                                color: keyCatcher.fgMuted
+                                opacity: 0.92
+                                font.family: root.fontFamily
+                                font.pixelSize: 15
+                                font.weight: Font.Medium
+                            }
+                        }
+                    }
+
+                    // Bottom subtle slide-up chevron (IBM Carbon chevron-up)
+                    Image {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 28
+                        width: 18
+                        height: 18
+                        sourceSize: Qt.size(36, 36)
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        opacity: 0.48
+                        source: root.carbonUri(root.chevUpBody, keyCatcher.fgMain)
                     }
                 }
             }

@@ -540,14 +540,23 @@ Singleton {
         }, null, 2);
         const greeterPayload = JSON.stringify({
             accentColor: root.savedAccentColor,
-            darkTheme: root.darkTheme
+            darkTheme: root.darkTheme,
+            wallpaperColor: root.wallpaperColor,
+            wallpaperFit: root.wallpaperFit,
+            wallpaperDim: root.wallpaperDim,
+            hasWallpaper: root.wallpaperPath.length > 0,
+            hasAvatar: root.avatarPath.length > 0
         }, null, 2);
         Quickshell.execDetached([
             "sh", "-c",
             "mkdir -p \"$HOME/.config/quickshell/metro\" && umask 077 && TMP=\"$2.tmp.$$\" && printf '%s\n' \"$1\" > \"$TMP\" && chmod 600 \"$TMP\" && mv -f \"$TMP\" \"$2\"; " +
+            "if [ -d /etc/greetd/metro-greeter/assets ] && [ -w /etc/greetd/metro-greeter/assets ]; then " +
+            "  if [ -n \"$4\" ] && [ -r \"$4\" ]; then cp -f \"$4\" /etc/greetd/metro-greeter/assets/avatar && chmod 644 /etc/greetd/metro-greeter/assets/avatar || true; else rm -f /etc/greetd/metro-greeter/assets/avatar; fi; " +
+            "  if [ -n \"$5\" ] && [ -r \"$5\" ]; then cp -f \"$5\" /etc/greetd/metro-greeter/assets/wallpaper && chmod 644 /etc/greetd/metro-greeter/assets/wallpaper || true; else rm -f /etc/greetd/metro-greeter/assets/wallpaper; fi; " +
+            "fi; " +
             "if [ -w /etc/greetd/metro-greeter ]; then GTMP=\"/etc/greetd/metro-greeter/.theme.json.tmp.$$\"; printf '%s\n' \"$3\" > \"$GTMP\" && chmod 644 \"$GTMP\" && mv -f \"$GTMP\" /etc/greetd/metro-greeter/theme.json || true; " +
             "elif [ -w /etc/greetd/metro-greeter/theme.json ]; then printf '%s\n' \"$3\" > /etc/greetd/metro-greeter/theme.json || true; fi",
-            "sh", payload, root.statePath, greeterPayload
+            "sh", payload, root.statePath, greeterPayload, root.avatarPath, root.wallpaperPath
         ]);
     }
 
