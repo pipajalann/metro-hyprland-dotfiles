@@ -204,6 +204,12 @@ PanelWindow {
     }
 
 
+    readonly property int activeWorkspaceId: {
+        const _t = bar._refreshTick;
+        const fw = Hyprland.focusedWorkspace;
+        return (fw && fw.id > 0) ? fw.id : 1;
+    }
+
     function tipFor(item, label, hovered) {
         if (hovered) {
             const p = item.mapToItem(null, 0, item.height / 2);
@@ -612,7 +618,7 @@ PanelWindow {
         }
 
         // =========================================
-        // MIDDLE SECTION: MINIMALIST WORKSPACE PAGE INDICATOR
+        // MIDDLE SECTION: CLEAN FLEX SPACER (scroll switches workspace)
         // =========================================
         Item {
             Layout.fillWidth: true
@@ -626,59 +632,6 @@ PanelWindow {
                         Hyprland.dispatch("hl.dsp.focus({ workspace = 'r-1' })");
                     } else if (wheel.angleDelta.y < 0) {
                         Hyprland.dispatch("hl.dsp.focus({ workspace = 'r+1' })");
-                    }
-                }
-            }
-
-            Column {
-                anchors.centerIn: parent
-                spacing: 6
-
-                Repeater {
-                    model: bar.sortedWorkspaces
-
-                    Item {
-                        id: wsSlot
-                        required property var modelData
-                        width: 34
-                        height: modelData.active ? 22 : 12
-
-                        Behavior on height {
-                            NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
-                        }
-
-                        Rectangle {
-                            anchors.centerIn: parent
-                            width: wsSlot.modelData.active ? 4 : (wsM.containsMouse ? 4 : 3)
-                            height: parent.height
-                            radius: 0
-                            color: wsSlot.modelData.active
-                                ? ThemeState.hiAccent
-                                : (wsM.containsMouse ? ThemeState.text : ThemeState.textMuted)
-                            opacity: wsSlot.modelData.active ? 1.0 : (wsM.containsMouse ? 0.9 : 0.45)
-
-                            Behavior on color { ColorAnimation { duration: 120 } }
-                        }
-
-                        MouseArea {
-                            id: wsM
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onContainsMouseChanged: bar.tipFor(wsSlot, "Page " + wsSlot.modelData.id, containsMouse)
-                            onClicked: {
-                                ThemeState.closeStart();
-                                ThemeState.closeAllFlyouts("");
-                                Hyprland.dispatch("hl.dsp.focus({ workspace = " + wsSlot.modelData.id + " })");
-                            }
-                            onWheel: function(wheel) {
-                                if (wheel.angleDelta.y > 0) {
-                                    Hyprland.dispatch("hl.dsp.focus({ workspace = 'r-1' })");
-                                } else if (wheel.angleDelta.y < 0) {
-                                    Hyprland.dispatch("hl.dsp.focus({ workspace = 'r+1' })");
-                                }
-                            }
-                        }
                     }
                 }
             }
@@ -1031,6 +984,89 @@ PanelWindow {
                 }
             }
 
+            // Active Workspace Page Badge (Single Number — right above Wi-Fi)
+            Rectangle {
+                id: wsBadge
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: 44
+                height: 30
+                radius: 0
+                color: wsBadgeMouse.containsMouse ? ThemeState.surface2 : "transparent"
+
+                // Crisp Metro right-edge accent strip matching running app indicator
+                Rectangle {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 3
+                    height: 16
+                    radius: 0
+                    color: ThemeState.hiAccent
+                }
+
+                Text {
+                    anchors.centerIn: parent
+                    text: String(bar.activeWorkspaceId)
+                    color: ThemeState.text
+                    font.family: ThemeState.fontFamily
+                    font.pixelSize: 13
+                    font.weight: Font.DemiBold
+                }
+
+                Timer {
+                    id: wsHoldTimer
+                    interval: 400
+                    repeat: false
+                    onTriggered: {
+                        if (wsBadgeMouse.pressed && !wsBadgeMouse.holdFired) {
+                            wsBadgeMouse.holdFired = true;
+                            ThemeState.closeStart();
+                            ThemeState.closeAllFlyouts("");
+                            Hyprland.dispatch("hl.dsp.focus({ workspace = 'r-1' })");
+                        }
+                    }
+                }
+
+                MouseArea {
+                    id: wsBadgeMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    cursorShape: Qt.PointingHandCursor
+                    property bool holdFired: false
+                    onContainsMouseChanged: {
+                        const total = bar.sortedWorkspaces.length;
+                        const label = "Page " + bar.activeWorkspaceId + (total > 1 ? (" / " + total) : "")
+                            + "\nClick: Next   Hold: Back";
+                        bar.tipFor(wsBadge, label, containsMouse);
+                    }
+                    onPressed: function(mouse) {
+                        holdFired = false;
+                        if (mouse.button === Qt.LeftButton) wsHoldTimer.restart();
+                    }
+                    onReleased: wsHoldTimer.stop()
+                    onCanceled: { wsHoldTimer.stop(); holdFired = false; }
+                    onExited: if (pressed) wsHoldTimer.stop()
+                    onClicked: function(mouse) {
+                        wsHoldTimer.stop();
+                        if (holdFired) { holdFired = false; return; }
+                        ThemeState.closeStart();
+                        ThemeState.closeAllFlyouts("");
+                        if (mouse.button === Qt.RightButton) {
+                            Hyprland.dispatch("hl.dsp.focus({ workspace = 'r-1' })");
+                        } else {
+                            Hyprland.dispatch("hl.dsp.focus({ workspace = 'r+1' })");
+                        }
+                    }
+                    onWheel: function(wheel) {
+                        if (wheel.angleDelta.y > 0) {
+                            Hyprland.dispatch("hl.dsp.focus({ workspace = 'r-1' })");
+                        } else if (wheel.angleDelta.y < 0) {
+                            Hyprland.dispatch("hl.dsp.focus({ workspace = 'r+1' })");
+                        }
+                    }
+                }
+            }
+
             // Unified Status Group: Wi-Fi + Volume + Battery (klik di mana aja buka Action Center)
             Rectangle {
                 id: actionGroup
@@ -1118,35 +1154,36 @@ PanelWindow {
                         }
                     }
 
-                    // Dynamic Battery Icon (persentase muncul saat hover & di Action Center)
+                    // IBM Carbon Battery Icon (persentase muncul saat hover & di Action Center)
                     Item {
                         visible: SystemState.batteryPresent
                         width: parent.width
-                        height: 18
+                        height: 20
 
                         Image {
                             anchors.centerIn: parent
                             width: 18
-                            height: 12
-                            sourceSize: Qt.size(18, 12)
+                            height: 18
+                            sourceSize: Qt.size(36, 36)
+                            fillMode: Image.PreserveAspectFit
+                            smooth: true
                             source: {
                                 const pct = Math.max(0, Math.min(100, SystemState.batteryPercent));
-                                const fillW = Math.max(1, Math.round((pct / 100.0) * 14));
-                                const strokeCol = ThemeState.actionCenterOpen
+                                const col = ThemeState.actionCenterOpen
                                     ? ThemeState.hiAccentText
                                     : (SystemState.isCharging
                                         ? ThemeState.infoColor
                                         : (pct <= 25 ? ThemeState.dangerColor : ThemeState.text.toString()));
-                                const bolt = SystemState.isCharging
-                                    ? '<path d="M10.5 3.5L7.5 8h3l-1 4.5 3-4.5h-3l1-4.5z" fill="' + (ThemeState.actionCenterOpen ? ThemeState.hiAccent : (ThemeState.monochromeMode ? '#000000' : '#ffffff')) + '"/>'
-                                    : '';
-                                return MetroIcons.uri(
-                                    '<svg xmlns="http://www.w3.org/2000/svg" width="22" height="14" viewBox="0 0 22 14">' +
-                                    '<rect x="1" y="2" width="17" height="10" fill="none" stroke="' + strokeCol + '" stroke-width="1.6"/>' +
-                                    '<rect x="18.5" y="4.5" width="2.2" height="5" fill="' + strokeCol + '"/>' +
-                                    '<rect x="2.5" y="3.5" width="' + fillW + '" height="7" fill="' + strokeCol + '"/>' +
-                                    bolt + '</svg>'
-                                );
+                                const g = SystemState.isCharging
+                                    ? "battery-charging"
+                                    : (pct <= 5
+                                        ? "battery-empty"
+                                        : (pct <= 20
+                                            ? "battery-low"
+                                            : (pct <= 45
+                                                ? "battery-quarter"
+                                                : (pct <= 75 ? "battery-half" : "battery-full"))));
+                                return MetroIcons.glyph(g, col);
                             }
                         }
                     }
