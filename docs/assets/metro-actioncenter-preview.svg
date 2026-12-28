@@ -26,27 +26,27 @@
     <line x1="0" y1="0" x2="0" y2="720" stroke="#262626" stroke-width="1"/>
 
     <!-- Clock & Date Header -->
-    <text x="16" y="72" class="light" font-size="46" font-weight="300" fill="#ffffff">23:28</text>
-    <text x="16" y="96" class="sans" font-size="11.5" fill="#9a9a9a">Sunday, 27 December 2026</text>
+    <text x="16" y="72" class="light" font-size="46" font-weight="300" fill="#ffffff">12:00</text>
+    <text x="16" y="96" class="sans" font-size="11.5" fill="#9a9a9a">Thursday, 1 January 2026</text>
 
     <!-- Volume Slider Row (IBM Carbon volume-up) -->
     <g transform="translate(16, 122)">
       <g transform="translate(0.00, -1.00) scale(0.4375)" fill="#ffffff"><path d="M27.16,8.08,25.63,9.37a10,10,0,0,1-.29,13.23L26.81,24a12,12,0,0,0,.35-15.88Z"/><path d="M21.58,12a6,6,0,0,1-.18,7.94l1.47,1.36a8,8,0,0,0,.23-10.59Z"/><path d="M18,30a1,1,0,0,1-.71-.3L9.67,22H3a1,1,0,0,1-1-1H2V11a1,1,0,0,1,1-1H9.67l7.62-7.7a1,1,0,0,1,1.41,0A1,1,0,0,1,19,3V29A1,1,0,0,1,18,30ZM4,20h6.08a1,1,0,0,1,.71.3L17,26.57V5.43L10.79,11.7a1,1,0,0,1-.71.3H4Z"/></g>
       <text x="20" y="10" class="sans" font-size="11" font-weight="600" fill="#ffffff">Volume</text>
-      <text x="232" y="10" text-anchor="end" class="sans" font-size="10.5" font-weight="600" fill="#ffffff">90%</text>
+      <text x="232" y="10" text-anchor="end" class="sans" font-size="10.5" font-weight="600" fill="#ffffff">50%</text>
       <rect x="0" y="27" width="232" height="3" fill="#2a2a2a"/>
-      <rect x="0" y="27" width="140" height="3" fill="#60a917"/>
-      <rect x="138" y="21" width="4" height="15" fill="#ffffff"/>
+      <rect x="0" y="27" width="116" height="3" fill="#60a917"/>
+      <rect x="114" y="21" width="4" height="15" fill="#ffffff"/>
     </g>
 
     <!-- Brightness / Night Light Slider Row (IBM Carbon sun) -->
     <g transform="translate(16, 172)">
       <g transform="translate(0.00, -1.00) scale(0.4375)" fill="#ffffff"><path d="M16,12a4,4,0,1,1-4,4,4.0045,4.0045,0,0,1,4-4m0-2a6,6,0,1,0,6,6,6,6,0,0,0-6-6Z" transform="translate(0 .005)"/><path d="M6.854 5.375H8.854V10.333H6.854z" transform="rotate(-45 7.86 7.856)"/><path d="M2 15.005H7V17.005000000000003H2z"/><path d="M5.375 23.147H10.333V25.147H5.375z" transform="rotate(-45 7.86 24.149)"/><path d="M15 25.005H17V30.005H15z"/><path d="M23.147 21.668H25.147V26.625999999999998H23.147z" transform="rotate(-45 24.152 24.149)"/><path d="M25 15.005H30V17.005000000000003H25z"/><path d="M21.668 6.854H26.625999999999998V8.854H21.668z" transform="rotate(-45 24.152 7.856)"/><path d="M15 2.005H17V7.005H15z"/></g>
       <text x="20" y="10" class="sans" font-size="11" font-weight="600" fill="#ffffff">Brightness</text>
-      <text x="232" y="10" text-anchor="end" class="sans" font-size="10.5" font-weight="600" fill="#ffffff">44%</text>
+      <text x="232" y="10" text-anchor="end" class="sans" font-size="10.5" font-weight="600" fill="#ffffff">50%</text>
       <rect x="0" y="27" width="232" height="3" fill="#2a2a2a"/>
-      <rect x="0" y="27" width="102" height="3" fill="#60a917"/>
-      <rect x="100" y="21" width="4" height="15" fill="#ffffff"/>
+      <rect x="0" y="27" width="116" height="3" fill="#60a917"/>
+      <rect x="114" y="21" width="4" height="15" fill="#ffffff"/>
     </g>
 
     <!-- Mini Media Player Card (IBM Carbon music / prev / play / next) -->
@@ -64,15 +64,15 @@
 
     <!-- QUICK ACTIONS Header + Hardware Telemetry -->
     <text x="16" y="308" class="sans" font-size="8.5" font-weight="700" fill="#7a7a7a" letter-spacing="0.8">QUICK ACTIONS</text>
-    <text x="248" y="308" text-anchor="end" class="mono" font-size="8.5" fill="#888888">CPU 47°C   2500 RPM</text>
+    <text x="248" y="308" text-anchor="end" class="mono" font-size="8.5" fill="#888888">CPU 42°C   0 RPM</text>
 
     <!-- 3x4 QUICK ACTIONS GRID (IBM Carbon Icons — no chevrons, long-press) -->
     <g transform="translate(16, 318)">
       <g transform="translate(0, 0)">
-        <rect width="74" height="94" fill="#60a917"/>
+        <rect width="74" height="94" fill="#181818" stroke="#262626" stroke-width="1"/>
         <g transform="translate(8.00, 9.00) scale(0.4688)" fill="#ffffff"><circle cx="16" cy="25" r="2"/><path d="M10.47,19.2334l1.4136,1.4131a5.9688,5.9688,0,0,1,8.2229-.0093L21.52,19.2236a7.9629,7.9629,0,0,0-11.05.01Z"/><path d="M6.229,14.9927l1.4136,1.4135a11.955,11.955,0,0,1,16.7041-.01L25.76,14.9829a13.9514,13.9514,0,0,0-19.5313.01Z"/><path d="M30,10.7412a19.94,19.94,0,0,0-28,0v.0225L3.4043,12.168a17.9336,17.9336,0,0,1,25.1811-.01L30,10.7432Z"/></g>
         <text x="8" y="72" class="sans" font-size="9.5" font-weight="600" fill="#ffffff">Wi-Fi</text>
-        <text x="8" y="85" class="sans" font-size="8" fill="#ffffff" opacity="0.88">Home Wi-Fi</text>
+        <text x="8" y="85" class="sans" font-size="8" fill="#888888">Off</text>
       </g>
       <g transform="translate(79, 0)">
         <rect width="74" height="94" fill="#181818" stroke="#262626" stroke-width="1"/>
@@ -93,10 +93,10 @@
         <text x="8" y="85" class="sans" font-size="8" fill="#888888">Off</text>
       </g>
       <g transform="translate(79, 99)">
-        <rect width="74" height="94" fill="#60a917"/>
+        <rect width="74" height="94" fill="#181818" stroke="#262626" stroke-width="1"/>
         <g transform="translate(8.00, 9.00) scale(0.4688)" fill="#ffffff"><path d="M27.16,8.08,25.63,9.37a10,10,0,0,1-.29,13.23L26.81,24a12,12,0,0,0,.35-15.88Z"/><path d="M21.58,12a6,6,0,0,1-.18,7.94l1.47,1.36a8,8,0,0,0,.23-10.59Z"/><path d="M18,30a1,1,0,0,1-.71-.3L9.67,22H3a1,1,0,0,1-1-1H2V11a1,1,0,0,1,1-1H9.67l7.62-7.7a1,1,0,0,1,1.41,0A1,1,0,0,1,19,3V29A1,1,0,0,1,18,30ZM4,20h6.08a1,1,0,0,1,.71.3L17,26.57V5.43L10.79,11.7a1,1,0,0,1-.71.3H4Z"/></g>
         <text x="8" y="72" class="sans" font-size="9.5" font-weight="600" fill="#ffffff">Audio</text>
-        <text x="8" y="85" class="sans" font-size="8" fill="#ffffff" opacity="0.88">90%</text>
+        <text x="8" y="85" class="sans" font-size="8" fill="#888888">Off</text>
       </g>
       <g transform="translate(158, 99)">
         <rect width="74" height="94" fill="#181818" stroke="#262626" stroke-width="1"/>
@@ -125,13 +125,13 @@
         <rect width="74" height="94" fill="#181818" stroke="#262626" stroke-width="1"/>
         <g transform="translate(8.00, 9.00) scale(0.4688)" fill="#ffffff"><circle cx="23" cy="24" r="2"/><path d="m30.7769,23.4785c-1.4229-3.3287-4.4761-5.4785-7.7769-5.4785s-6.3538,2.1499-7.7769,5.4785l-.2231.5215.2231.5215c1.4231,3.3287,4.4761,5.4785,7.7769,5.4785s6.354-2.1499,7.7769-5.4785l.2231-.5215-.2231-.5215Zm-7.7769,4.5215c-2.2056,0-4-1.7944-4-4s1.7944-4,4-4,4,1.7944,4,4-1.7944,4-4,4Z"/><path d="m14,28h-5V8h14v7h2V4c0-1.103-.8975-2-2-2h-14c-1.103,0-2,.897-2,2v24c0,1.1025.897,2,2,2h5v-2ZM9,4h14v2h-14v-2Z"/></g>
         <text x="8" y="72" class="sans" font-size="9.5" font-weight="600" fill="#ffffff">Connect</text>
-        <text x="8" y="85" class="sans" font-size="8" fill="#888888">Share / Phone</text>
+        <text x="8" y="85" class="sans" font-size="8" fill="#888888">Phone / Share</text>
       </g>
       <g transform="translate(79, 297)">
-        <rect width="74" height="94" fill="#60a917"/>
+        <rect width="74" height="94" fill="#181818" stroke="#262626" stroke-width="1"/>
         <g transform="translate(8.00, 9.00) scale(0.4688)" fill="#ffffff"><path d="M17 28 17 22 15 22 15 28 5 28 5 30 27 30 27 28 17 28z"/><circle cx="9" cy="16" r="1"/><path d="M26,20H6a2.0023,2.0023,0,0,1-2-2V14a2.0023,2.0023,0,0,1,2-2H26a2.0023,2.0023,0,0,1,2,2v4A2.0023,2.0023,0,0,1,26,20ZM6,14v4H26V14Z"/><circle cx="9" cy="6" r="1"/><path d="M26,10H6A2.0023,2.0023,0,0,1,4,8V4A2.0023,2.0023,0,0,1,6,2H26a2.0023,2.0023,0,0,1,2,2V8A2.0023,2.0023,0,0,1,26,10ZM6,4V8H26V4Z"/></g>
         <text x="8" y="72" class="sans" font-size="9.5" font-weight="600" fill="#ffffff">Local Ports</text>
-        <text x="8" y="85" class="sans" font-size="8" fill="#ffffff" opacity="0.88">2 active</text>
+        <text x="8" y="85" class="sans" font-size="8" fill="#888888">Idle</text>
       </g>
       <g transform="translate(158, 297)">
         <rect width="74" height="94" fill="#181818" stroke="#262626" stroke-width="1"/>
@@ -187,7 +187,7 @@
     <g transform="translate(9.75, 670.50) scale(0.4844)" fill="#ffffff"><path d="M24,24H6a2,2,0,0,1-2-2V10A2,2,0,0,1,6,8H24a2,2,0,0,1,2,2v1h1a2,2,0,0,1,2,2v6a2,2,0,0,1-2,2H26v1A2,2,0,0,1,24,24ZM6,10V22H24V19h3V13H24V10Z"/><path d="M11 9H19V23H11z" transform="rotate(90 15 16)"/></g>
 
     <!-- Clock & Date -->
-    <text x="17.5" y="702" text-anchor="middle" class="sans" font-size="8.5" font-weight="600" fill="#ffffff">23:28</text>
-    <text x="17.5" y="713" text-anchor="middle" class="sans" font-size="7" fill="#888888">27/12</text>
+    <text x="17.5" y="702" text-anchor="middle" class="sans" font-size="8.5" font-weight="600" fill="#ffffff">12:00</text>
+    <text x="17.5" y="713" text-anchor="middle" class="sans" font-size="7" fill="#888888">01/01</text>
   </g>
 </svg>

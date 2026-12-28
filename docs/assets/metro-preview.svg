@@ -30,8 +30,8 @@
   <!-- Row 1: Wide Calendar Tile (590 x 146, Lime Green #60a917) -->
   <g transform="translate(24, 94)">
     <rect width="590" height="146" fill="#60a917"/>
-    <text x="14" y="76" class="light" font-size="48" font-weight="300" fill="#ffffff">20:14</text>
-    <text x="14" y="106" class="sans" font-size="13.5" fill="#ffffff" opacity="0.92">Sunday, 27 December 2026</text>
+    <text x="14" y="76" class="light" font-size="48" font-weight="300" fill="#ffffff">12:00</text>
+    <text x="14" y="106" class="sans" font-size="13.5" fill="#ffffff" opacity="0.92">Thursday, 1 January 2026</text>
     <text x="14" y="135" class="sans" font-size="11.5" fill="#ffffff" opacity="0.92">Calendar</text>
   </g>
 
@@ -100,8 +100,8 @@
   <!-- Row 1: Wide Weather Tile (590 x 146, Cobalt #0050ef) -->
   <g transform="translate(634, 94)">
     <rect width="590" height="146" fill="#0050ef"/>
-    <text x="14" y="72" class="light" font-size="44" font-weight="300" fill="#ffffff">26°</text>
-    <text x="14" y="100" class="sans" font-size="12.5" fill="#ffffff" opacity="0.9">Light Rain Showers</text>
+    <text x="14" y="72" class="light" font-size="44" font-weight="300" fill="#ffffff">24°</text>
+    <text x="14" y="100" class="sans" font-size="12.5" fill="#ffffff" opacity="0.9">Clear Sky</text>
     <text x="14" y="135" class="sans" font-size="11.5" fill="#ffffff" opacity="0.92">Weather</text>
     <g transform="translate(534.00, 48.00) scale(1.1250)" fill="#ffffff"><path d="M17,30a1,1,0,0,1-.8944-1.4474l2-4.0005a1,1,0,1,1,1.7888.8947l-2,4A.9981.9981,0,0,1,17,30Z"/><path d="M8,30a1,1,0,0,1-.8944-1.4474l2-4.0005a1,1,0,1,1,1.7888.8947l-2,4A.9981.9981,0,0,1,8,30Z"/><path d="M30,15.5a6.5323,6.5323,0,0,0-5.1992-6.3638,8.9943,8.9943,0,0,0-17.6006,0A6.4905,6.4905,0,0,0,5.7026,21.3584L4.106,24.5527a1,1,0,1,0,1.7885.8946L7.6174,22l6.7644,0L13.106,24.5527a1,1,0,1,0,1.7885.8946L16.6177,22h6.7641L22.106,24.5527a1,1,0,1,0,1.7885.8946l1.9444-3.89A6.5058,6.5058,0,0,0,30,15.5ZM23.5,20H8.5a4.4975,4.4975,0,0,1-.356-8.981l.8155-.0639.0991-.812a6.9938,6.9938,0,0,1,13.8838,0l.0986.812.8154.0639A4.4975,4.4975,0,0,1,23.5,20Z"/></g>
   </g>
@@ -149,10 +149,10 @@
   <g transform="translate(634, 402)">
     <!-- SSD Storage -->
     <rect width="291" height="146" fill="#008299"/>
-    <text x="14" y="58" class="light" font-size="28" font-weight="300" fill="#ffffff">32 GB</text>
-    <text x="14" y="76" class="sans" font-size="10.5" fill="#ffffff" opacity="0.88">122 / 155 GB used</text>
+    <text x="14" y="58" class="light" font-size="28" font-weight="300" fill="#ffffff">512 GB</text>
+    <text x="14" y="76" class="sans" font-size="10.5" fill="#ffffff" opacity="0.88">128 / 512 GB used</text>
     <rect x="14" y="108" width="263" height="4" fill="#ffffff" opacity="0.25"/>
-    <rect x="14" y="108" width="206" height="4" fill="#ffffff"/>
+    <rect x="14" y="108" width="66" height="4" fill="#ffffff"/>
     <text x="14" y="135" class="sans" font-size="11.5" fill="#ffffff" opacity="0.95">SSD Storage</text>
 
     <!-- 2x2 Mini Shortcut Tiles (x=299, each 141.5 x 69, gap 8) -->
@@ -257,7 +257,7 @@
     <g transform="translate(9.75, 670.50) scale(0.4844)" fill="#ffffff"><path d="M24,24H6a2,2,0,0,1-2-2V10A2,2,0,0,1,6,8H24a2,2,0,0,1,2,2v1h1a2,2,0,0,1,2,2v6a2,2,0,0,1-2,2H26v1A2,2,0,0,1,24,24ZM6,10V22H24V19h3V13H24V10Z"/><path d="M11 9H19V23H11z" transform="rotate(90 15 16)"/></g>
 
     <!-- Clock & Date -->
-    <text x="17.5" y="702" text-anchor="middle" class="sans" font-size="8.5" font-weight="600" fill="#ffffff">20:14</text>
-    <text x="17.5" y="713" text-anchor="middle" class="sans" font-size="7" fill="#888888">27/12</text>
+    <text x="17.5" y="702" text-anchor="middle" class="sans" font-size="8.5" font-weight="600" fill="#ffffff">12:00</text>
+    <text x="17.5" y="713" text-anchor="middle" class="sans" font-size="7" fill="#888888">01/01</text>
   </g>
 </svg>
