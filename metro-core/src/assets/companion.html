@@ -326,6 +326,62 @@
   }
   #toast.err { background: var(--danger); }
   #toast.show { display: block; }
+
+  /* Full-screen AMOLED Remote Touchpad Overlay */
+  #padModal {
+    position: fixed;
+    inset: 0;
+    background: #000000;
+    z-index: 1000;
+    display: none;
+    flex-direction: column;
+    padding-top: env(safe-area-inset-top, 0px);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  #padModal.open { display: flex; }
+  .pad-hdr {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 12px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  .pad-hdr-title { font-size: 14px; font-weight: 600; letter-spacing: 0.4px; }
+  .pad-hdr-btns { display: flex; gap: 6px; }
+  .pad-small-btn {
+    height: 32px; padding: 0 10px;
+    background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+    font-family: ui-monospace, monospace; font-size: 11px; font-weight: 600;
+    border-radius: 0; cursor: pointer;
+  }
+  .pad-small-btn.close { background: var(--danger); border: none; color: #fff; }
+  #padSurface {
+    flex: 1;
+    background: #070707;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+  }
+  .pad-hint {
+    text-align: center; color: #555555; font-size: 12px; pointer-events: none; line-height: 1.7;
+  }
+  .pad-btns {
+    display: grid;
+    grid-template-columns: 1fr 72px 1fr;
+    gap: 1px;
+    background: var(--border);
+    border-top: 1px solid var(--border);
+  }
+  .pad-btn {
+    height: 54px;
+    background: var(--surface);
+    color: var(--text);
+    border: none;
+    font-size: 12px; font-weight: 600; letter-spacing: 0.6px;
+    cursor: pointer; border-radius: 0;
+  }
+  .pad-btn:active { background: var(--accent); color: #ffffff; }
 </style>
 </head>
 <body>
@@ -407,6 +463,19 @@
       </button>
       <button type="button" class="remote-stop" id="camStopBtn">STOP CAMERA</button>
     </div>
+  </section>
+
+  <section class="grid" style="margin-top:8px">
+    <button type="button" class="tile" id="padTile" style="grid-column:1 / -1;min-height:66px;flex-direction:row;align-items:center;justify-content:space-between">
+      <div style="display:flex;align-items:center;gap:12px">
+        <svg class="ic" viewBox="0 0 32 32"><path d="M16 4a2 2 0 0 0-2 2v10.59l-2.29-2.3a2 2 0 0 0-2.83 2.83l5.71 5.71A4 4 0 0 0 17.41 24H22a4 4 0 0 0 4-4v-5a2 2 0 0 0-2-2 2 2 0 0 0-2-2 2 2 0 0 0-2-2V6a2 2 0 0 0-2-2zM18 6v7h2v-2h2v2h2v7a2 2 0 0 1-2 2h-4.59a2 2 0 0 1-1.41-.59L10.29 15.7l1.42-1.41L16 18.59V6z"/></svg>
+        <div>
+          <div class="tile-title">Remote Touchpad</div>
+          <div class="tile-sub">Cursor, left/right click &amp; 2-finger scroll</div>
+        </div>
+      </div>
+      <svg class="ic-sm" viewBox="0 0 32 32" style="color:var(--muted)"><path d="M22 16 12 26 10.6 24.6 19.2 16 10.6 7.4 12 6z"/></svg>
+    </button>
   </section>
 
   <div class="sec-title">Transfer &amp; Sync</div>
@@ -510,6 +579,29 @@
       </div>
     </button>
   </section>
+
+  <div id="padModal">
+    <div class="pad-hdr">
+      <span class="pad-hdr-title">REMOTE TOUCHPAD</span>
+      <div class="pad-hdr-btns">
+        <button type="button" class="pad-small-btn" id="padSensBtn">1.5x</button>
+        <button type="button" class="pad-small-btn close" id="padCloseBtn">CLOSE</button>
+      </div>
+    </div>
+    <div id="padSurface">
+      <div class="pad-hint">
+        1 finger drag: move cursor<br>
+        1 finger tap: left click<br>
+        2 finger tap: right click<br>
+        2 finger drag: scroll
+      </div>
+    </div>
+    <div class="pad-btns">
+      <button type="button" class="pad-btn" id="padLeftBtn">LEFT CLICK</button>
+      <button type="button" class="pad-btn" id="padMidBtn">MID</button>
+      <button type="button" class="pad-btn" id="padRightBtn">RIGHT CLICK</button>
+    </div>
+  </div>
 
   <div id="toast"></div>
 
@@ -791,6 +883,105 @@
     toast(params.get('shared') || 'Shared to laptop');
     history.replaceState(null, '', '/');
   }
+
+  // Remote Touchpad (native Linux uinput virtual pointer via /api/touchpad)
+  const padModal = $('padModal');
+  const padSurface = $('padSurface');
+  const padSensBtn = $('padSensBtn');
+  const sensSteps = [1.0, 1.5, 2.2];
+  let sensIdx = 1;
+  let padAccX = 0, padAccY = 0, padFlushScheduled = false;
+  let padStartTs = 0, padMoved = false, padMaxFingers = 0;
+  let padLastX = 0, padLastY = 0, padScrollAcc = 0;
+
+  function sendPad(payload) {
+    fetch('/api/touchpad', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    }).catch(() => {});
+  }
+
+  function flushPadMove() {
+    padFlushScheduled = false;
+    const dx = Math.round(padAccX);
+    const dy = Math.round(padAccY);
+    if (dx !== 0 || dy !== 0) {
+      padAccX -= dx;
+      padAccY -= dy;
+      sendPad({ type: 'move', dx, dy });
+    }
+  }
+
+  $('padTile').onclick = () => padModal.classList.add('open');
+  $('padCloseBtn').onclick = () => padModal.classList.remove('open');
+  padSensBtn.onclick = () => {
+    sensIdx = (sensIdx + 1) % sensSteps.length;
+    padSensBtn.textContent = sensSteps[sensIdx] + 'x';
+  };
+  $('padLeftBtn').onclick = () => sendPad({ type: 'click', button: 'left' });
+  $('padMidBtn').onclick = () => sendPad({ type: 'click', button: 'middle' });
+  $('padRightBtn').onclick = () => sendPad({ type: 'click', button: 'right' });
+
+  padSurface.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    const n = e.touches.length;
+    if (n === 1) {
+      padStartTs = performance.now();
+      padMoved = false;
+      padMaxFingers = 1;
+      padLastX = e.touches[0].clientX;
+      padLastY = e.touches[0].clientY;
+    } else if (n === 2) {
+      padMaxFingers = Math.max(padMaxFingers, 2);
+      padLastY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      padScrollAcc = 0;
+    }
+  }, { passive: false });
+
+  padSurface.addEventListener('touchmove', (e) => {
+    e.preventDefault();
+    const n = e.touches.length;
+    if (n === 1 && padMaxFingers === 1) {
+      const x = e.touches[0].clientX;
+      const y = e.touches[0].clientY;
+      const dx = x - padLastX;
+      const dy = y - padLastY;
+      padLastX = x; padLastY = y;
+      if (Math.abs(dx) > 1.5 || Math.abs(dy) > 1.5) padMoved = true;
+      const mult = sensSteps[sensIdx];
+      padAccX += dx * mult;
+      padAccY += dy * mult;
+      if (!padFlushScheduled) {
+        padFlushScheduled = true;
+        requestAnimationFrame(flushPadMove);
+      }
+    } else if (n === 2) {
+      const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      const dy = midY - padLastY;
+      padLastY = midY;
+      if (Math.abs(dy) > 2) padMoved = true;
+      padScrollAcc += dy;
+      const steps = Math.trunc(padScrollAcc / 22);
+      if (steps !== 0) {
+        padScrollAcc -= steps * 22;
+        sendPad({ type: 'scroll', dx: 0, dy: steps });
+      }
+    }
+  }, { passive: false });
+
+  padSurface.addEventListener('touchend', (e) => {
+    e.preventDefault();
+    if (e.touches.length === 0) {
+      const dt = performance.now() - padStartTs;
+      if (!padMoved && dt < 240) {
+        sendPad({ type: 'click', button: padMaxFingers >= 2 ? 'right' : 'left' });
+      }
+      padMaxFingers = 0;
+      padScrollAcc = 0;
+    }
+  }, { passive: false });
 
   refresh();
   setInterval(() => { if (!document.hidden) refresh(); }, 5000);

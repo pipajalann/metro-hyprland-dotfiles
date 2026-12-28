@@ -2,7 +2,8 @@ use crate::http_tls::{self, ConnStream};
 use crate::json::{self, Json};
 use crate::sha256;
 use crate::sys;
-use std::fs::{self, File};
+use std::ffi::c_void;
+use std::fs::{self, File, OpenOptions};
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::os::unix::io::AsRawFd;
@@ -11,6 +12,206 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
+
+unsafe extern "C" {
+    fn ioctl(fd: i32, request: usize, ...) -> i32;
+}
+
+const UI_DEV_CREATE: usize = 0x5501;
+const UI_DEV_DESTROY: usize = 0x5502;
+const UI_DEV_SETUP: usize = 0x405c_5503;
+const UI_SET_EVBIT: usize = 0x4004_5564;
+const UI_SET_KEYBIT: usize = 0x4004_5565;
+const UI_SET_RELBIT: usize = 0x4004_5566;
+
+const EV_SYN: u16 = 0x00;
+const EV_KEY: u16 = 0x01;
+const EV_REL: u16 = 0x02;
+const SYN_REPORT: u16 = 0x00;
+const REL_X: u16 = 0x00;
+const REL_Y: u16 = 0x01;
+const REL_HWHEEL: u16 = 0x06;
+const REL_WHEEL: u16 = 0x08;
+const BTN_LEFT: u16 = 0x110;
+const BTN_RIGHT: u16 = 0x111;
+const BTN_MIDDLE: u16 = 0x112;
+
+#[repr(C)]
+struct InputId {
+    bustype: u16,
+    vendor: u16,
+    product: u16,
+    version: u16,
+}
+
+#[repr(C)]
+struct UinputSetup {
+    id: InputId,
+    name: [u8; 80],
+    ff_effects_max: u32,
+}
+
+#[repr(C)]
+struct InputEvent {
+    tv_sec: i64,
+    tv_usec: i64,
+    ev_type: u16,
+    code: u16,
+    value: i32,
+}
+
+struct VirtualMouse {
+    file: File,
+}
+
+impl VirtualMouse {
+    fn open() -> Result<Self, String> {
+        let file = OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open("/dev/uinput")
+            .map_err(|e| format!("Cannot open /dev/uinput: {}", e))?;
+        let fd = file.as_raw_fd();
+        unsafe {
+            let bits: [(usize, i32); 9] = [
+                (UI_SET_EVBIT, EV_KEY as i32),
+                (UI_SET_KEYBIT, BTN_LEFT as i32),
+                (UI_SET_KEYBIT, BTN_RIGHT as i32),
+                (UI_SET_KEYBIT, BTN_MIDDLE as i32),
+                (UI_SET_EVBIT, EV_REL as i32),
+                (UI_SET_RELBIT, REL_X as i32),
+                (UI_SET_RELBIT, REL_Y as i32),
+                (UI_SET_RELBIT, REL_WHEEL as i32),
+                (UI_SET_RELBIT, REL_HWHEEL as i32),
+            ];
+            for (req, val) in bits {
+                if ioctl(fd, req, val) < 0 {
+                    return Err("uinput ioctl bit setup failed".into());
+                }
+            }
+            let mut setup = UinputSetup {
+                id: InputId {
+                    bustype: 0x03, // BUS_USB
+                    vendor: 0x1209,
+                    product: 0x4d54,
+                    version: 1,
+                },
+                name: [0u8; 80],
+                ff_effects_max: 0,
+            };
+            let label = b"Metro Remote Touchpad";
+            setup.name[..label.len()].copy_from_slice(label);
+            if ioctl(fd, UI_DEV_SETUP, &setup as *const UinputSetup as *const c_void) < 0 {
+                return Err("uinput UI_DEV_SETUP failed".into());
+            }
+            if ioctl(fd, UI_DEV_CREATE) < 0 {
+                return Err("uinput UI_DEV_CREATE failed".into());
+            }
+        }
+        thread::sleep(Duration::from_millis(80));
+        Ok(Self { file })
+    }
+
+    fn emit(&mut self, ev_type: u16, code: u16, value: i32) -> Result<(), String> {
+        let ev = InputEvent {
+            tv_sec: 0,
+            tv_usec: 0,
+            ev_type,
+            code,
+            value,
+        };
+        let bytes = unsafe {
+            std::slice::from_raw_parts(
+                (&ev as *const InputEvent) as *const u8,
+                std::mem::size_of::<InputEvent>(),
+            )
+        };
+        self.file.write_all(bytes).map_err(|e| e.to_string())
+    }
+
+    fn syn(&mut self) -> Result<(), String> {
+        self.emit(EV_SYN, SYN_REPORT, 0)
+    }
+
+    fn move_rel(&mut self, dx: i32, dy: i32) -> Result<(), String> {
+        let cx = dx.clamp(-240, 240);
+        let cy = dy.clamp(-240, 240);
+        if cx != 0 {
+            self.emit(EV_REL, REL_X, cx)?;
+        }
+        if cy != 0 {
+            self.emit(EV_REL, REL_Y, cy)?;
+        }
+        if cx != 0 || cy != 0 {
+            self.syn()?;
+        }
+        Ok(())
+    }
+
+    fn click(&mut self, btn_code: u16) -> Result<(), String> {
+        self.emit(EV_KEY, btn_code, 1)?;
+        self.syn()?;
+        thread::sleep(Duration::from_millis(18));
+        self.emit(EV_KEY, btn_code, 0)?;
+        self.syn()
+    }
+
+    fn scroll(&mut self, dx: i32, dy: i32) -> Result<(), String> {
+        let sy = dy.clamp(-8, 8);
+        let sx = dx.clamp(-8, 8);
+        if sy != 0 {
+            self.emit(EV_REL, REL_WHEEL, sy)?;
+        }
+        if sx != 0 {
+            self.emit(EV_REL, REL_HWHEEL, sx)?;
+        }
+        if sy != 0 || sx != 0 {
+            self.syn()?;
+        }
+        Ok(())
+    }
+}
+
+impl Drop for VirtualMouse {
+    fn drop(&mut self) {
+        unsafe {
+            let _ = ioctl(self.file.as_raw_fd(), UI_DEV_DESTROY);
+        }
+    }
+}
+
+fn handle_touchpad_event(
+    mouse_slot: &Arc<Mutex<Option<VirtualMouse>>>,
+    parsed: &Json,
+) -> Result<(), String> {
+    let kind = parsed.get("type").and_then(|v| v.as_str()).unwrap_or("");
+    let mut guard = mouse_slot.lock().unwrap();
+    if guard.is_none() {
+        *guard = Some(VirtualMouse::open()?);
+    }
+    let m = guard.as_mut().unwrap();
+    match kind {
+        "move" => {
+            let dx = parsed.get("dx").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
+            let dy = parsed.get("dy").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
+            m.move_rel(dx, dy)
+        }
+        "click" => {
+            let btn = match parsed.get("button").and_then(|v| v.as_str()).unwrap_or("left") {
+                "right" => BTN_RIGHT,
+                "middle" => BTN_MIDDLE,
+                _ => BTN_LEFT,
+            };
+            m.click(btn)
+        }
+        "scroll" => {
+            let dx = parsed.get("dx").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
+            let dy = parsed.get("dy").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
+            m.scroll(dx, dy)
+        }
+        _ => Err("Unknown touchpad event".into()),
+    }
+}
 
 const PORT: u16 = 8764;
 const SCREEN_LOOPBACK_PORT: u16 = 18766;
@@ -888,6 +1089,7 @@ fn handle_client(
     ts_ip: Arc<String>,
     auth: Arc<AuthConfig>,
     limiter: Arc<Mutex<LoginLimiter>>,
+    vmouse: Arc<Mutex<Option<VirtualMouse>>>,
     is_https: bool,
     shutdown_flag: Arc<AtomicBool>,
 ) {
@@ -1439,6 +1641,39 @@ fn handle_client(
                     }
                 }
             }
+            ("POST", "/api/touchpad") => {
+                let raw = String::from_utf8_lossy(&req.body);
+                let parsed = json::parse(&raw).unwrap_or(Json::Null);
+                let (status, reason, body) = match handle_touchpad_event(&vmouse, &parsed) {
+                    Ok(()) => (
+                        200,
+                        "OK",
+                        Json::obj(vec![("ok", Json::Bool(true))]).to_string_compact(),
+                    ),
+                    Err(e) => (
+                        500,
+                        "Internal Server Error",
+                        Json::obj(vec![
+                            ("ok", Json::Bool(false)),
+                            ("error", Json::Str(e)),
+                        ])
+                        .to_string_compact(),
+                    ),
+                };
+                if http_tls::write_response(
+                    &mut stream,
+                    status,
+                    reason,
+                    Some("application/json"),
+                    &[("Cache-Control", "no-store")],
+                    body.as_bytes(),
+                    close,
+                )
+                .is_err()
+                {
+                    break;
+                }
+            }
             ("POST", "/api/action") => {
                 let raw = String::from_utf8_lossy(&req.body);
                 let parsed = json::parse(&raw).unwrap_or(Json::Null);
@@ -1678,6 +1913,7 @@ pub fn run(args: &[String]) {
 
     let ts_ip_arc = Arc::new(ts_ip);
     let limiter = Arc::new(Mutex::new(LoginLimiter::new()));
+    let vmouse: Arc<Mutex<Option<VirtualMouse>>> = Arc::new(Mutex::new(None));
     let shutdown_flag = Arc::new(AtomicBool::new(false));
     let listener_fd = listener.as_raw_fd();
 
@@ -1693,6 +1929,7 @@ pub fn run(args: &[String]) {
                 let ip_c = Arc::clone(&ts_ip_arc);
                 let auth_c = Arc::clone(&auth_cfg);
                 let lim_c = Arc::clone(&limiter);
+                let vm_c = Arc::clone(&vmouse);
                 let flag_c = Arc::clone(&shutdown_flag);
                 thread::spawn(move || {
                     let conn = match tls_c {
@@ -1702,7 +1939,7 @@ pub fn run(args: &[String]) {
                         },
                         None => ConnStream::Plain(tcp),
                     };
-                    handle_client(conn, ip_c, auth_c, lim_c, is_https, flag_c);
+                    handle_client(conn, ip_c, auth_c, lim_c, vm_c, is_https, flag_c);
                 });
             }
             Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => continue,
@@ -1805,5 +2042,11 @@ Hello Metro\r\n\
         assert!(lim.check_locked().is_some());
         lim.record_success();
         assert!(lim.check_locked().is_none());
+    }
+
+    #[test]
+    fn test_uinput_struct_sizes() {
+        assert_eq!(std::mem::size_of::<UinputSetup>(), 92);
+        assert_eq!(std::mem::size_of::<InputEvent>(), 24);
     }
 }

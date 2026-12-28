@@ -6,6 +6,7 @@
 Hyprland 0.57+ Lua · Quickshell QML · IBM Carbon Icons · Rust `metro-core`
 
 <p>
+  <a href="https://github.com/pipajalann/metro-hyprland-dotfiles/actions/workflows/ci.yml"><img src="https://github.com/pipajalann/metro-hyprland-dotfiles/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
   <img src="https://img.shields.io/badge/Hyprland-0.57%2B%20Lua-00aba9?style=flat-square" alt="Hyprland" />
   <img src="https://img.shields.io/badge/Shell-Quickshell%20QML-1e1e1e?style=flat-square" alt="Quickshell" />
   <img src="https://img.shields.io/badge/Engine-Rust%20metro--core-f0a30a?style=flat-square" alt="Rust metro-core" />
@@ -66,7 +67,7 @@ Unlike traditional desktop rices that stop at the laptop screen, **Desktop Metro
 <img src="docs/assets/metro-companion-preview.svg" alt="Metro Companion — Phone PWA Dashboard" width="100%" />
 
 - **Works from Anywhere** — Runs over free Tailscale Personal (WireGuard TLS 1.3), so you can control your laptop from mobile data or another Wi-Fi network.
-- **Single-Origin Fullscreen Remote** — Tap **Screen Live** (`/screen/`) for 30 FPS H.264 PiP + Prompt Bar + Stealth Lock, or **Camera** (`/cam/`) for 720p + 2-way PipeWire Intercom — all inside the same PWA with **one login**.
+- **Single-Origin Fullscreen Remote** — Tap **Screen Live** (`/screen/`) for 30 FPS H.264 PiP + Prompt Bar + Stealth Lock, **Camera** (`/cam/`) for 720p + 2-way PipeWire Intercom, or **Remote Touchpad** (native `/dev/uinput` cursor movement, taps & 2-finger scroll with zero extra tools) — all inside the same PWA with **one login**.
 - **Native Android Share Sheet (`share_target`)** — Share links, text, or files from any Android app directly to your laptop's clipboard or `~/Downloads/`.
 - **Live Theme Sync & Zero-Rebuild Custom UI** — Automatically inherits your laptop's Metro accent color from `state.json`. Want your own phone layout? Copy `metro-core/src/assets/{companion,screen,cam}.html` to `~/.config/quickshell/metro/web/` and refresh on your phone — no Rust rebuild required.
 - **1-Minute Guided Setup** — Open **Action Center → Connect**, click **CONNECT TAILSCALE** → **ENABLE HTTPS (PWA)** → tap **QR**, scan in Chrome Android, and tap **INSTALL**.
@@ -123,7 +124,23 @@ It links only against `libc`, `libm`, and `libgcc_s`, loading OpenSSL dynamicall
 
 ## Installation
 
-Works on any **Arch / CachyOS** laptop or desktop. `install.sh` backs up existing configs to `~/.config-backup-<timestamp>`, adapts `$HOME` paths, **auto-detects your primary monitor, GPU (Intel / AMD / NVIDIA), chassis (ThinkPad / Laptop / Desktop), Wi-Fi interface, and default browser**, and builds `metro-core` to `~/.local/bin/metro-core`.
+Works on any **Arch / CachyOS** laptop or desktop. `install.sh` backs up existing configs to `~/.config-backup-<timestamp>`, adapts `$HOME` paths, **auto-detects your primary monitor, GPU (Intel / AMD / NVIDIA), chassis (ThinkPad / Laptop / Desktop), Wi-Fi interface, and default apps**, and builds `metro-core` to `~/.local/bin/metro-core`.
+
+### One-Line Install
+
+```bash
+# Quick install (clones/updates repo and runs install.sh)
+curl -fsSL https://raw.githubusercontent.com/pipajalann/metro-hyprland-dotfiles/main/get.sh | bash
+
+# Preview detected hardware & apps first (no files modified)
+curl -fsSL https://raw.githubusercontent.com/pipajalann/metro-hyprland-dotfiles/main/get.sh | bash -s -- --dry-run
+
+# Read-only health check
+curl -fsSL https://raw.githubusercontent.com/pipajalann/metro-hyprland-dotfiles/main/get.sh | bash -s -- --check
+```
+
+<details>
+<summary><strong>Or clone manually</strong></summary>
 
 ```bash
 git clone https://github.com/pipajalann/metro-hyprland-dotfiles.git
@@ -141,6 +158,8 @@ cd metro-hyprland-dotfiles
 # Roll back to your latest ~/.config-backup-* snapshot anytime
 ./install.sh --restore
 ```
+
+</details>
 
 <details>
 <summary><strong>Dependencies (Arch / CachyOS)</strong></summary>
@@ -179,8 +198,10 @@ sudo pacman -S brightnessctl wireplumber pipewire-pulse playerctl networkmanager
 
 ```text
 .
+├── get.sh                        # One-line curl bootstrapper (clones & runs install.sh)
 ├── install.sh                    # Hardware-aware installer & Rust builder
 ├── sync.sh                       # Pull sanitized live ~/.config into repo
+├── .github/workflows/ci.yml      # GitHub Actions CI (cargo test/build + bash -n)
 ├── metro-core/                   # Zero-crate Rust engine v1.3.0 (25 subcommands)
 │   ├── Cargo.toml
 │   └── src/                      # Daemons, helpers, streaming servers & web UIs

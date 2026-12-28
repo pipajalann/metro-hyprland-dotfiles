@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  rust-engine:
+    name: Rust metro-core (tests & release build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Run unit tests
+        working-directory: metro-core
+        run: cargo test --locked || cargo test
+      - name: Build release binary
+        working-directory: metro-core
+        run: cargo build --release
+
+  shell-syntax:
+    name: Shell scripts syntax check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Bash syntax across all scripts
+        run: |
+          set -euo pipefail
+          for f in install.sh sync.sh get.sh system/bin/metro-hotspot-ctl \
+                   config/quickshell/metro/scripts/*.sh \
+                   config/quickshell/metro/scripts/setup/*.sh; do
+            [ -f "$f" ] || continue
+            echo "Checking $f"
+            bash -n "$f"
+          done
