@@ -5,7 +5,7 @@ import Quickshell.Wayland
 import Quickshell.Hyprland
 import Quickshell.Io
 import "services"
-import "components"
+import "components/shell"
 
 ShellRoot {
     id: shellRoot
@@ -224,6 +224,10 @@ ShellRoot {
         function setAvatar(path: string): void {
             ThemeState.setAvatar(path);
         }
+
+        function setStartupSound(path: string): void {
+            ThemeState.setStartupSound(path);
+        }
     }
 
     property bool _wsAutoCloseArmed: false
@@ -231,6 +235,13 @@ ShellRoot {
     Component.onCompleted: {
         // Restore REM / CAM privacy badges immediately if Quickshell reloads while streams are active
         Quickshell.execDetached([Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/remote-control.sh", "sync"]);
+    }
+
+    Timer {
+        interval: 800
+        running: true
+        repeat: false
+        onTriggered: ThemeState.playStartupSound(false)
     }
 
     Timer {
@@ -297,85 +308,85 @@ ShellRoot {
     Loader {
         id: wifiLoader
         active: ThemeState.wifiOpen
-        source: "components/WifiFlyout.qml"
+        source: "components/flyouts/WifiFlyout.qml"
     }
 
     Loader {
         id: btLoader
         active: ThemeState.bluetoothOpen
-        source: "components/BluetoothFlyout.qml"
+        source: "components/flyouts/BluetoothFlyout.qml"
     }
 
     Loader {
         id: hotspotLoader
         active: ThemeState.hotspotOpen
-        source: "components/HotspotFlyout.qml"
+        source: "components/flyouts/HotspotFlyout.qml"
     }
 
     Loader {
         id: clipLoader
         active: ThemeState.clipboardOpen
-        source: "components/ClipboardFlyout.qml"
+        source: "components/flyouts/ClipboardFlyout.qml"
     }
 
     Loader {
         id: kdeConnectLoader
         active: ThemeState.kdeConnectOpen
-        source: "components/KdeConnectFlyout.qml"
+        source: "components/flyouts/KdeConnectFlyout.qml"
     }
 
     Loader {
         id: audioLoader
         active: ThemeState.audioOpen
-        source: "components/AudioFlyout.qml"
+        source: "components/flyouts/AudioFlyout.qml"
     }
 
     Loader {
         id: actionCenterLoader
         active: true
-        source: "components/ActionCenter.qml"
+        source: "components/flyouts/ActionCenter.qml"
     }
 
     Loader {
         id: notificationsLoader
         active: ThemeState.notificationsOpen
-        source: "components/NotificationsFlyout.qml"
+        source: "components/flyouts/NotificationsFlyout.qml"
     }
 
     Loader {
         id: portsLoader
         active: ThemeState.portsOpen
-        source: "components/PortsFlyout.qml"
+        source: "components/flyouts/PortsFlyout.qml"
     }
 
     Loader {
         id: trayLoader
         active: ThemeState.trayOpen
-        source: "components/SystemTrayFlyout.qml"
+        source: "components/flyouts/SystemTrayFlyout.qml"
     }
 
     Loader {
         id: displayLoader
         active: ThemeState.displayOpen
-        source: "components/DisplayFlyout.qml"
+        source: "components/flyouts/DisplayFlyout.qml"
     }
 
     Loader {
         id: notesLoader
         active: ThemeState.notesOpen
-        source: "components/NotesFlyout.qml"
+        source: "components/flyouts/NotesFlyout.qml"
     }
 
     Loader {
         id: translateLoader
         active: ThemeState.translateOpen
-        source: "components/TranslateModal.qml"
+        source: "components/modals/TranslateModal.qml"
     }
 
     Loader {
         id: qrScanLoader
         active: ThemeState.qrScanOpen
-        source: "components/QrScanModal.qml"
+        source: "components/modals/QrScanModal.qml"
     }
 
     AltTabSwitcher {
@@ -385,55 +396,55 @@ ShellRoot {
     Loader {
         id: shotEditorLoader
         active: ThemeState.screenshotEditorOpen
-        source: "components/MetroScreenshotEditor.qml"
+        source: "components/modals/MetroScreenshotEditor.qml"
     }
 
     Loader {
         id: snipFreezeLoader
         active: ThemeState.snipFreezeOpen
-        source: "components/MetroSnipFreeze.qml"
+        source: "components/modals/MetroSnipFreeze.qml"
     }
 
     Loader {
         id: scrollCaptureLoader
         active: ThemeState.scrollCaptureOpen
-        source: "components/MetroScrollCapture.qml"
+        source: "components/modals/MetroScrollCapture.qml"
     }
 
     Loader {
         id: partyModeLoader
         active: ThemeState.partyModeOpen
-        source: "components/MetroPartyMode.qml"
+        source: "components/modals/MetroPartyMode.qml"
     }
 
     Loader {
         id: keybindsLoader
         active: ThemeState.keybindsOpen
-        source: "components/KeybindsModal.qml"
+        source: "components/modals/KeybindsModal.qml"
     }
 
     Loader {
         id: powerMenuLoader
         active: ThemeState.powerMenuOpen
-        source: "components/PowerMenuModal.qml"
+        source: "components/modals/PowerMenuModal.qml"
     }
 
     Loader {
         id: cacheCleanerLoader
         active: ThemeState.cacheCleanerOpen
-        source: "components/CacheCleanerModal.qml"
+        source: "components/modals/CacheCleanerModal.qml"
     }
 
     Loader {
         id: snapLayoutLoader
         active: ThemeState.snapLayoutOpen
-        source: "components/SnapLayoutModal.qml"
+        source: "components/modals/SnapLayoutModal.qml"
     }
 
     Loader {
         id: fileShareLoader
         active: ThemeState.fileShareOpen
-        source: "components/FileShareModal.qml"
+        source: "components/modals/FileShareModal.qml"
     }
 
     Connections {
@@ -448,7 +459,7 @@ ShellRoot {
     Loader {
         id: securityLoader
         active: ThemeState.securityModalOpen
-        source: "components/SecurityModal.qml"
+        source: "components/modals/SecurityModal.qml"
     }
 
     // =====================================================
@@ -605,7 +616,7 @@ ShellRoot {
     // =====================================================
     Loader {
         active: ThemeState.desktopHomeEnabled
-        source: "components/MetroDesktopHome.qml"
+        source: "components/shell/MetroDesktopHome.qml"
     }
 
     // =====================================================

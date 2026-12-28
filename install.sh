@@ -238,7 +238,8 @@ else
             "$HYPR_LUA" \
             "$HOME/.config/hypr/hypridle.conf" \
             "$HOME/.config/fish/config.fish" \
-            "$HOME/.config/quickshell/metro/scripts/"*.sh 2>/dev/null || true
+            "$HOME/.config/quickshell/metro/scripts/"*.sh \
+            "$HOME/.config/quickshell/metro/scripts/setup/"*.sh 2>/dev/null || true
     fi
 
     if [ -n "$PRIMARY_MONITOR" ] && [ "$PRIMARY_MONITOR" != "eDP-1" ]; then
@@ -266,7 +267,9 @@ else
         } >> "$HYPR_LUA"
     fi
 
-    chmod +x "$HOME/.config/quickshell/metro/scripts/"*.sh 2>/dev/null || true
+    chmod +x \
+        "$HOME/.config/quickshell/metro/scripts/"*.sh \
+        "$HOME/.config/quickshell/metro/scripts/setup/"*.sh 2>/dev/null || true
 
     # Build and install native Rust metro-core engine if Cargo is available
     CARGO_BIN="$(command -v cargo 2>/dev/null || true)"
@@ -302,7 +305,7 @@ log "------------------------------------------------------------"
 log "Hardware-Tailored Notes:"
 if [ "$IS_THINKPAD" -eq 1 ]; then
     log "  [ThinkPad] Battery Care 85% & fan telemetry are supported natively."
-    log "             Optional: sudo ~/.config/quickshell/metro/scripts/fix-system-polish.sh"
+    log "             Optional: sudo ~/.config/quickshell/metro/scripts/setup/fix-system-polish.sh"
 else
     log "  [Non-ThinkPad] Skipping ThinkPad-only throttled / BAT0 Battery Care tweaks."
     if [ "$HAS_CHARGE_LIMIT" -eq 1 ]; then
@@ -310,7 +313,7 @@ else
     fi
 fi
 if [ "$GPU_INTEL" -eq 1 ]; then
-    log "  [Intel GPU] Optional i915 gaming boost: sudo ~/.config/quickshell/metro/scripts/setup-i915-gaming.sh"
+    log "  [Intel GPU] Optional i915 gaming boost: sudo ~/.config/quickshell/metro/scripts/setup/setup-i915-gaming.sh"
 fi
 if [ "$GPU_AMD" -eq 1 ]; then
     log "  [AMD GPU] Native amdgpu detected (no i915 tuning needed; works out of the box)."

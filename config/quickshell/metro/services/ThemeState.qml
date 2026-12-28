@@ -28,6 +28,7 @@ Singleton {
     property bool desktopHomeEnabled: true
     property string wallpaperPath: ""
     property string avatarPath: ""
+    property string startupSoundPath: ""
     property string wallpaperColor: "#000000"
     property string wallpaperFit: "cover" // "cover" | "contain"
     property real wallpaperDim: 0.0
@@ -475,6 +476,7 @@ Singleton {
                     if (typeof parsed.desktopHomeEnabled === "boolean") root.desktopHomeEnabled = parsed.desktopHomeEnabled;
                     if (typeof parsed.wallpaperPath === "string") root.wallpaperPath = parsed.wallpaperPath;
                     if (typeof parsed.avatarPath === "string") root.avatarPath = parsed.avatarPath;
+                    if (typeof parsed.startupSoundPath === "string") root.startupSoundPath = parsed.startupSoundPath;
                     if (typeof parsed.wallpaperColor === "string" && /^#[0-9a-fA-F]{6}$/.test(parsed.wallpaperColor)) root.wallpaperColor = parsed.wallpaperColor;
                     if (parsed.wallpaperFit === "cover" || parsed.wallpaperFit === "contain") root.wallpaperFit = parsed.wallpaperFit;
                     if (typeof parsed.wallpaperDim === "number" && parsed.wallpaperDim >= 0 && parsed.wallpaperDim <= 0.8) root.wallpaperDim = parsed.wallpaperDim;
@@ -527,6 +529,7 @@ Singleton {
             desktopHomeEnabled: root.desktopHomeEnabled,
             wallpaperPath: root.wallpaperPath,
             avatarPath: root.avatarPath,
+            startupSoundPath: root.startupSoundPath,
             wallpaperColor: root.wallpaperColor,
             wallpaperFit: root.wallpaperFit,
             wallpaperDim: root.wallpaperDim,
@@ -870,6 +873,49 @@ Singleton {
             "DIR=\"$HOME/Pictures\"; [ -d \"$DIR\" ] || DIR=\"$HOME\"; " +
             "PICK=$(kdialog --title 'Choose Profile Photo' --getopenfilename \"$DIR\" 'Images (*.png *.jpg *.jpeg *.webp *.bmp)' 2>/dev/null || true); " +
             "[ -n \"$PICK\" ] && [ -f \"$PICK\" ] && qs ipc -c metro call metro setAvatar \"$PICK\""
+        ]);
+    }
+
+    function setStartupSound(path) {
+        const clean = (path || "").trim();
+        startupSoundPath = clean;
+        saveState();
+        showToast(clean.length > 0 ? "Startup sound updated" : "Startup sound off");
+    }
+
+    function pickStartupSound() {
+        closeStart();
+        closeAllFlyouts("");
+        Quickshell.execDetached([
+            "sh", "-c",
+            "DIR=\"$HOME/Music\"; [ -d \"$DIR\" ] || DIR=\"$HOME/Downloads\"; [ -d \"$DIR\" ] || DIR=\"$HOME\"; " +
+            "PICK=$(kdialog --title 'Choose Startup Sound' --getopenfilename \"$DIR\" 'Audio (*.wav *.ogg *.mp3 *.flac *.m4a *.opus)' 2>/dev/null || true); " +
+            "[ -n \"$PICK\" ] && [ -f \"$PICK\" ] && qs ipc -c metro call metro setStartupSound \"$PICK\""
+        ]);
+    }
+
+    function playStartupSound(forceTest) {
+        const p = (startupSoundPath || "").trim();
+        if (!p) return;
+        if (!forceTest && dndEnabled) return;
+        if (forceTest) {
+            Quickshell.execDetached([
+                "sh", "-c",
+                "[ -f \"$1\" ] || exit 0; pkill -f 'ffplay -nodisp -autoexit -loglevel quiet' 2>/dev/null || true; " +
+                "exec ffplay -nodisp -autoexit -loglevel quiet \"$1\"",
+                "sh", p
+            ]);
+            return;
+        }
+        // Play exactly once per Hyprland login session (never replays on QML hot-reload)
+        Quickshell.execDetached([
+            "sh", "-c",
+            "[ -f \"$1\" ] || exit 0; " +
+            "MARK=\"${XDG_RUNTIME_DIR:-/tmp}/metro-startup-sound-${HYPRLAND_INSTANCE_SIGNATURE:-session}\"; " +
+            "[ -f \"$MARK\" ] && exit 0; " +
+            "touch \"$MARK\" 2>/dev/null || true; " +
+            "exec ffplay -nodisp -autoexit -loglevel quiet \"$1\"",
+            "sh", p
         ]);
     }
 

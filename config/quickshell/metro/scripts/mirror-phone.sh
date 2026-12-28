@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if ! command -v scrcpy >/dev/null 2>&1; then
-    notify-send -a "Phone Mirror" -u critical "scrcpy not installed" "Run setup-daily-essentials.sh to install scrcpy"
+    notify-send -a "Phone Mirror" -u critical "scrcpy not installed" "Run scripts/setup/setup-daily-essentials.sh to install scrcpy"
     exit 1
 fi
 

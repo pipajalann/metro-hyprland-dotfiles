@@ -12,6 +12,7 @@
   "desktopHomeEnabled": true,
   "wallpaperPath": "",
   "avatarPath": "",
+  "startupSoundPath": "",
   "wallpaperColor": "#000000",
   "wallpaperFit": "cover",
   "wallpaperDim": 0,

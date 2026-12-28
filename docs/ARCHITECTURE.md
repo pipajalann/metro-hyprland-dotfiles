@@ -2,11 +2,11 @@
 
 ![Boot and Startup Pipeline](assets/startup-flow.svg)
 
-## 1. Boot & Login Layer (`system/` & `setup-*.sh`)
+## 1. Boot & Login Layer (`system/` & `scripts/setup/`)
 
-- **Silent Boot (`setup-silent-boot.sh`)**: Early KMS (`i915` in `/etc/mkinitcpio.conf`), dual-boot GRUB with pixel-matched `1920×1080` `/boot/grub/cachyos-splash.png` (`gfxpayload=keep`, deferred `fbcon` takeover, silenced `10_linux` echo lines), Plymouth (`cachyos-bootanimation`, `ShowDelay=0`, `--retain-splash`), `ShowStatus=no`, `kernel.printk=0`, and zero-leak `/dev/tty1` handoff.
-- **Metro Greeter (`system/greetd/metro-greeter/shell.qml` + `setup-greeter-fp.sh`)**: Minimal Quickshell `greetd` login UI displaying only a clean fingerprint icon at idle and password sensor squares while typing, with `fprintd.service` pre-warmed and `pam_fprintd.so max-tries=3 timeout=10`.
-- **System Polish (`fix-system-polish.sh`)**: Disables conflicting `thermald` when `throttled` is active, prevents mDNS port conflicts (`MulticastDNS=no` in `systemd-resolved`, keeping `avahi-daemon`), hardens `BAT0` udev rules, trims Snapper retention limits, and hardens `metro-hotspot-ctl` (disables Intel `iwlwifi` power-save during AP mode, opens KDE Connect + Tailscale direct ports).
+- **Silent Boot (`scripts/setup/setup-silent-boot.sh`)**: Early KMS (`i915` in `/etc/mkinitcpio.conf`), dual-boot GRUB with pixel-matched `1920×1080` `/boot/grub/cachyos-splash.png` (`gfxpayload=keep`, deferred `fbcon` takeover, silenced `10_linux` echo lines), Plymouth (`cachyos-bootanimation`, `ShowDelay=0`, `--retain-splash`), `ShowStatus=no`, `kernel.printk=0`, and zero-leak `/dev/tty1` handoff.
+- **Metro Greeter (`system/greetd/metro-greeter/shell.qml` + `scripts/setup/setup-greeter-fp.sh`)**: 2-stage Windows-style Quickshell `greetd` login UI (Clock/Date curtain → Profile Photo, account name, boxless password squares & Carbon fingerprint icon) with `fprintd.service` pre-warmed and `pam_fprintd.so max-tries=3 timeout=10`.
+- **System Polish (`scripts/setup/fix-system-polish.sh`)**: Disables conflicting `thermald` when `throttled` is active, prevents mDNS port conflicts (`MulticastDNS=no` in `systemd-resolved`, keeping `avahi-daemon`), hardens `BAT0` udev rules, trims Snapper retention limits, and hardens `metro-hotspot-ctl` (disables Intel `iwlwifi` power-save during AP mode, opens KDE Connect + Tailscale direct ports).
 
 ## 2. Window Manager Layer (`config/hypr/`)
 
@@ -57,12 +57,13 @@ Single LTO-stripped multi-call binary (**`1.3 MB`**, **25 subcommands**, **zero 
 - **`SystemState.qml`**: Native PipeWire audio & 150% boost, `brightnessctl`, ThinkPad battery/wattage/fan telemetry, Battery Care 85%, AC ↔ Battery auto-switch (`power-saver` + gentle dim on battery; `balanced` + brightness restore on AC), guarded MPRIS media state, Keep Awake (auto-armed for Game Mode, Recording, and Remote Screen), and `metro-core hw-watch` integration.
 - **`WeatherService.qml`** & **`MetroIcons.qml`**: Periodic weather forecast + 100% verbatim IBM Carbon Icons (`@carbon/icons` v11.94.0, Apache-2.0) and curated monochrome app logos.
 
-### Key UI Components (`components/`)
-- **`RightTaskbar.qml` & `TaskbarWindowPopup.qml`**: 52px auto-hide bar with borderless red outline active status icons (Camera, Remote Screen, Recording, Mic), Windows-style hover window switcher for grouped apps, animated 3-sheet workspace icon (`WatsonHealthStackedScrolling_1`), USB tray, Carbon battery, and clock.
-- **`WifiFlyout.qml` & `BluetoothFlyout.qml`**: Auto-rescanning Wi-Fi panel (pauses during password entry) and Bluetooth panel with quiet known-device A2DP auto-connect before scanning.
-- **Productivity & Modals**: `StartScreenView`, `SettingsView`, `ActionCenter`, `MetroDesktopHome`, `ClipboardFlyout` (smart color swatches, URL cleaner, web search, notes/translate), `NotesFlyout` (`Super + N`), `TranslateModal` (`Super + Alt + T`), `MetroSnipFreeze`, `MetroScreenshotEditor`, `MetroScrollCapture`, `MetroPartyMode`, `PortsFlyout`, `KdeConnectFlyout`, `FileShareModal`, `CacheCleanerModal`, `SecurityModal`, `MetroLockscreen`, `MetroPolkitAgent`.
+### Modular UI Components (`components/`)
+- **`components/common/`**: Reusable 0px Metro primitives (`MetroTile`, `FlipTile`, `AppSlotTile`, `MetroAppIcon`, `MetroSwitch`, `MetroContextMenu`).
+- **`components/shell/`**: Always-ready desktop surfaces (`RightTaskbar`, `TaskbarWindowPopup`, `StartScreenView`, `SettingsView`, `MetroDesktopHome`, `MetroLockscreen`, `MetroNotifications`, `MetroPolkitAgent`, `AltTabSwitcher`).
+- **`components/flyouts/`**: Right-edge panels (`ActionCenter`, `WifiFlyout`, `BluetoothFlyout`, `HotspotFlyout`, `AudioFlyout`, `ClipboardFlyout`, `NotesFlyout`, `NotificationsFlyout`, `PortsFlyout`, `DisplayFlyout`, `KdeConnectFlyout`, `SystemTrayFlyout`).
+- **`components/modals/`**: Modals & capture overlays (`PowerMenuModal`, `KeybindsModal`, `SecurityModal`, `CacheCleanerModal`, `SnapLayoutModal`, `FileShareModal`, `TranslateModal`, `QrScanModal`, `TileEditorModal`, `MetroSnipFreeze`, `MetroScreenshotEditor`, `MetroScrollCapture`, `MetroPartyMode`).
 
 ### Shell Wrapper Scripts (`scripts/`)
 All runtime QML flyouts, services, and modals call `metro-core` directly (**zero `.py` scripts, zero Python runtime calls**). Thin Bash wrappers handle systemd/Hyprland/CLI glue:
-- **Remote & Networking**: `remote-control.sh` (systemd user units `metro-screen` / `metro-cam` with `ExecStopPost=`, Tailscale HTTPS cert setup & monthly auto-renew timer), `hotspot.sh` (delegates `info`/`qr` to `metro-core hotspot-helper`), `mirror-phone.sh`.
-- **Capture & Tuning**: `gpu-gamemode.sh`, `keep-awake.sh`, `step-level.sh`, `screenshot.sh`, `screenrecord.sh`, `ocr-screen.sh`, `color-picker.sh`, plus optional one-time root tuning scripts (`setup-*.sh`, `fix-system-polish.sh`).
+- **Daily Runtime (`scripts/`)**: `remote-control.sh` (systemd user units `metro-screen` / `metro-cam` with `ExecStopPost=`, Tailscale HTTPS cert setup & monthly auto-renew timer), `hotspot.sh`, `mirror-phone.sh`, `gpu-gamemode.sh`, `keep-awake.sh`, `step-level.sh`, `ensure-empty-ws.sh`, `screenshot.sh`, `screenrecord.sh`, `ocr-screen.sh`, `color-picker.sh`.
+- **One-Time System Setup (`scripts/setup/`)**: Optional root provisioning & tuning scripts (`setup-silent-boot.sh`, `setup-greeter-fp.sh`, `setup-i915-gaming.sh`, `setup-daily-essentials.sh`, `fix-system-polish.sh`, `fix-silent-handoff.sh`, `fix-touchpad.sh`).

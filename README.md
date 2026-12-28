@@ -135,9 +135,9 @@ sudo pacman -S brightnessctl wireplumber pipewire-pulse playerctl networkmanager
 <details>
 <summary><strong>Optional One-Time System Tuning</strong> (inspect before running with <code>sudo</code>)</summary>
 
-- **Silent Boot + Early KMS + Plymouth**: `sudo ~/.config/quickshell/metro/scripts/setup-silent-boot.sh`
-- **Fingerprint Greeter Pre-Warm**: `sudo ~/.config/quickshell/metro/scripts/setup-greeter-fp.sh`
-- **Intel i915 Gaming Boost** *(Intel GPU only)*: `sudo ~/.config/quickshell/metro/scripts/setup-i915-gaming.sh`
+- **Silent Boot + Early KMS + Plymouth**: `sudo ~/.config/quickshell/metro/scripts/setup/setup-silent-boot.sh`
+- **Fingerprint Greeter Pre-Warm**: `sudo ~/.config/quickshell/metro/scripts/setup/setup-greeter-fp.sh`
+- **Intel i915 Gaming Boost** *(Intel GPU only)*: `sudo ~/.config/quickshell/metro/scripts/setup/setup-i915-gaming.sh`
 - **Tailscale HTTPS Certs & Monthly Auto-Renew**:
   ```bash
   sudo ~/.config/quickshell/metro/scripts/remote-control.sh https-setup
@@ -158,7 +158,17 @@ sudo pacman -S brightnessctl wireplumber pipewire-pulse playerctl networkmanager
 │   └── src/                      # Daemons, helpers, streaming servers & web UIs
 ├── config/
 │   ├── hypr/                     # hyprland.lua, hypridle.conf, hyprlock.conf
-│   ├── quickshell/metro/         # shell.qml, services/, components/, scripts/, icons/
+│   ├── quickshell/metro/         # Quickshell Metro UI
+│   │   ├── shell.qml             # Root IPC, overlays & lazy loaders
+│   │   ├── services/             # ThemeState, SystemState, Weather, IBM Carbon Icons
+│   │   ├── components/
+│   │   │   ├── common/           # Reusable Metro primitives (tiles, switches, menus)
+│   │   │   ├── shell/            # Taskbar, Start Screen, Settings, Lockscreen, Desktop Home
+│   │   │   ├── flyouts/          # Action Center, Wi-Fi, Bluetooth, Audio, Clipboard, Notes
+│   │   │   └── modals/           # Power, Keybinds, Snip/Editor, Party Mode, Security, QR
+│   │   ├── scripts/              # Daily runtime wrappers
+│   │   │   └── setup/            # Optional one-time root tuning & boot scripts
+│   │   └── icons/                # Curated monochrome brand SVGs
 │   ├── alacritty/                # alacritty.toml
 │   ├── btop/                     # btop.conf
 │   ├── fastfetch/                # config.jsonc
