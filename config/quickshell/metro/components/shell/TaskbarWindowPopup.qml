@@ -17,9 +17,11 @@ PanelWindow {
 
     anchors {
         top: true
-        right: true
+        left: ThemeState.taskbarOnLeft
+        right: !ThemeState.taskbarOnLeft
     }
-    margins.right: ThemeState.autoHideTaskbar ? 56 : 4
+    margins.left: ThemeState.taskbarOnLeft ? (ThemeState.autoHideTaskbar ? 56 : 4) : 0
+    margins.right: !ThemeState.taskbarOnLeft ? (ThemeState.autoHideTaskbar ? 56 : 4) : 0
     margins.top: Math.max(
         8,
         Math.min(

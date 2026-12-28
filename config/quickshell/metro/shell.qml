@@ -229,6 +229,10 @@ ShellRoot {
             ThemeState.setAvatar(path);
         }
 
+        function openAvatarCrop(path: string): void {
+            ThemeState.openAvatarCrop(path);
+        }
+
         function setStartupSound(path: string): void {
             ThemeState.setStartupSound(path);
         }
@@ -466,6 +470,12 @@ ShellRoot {
         source: "components/modals/SecurityModal.qml"
     }
 
+    Loader {
+        id: avatarCropLoader
+        active: ThemeState.avatarCropOpen
+        source: "components/modals/AvatarCropModal.qml"
+    }
+
     // =====================================================
     // 1c. METRO LOCKSCREEN (WlSessionLock + PAM) & NOTIFIKASI
     // =====================================================
@@ -575,7 +585,8 @@ ShellRoot {
                 left: true
                 right: true
             }
-            margins.right: ThemeState.autoHideTaskbar ? 0 : 52
+            margins.left: (!ThemeState.autoHideTaskbar && ThemeState.taskbarOnLeft) ? 52 : 0
+            margins.right: (!ThemeState.autoHideTaskbar && !ThemeState.taskbarOnLeft) ? 52 : 0
             exclusiveZone: -1
             color: ThemeState.monochromeMode
                 ? ThemeState.toMonoHex(ThemeState.wallpaperColor || "#000000", false)
@@ -636,7 +647,8 @@ ShellRoot {
                 left: true
                 right: true
             }
-            margins.right: 52
+            margins.left: ThemeState.taskbarOnLeft ? 52 : 0
+            margins.right: ThemeState.taskbarOnLeft ? 0 : 52
             exclusiveZone: -1
             color: "transparent"
             visible: ThemeState.overlayOpen
@@ -660,10 +672,12 @@ ShellRoot {
 
         anchors {
             top: true
-            left: true
+            left: !ThemeState.taskbarOnLeft
+            right: ThemeState.taskbarOnLeft
         }
         margins.top: 12
-        margins.left: 12
+        margins.left: !ThemeState.taskbarOnLeft ? 12 : 0
+        margins.right: ThemeState.taskbarOnLeft ? 12 : 0
         exclusiveZone: 0
         implicitWidth: Math.ceil(toastLabel.implicitWidth) + 24
         implicitHeight: Math.ceil(toastLabel.implicitHeight) + 14
@@ -912,10 +926,12 @@ ShellRoot {
 
         anchors {
             top: true
-            right: true
+            left: ThemeState.taskbarOnLeft
+            right: !ThemeState.taskbarOnLeft
         }
         margins.top: Math.max(6, Math.min((screen ? screen.height : 864) - implicitHeight - 6, Math.round(ThemeState.tooltipY - implicitHeight / 2)))
-        margins.right: ThemeState.autoHideTaskbar ? 60 : 8
+        margins.left: ThemeState.taskbarOnLeft ? (ThemeState.autoHideTaskbar ? 60 : 8) : 0
+        margins.right: !ThemeState.taskbarOnLeft ? (ThemeState.autoHideTaskbar ? 60 : 8) : 0
         exclusiveZone: 0
         implicitWidth: Math.ceil(tipLabel.implicitWidth) + 18
         implicitHeight: Math.ceil(tipLabel.implicitHeight) + 12

@@ -18,6 +18,8 @@ Singleton {
     property bool darkTheme: true
     property bool liveFlipEnabled: true
     property bool autoHideTaskbar: true
+    property string taskbarPosition: "right" // "right" | "left"
+    readonly property bool taskbarOnLeft: taskbarPosition === "left"
     property bool touchscreenEnabled: true
     property bool autoPowerSwitch: true
     property bool nightLightEnabled: false
@@ -111,6 +113,8 @@ Singleton {
     property bool securityModalOpen: false
     property string securityModalTab: "fingerprint"
     property int securityModalBump: 0
+    property bool avatarCropOpen: false
+    property string avatarCropSource: ""
     property bool isRecording: false
     property bool remoteScreenActive: false
     property bool cameraLiveActive: false
@@ -498,6 +502,7 @@ Singleton {
         if (exceptKey !== "cachecleaner") cacheCleanerOpen = false;
         if (exceptKey !== "snaplayout") snapLayoutOpen = false;
         if (exceptKey !== "fileshare") fileShareOpen = false;
+        if (exceptKey !== "avatarcrop") avatarCropOpen = false;
         tooltipVisible = false;
         if (exceptKey !== "windowpopup") hideWindowPopup();
     }
@@ -557,6 +562,7 @@ Singleton {
                     if (typeof parsed.darkTheme === "boolean") root.darkTheme = parsed.darkTheme;
                     if (typeof parsed.liveFlipEnabled === "boolean") root.liveFlipEnabled = parsed.liveFlipEnabled;
                     if (typeof parsed.autoHideTaskbar === "boolean") root.autoHideTaskbar = parsed.autoHideTaskbar;
+                    if (parsed.taskbarPosition === "left" || parsed.taskbarPosition === "right") root.taskbarPosition = parsed.taskbarPosition;
                     if (typeof parsed.touchscreenEnabled === "boolean") root.touchscreenEnabled = parsed.touchscreenEnabled;
                     if (typeof parsed.autoPowerSwitch === "boolean") root.autoPowerSwitch = parsed.autoPowerSwitch;
                     if (typeof parsed.nightLightEnabled === "boolean") root.nightLightEnabled = parsed.nightLightEnabled;
@@ -614,6 +620,7 @@ Singleton {
             darkTheme: root.darkTheme,
             liveFlipEnabled: root.liveFlipEnabled,
             autoHideTaskbar: root.autoHideTaskbar,
+            taskbarPosition: root.taskbarPosition,
             touchscreenEnabled: root.touchscreenEnabled,
             autoPowerSwitch: root.autoPowerSwitch,
             nightLightEnabled: root.nightLightEnabled,
@@ -813,6 +820,14 @@ Singleton {
         showToast(next ? "Taskbar: Auto-hide" : "Taskbar: Always visible");
     }
 
+    function setTaskbarPosition(pos) {
+        const next = (pos === "left") ? "left" : "right";
+        if (taskbarPosition === next) return;
+        taskbarPosition = next;
+        saveState();
+        showToast(next === "left" ? "Taskbar: Left" : "Taskbar: Right");
+    }
+
     function setDesktopHomeEnabled(enabled) {
         const next = !!enabled;
         if (desktopHomeEnabled === next) return;
@@ -991,16 +1006,20 @@ Singleton {
     function pickAvatar() {
         closeStart();
         closeAllFlyouts("");
-        Quickshell.execDetached([
-            "sh", "-c",
-            "DIR=\"$HOME/Pictures\"; [ -d \"$DIR\" ] || DIR=\"$HOME\"; " +
-            "if command -v kdialog >/dev/null 2>&1; then " +
-            "  PICK=$(kdialog --title 'Choose Profile Photo' --getopenfilename \"$DIR\" 'Images (*.png *.jpg *.jpeg *.webp *.bmp)' 2>/dev/null || true); " +
-            "elif command -v zenity >/dev/null 2>&1; then " +
-            "  PICK=$(zenity --file-selection --title='Choose Profile Photo' --filename=\"$DIR/\" --file-filter='Images | *.png *.jpg *.jpeg *.webp *.bmp' 2>/dev/null || true); " +
-            "fi; " +
-            "[ -n \"$PICK\" ] && [ -f \"$PICK\" ] && qs ipc -c metro call metro setAvatar \"$PICK\""
-        ]);
+        Quickshell.execDetached([root.metroCoreBin, "wallpaper-helper", "pick-avatar"]);
+    }
+
+    function openAvatarCrop(path) {
+        const clean = (path || "").trim();
+        if (!clean) return;
+        closeStart();
+        closeAllFlyouts("avatarcrop");
+        avatarCropSource = clean;
+        avatarCropOpen = true;
+    }
+
+    function closeAvatarCrop() {
+        avatarCropOpen = false;
     }
 
     function setStartupSound(path) {

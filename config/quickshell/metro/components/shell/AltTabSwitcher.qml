@@ -15,7 +15,8 @@ PanelWindow {
         left: true
         right: true
     }
-    margins.right: ThemeState.autoHideTaskbar ? 0 : 52
+    margins.left: (!ThemeState.autoHideTaskbar && ThemeState.taskbarOnLeft) ? 52 : 0
+    margins.right: (!ThemeState.autoHideTaskbar && !ThemeState.taskbarOnLeft) ? 52 : 0
     exclusiveZone: -1
     color: "transparent"
     visible: ThemeState.altTabOpen

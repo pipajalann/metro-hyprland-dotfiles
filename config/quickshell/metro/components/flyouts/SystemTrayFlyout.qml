@@ -69,9 +69,11 @@ PanelWindow {
 
     anchors {
         top: true
-        right: true
+        left: ThemeState.taskbarOnLeft
+        right: !ThemeState.taskbarOnLeft
     }
-    margins.right: ThemeState.autoHideTaskbar ? 58 : 6
+    margins.left: ThemeState.taskbarOnLeft ? (ThemeState.autoHideTaskbar ? 58 : 6) : 0
+    margins.right: !ThemeState.taskbarOnLeft ? (ThemeState.autoHideTaskbar ? 58 : 6) : 0
     margins.top: Math.max(
         8,
         Math.min(
@@ -116,7 +118,7 @@ PanelWindow {
         focus: true
         opacity: trayMenuPanel.visible ? 1.0 : 0.0
         transform: Translate {
-            x: trayMenuPanel.visible ? 0 : 12
+            x: trayMenuPanel.visible ? 0 : (ThemeState.taskbarOnLeft ? -12 : 12)
             Behavior on x { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
         }
         Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }

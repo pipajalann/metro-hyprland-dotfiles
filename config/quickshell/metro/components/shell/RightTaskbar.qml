@@ -14,7 +14,8 @@ PanelWindow {
     anchors {
         top: true
         bottom: true
-        right: true
+        left: ThemeState.taskbarOnLeft
+        right: !ThemeState.taskbarOnLeft
     }
 
     implicitWidth: 52
@@ -44,12 +45,14 @@ PanelWindow {
     property bool tempRevealed: false
     property bool isFullscreenActive: false
 
+    readonly property bool onLeft: ThemeState.taskbarOnLeft
     readonly property bool autoHide: ThemeState.autoHideTaskbar
     readonly property bool fullOverlayActive: ThemeState.snipFreezeOpen
         || ThemeState.scrollCaptureOpen
         || ThemeState.partyModeOpen
         || ThemeState.keybindsOpen
         || ThemeState.powerMenuOpen
+        || ThemeState.avatarCropOpen
     readonly property bool pinnedOpen: !autoHide || ThemeState.overlayOpen || ThemeState.trayOpen || ThemeState.windowPopupVisible
     readonly property bool suppressedByFlyout: autoHide && (ThemeState.rightFlyoutOpen || fullOverlayActive) && !ThemeState.overlayOpen
     readonly property bool shown: !suppressedByFlyout && (pinnedOpen || tempRevealed)
@@ -433,22 +436,22 @@ PanelWindow {
         }
     }
 
-    // Wayland pointer input mask: full 52px when shown, 3px right-edge trigger when hidden, 0px pass-through in fullscreen/flyouts
+    // Wayland pointer input mask: full 52px when shown, 3px edge trigger when hidden, 0px pass-through in fullscreen/flyouts
     Item {
         id: inputMaskRect
         anchors.top: parent.top
         anchors.bottom: parent.bottom
-        anchors.right: parent.right
+        x: bar.onLeft ? 0 : (parent.width - width)
         width: bar.shown ? 52 : (bar.allowEdgeHover ? 3 : 0)
     }
 
-    // 3px right-edge hover hotspot with 150ms dwell to prevent browser scrollbar misfires
+    // 3px edge hover hotspot with 150ms dwell to prevent scrollbar misfires
     Item {
         id: edgeHotspot
         visible: bar.allowEdgeHover
         anchors.top: parent.top
         anchors.bottom: parent.bottom
-        anchors.right: parent.right
+        x: bar.onLeft ? 0 : (parent.width - width)
         width: 3
         z: 20
 
@@ -467,7 +470,7 @@ PanelWindow {
     // Urgent-only 2px edge cue when hidden (REC / CAM / REM / active Mic-Cam privacy alert)
     Rectangle {
         visible: bar.hasUrgentCue
-        anchors.right: parent.right
+        x: bar.onLeft ? 0 : (parent.width - width)
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         width: 2
@@ -483,7 +486,7 @@ PanelWindow {
         color: ThemeState.surface
         radius: 0
         transform: Translate {
-            x: bar.shown ? 0 : 52
+            x: bar.shown ? 0 : (bar.onLeft ? -52 : 52)
             Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
         }
 
@@ -492,21 +495,24 @@ PanelWindow {
             onHoveredChanged: bar.syncAutoHideTimer()
         }
 
-        // Swipe revealed taskbar right with a finger to hide it immediately
+        // Swipe revealed taskbar outward with a finger to hide it immediately
         DragHandler {
             target: null
             enabled: bar.autoHide && bar.shown && !bar.pinnedOpen
             yAxis.enabled: false
             onActiveChanged: {
-                if (!active && (centroid.position.x - centroid.pressPosition.x) >= 18) {
-                    bar.hideFromTouch();
+                if (!active) {
+                    const dx = centroid.position.x - centroid.pressPosition.x;
+                    if ((!bar.onLeft && dx >= 18) || (bar.onLeft && dx <= -18)) {
+                        bar.hideFromTouch();
+                    }
                 }
             }
         }
 
-        // Garis pemisah kiri taskbar
+        // Inner edge separator line
         Rectangle {
-            anchors.left: parent.left
+            x: bar.onLeft ? (parent.width - 1) : 0
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             width: 1
@@ -579,10 +585,10 @@ PanelWindow {
                                 : "transparent"))
                     border.width: 0
 
-                    // Indikator garis samping kanan untuk aplikasi yang sedang berjalan
+                    // Indikator garis samping luar untuk aplikasi yang sedang berjalan
                     Rectangle {
                         visible: appSlot.modelData.running
-                        anchors.right: parent.right
+                        x: bar.onLeft ? 0 : (parent.width - width)
                         anchors.verticalCenter: parent.verticalCenter
                         width: appSlot.modelData.active ? 3 : 2
                         height: appSlot.modelData.active ? 22 : 12
@@ -928,7 +934,7 @@ PanelWindow {
                     fillMode: Image.PreserveAspectFit
                     smooth: true
                     source: MetroIcons.glyph(
-                        ThemeState.trayOpen ? "chevron-right" : "chevron-left",
+                        (ThemeState.trayOpen !== bar.onLeft) ? "chevron-right" : "chevron-left",
                         ThemeState.trayOpen ? ThemeState.hiAccentText : ThemeState.textMuted
                     )
                 }

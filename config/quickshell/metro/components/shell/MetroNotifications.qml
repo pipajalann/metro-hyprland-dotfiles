@@ -171,10 +171,12 @@ Item {
 
         anchors {
             top: true
-            left: true
+            left: !ThemeState.taskbarOnLeft
+            right: ThemeState.taskbarOnLeft
         }
         margins.top: ThemeState.toastVisible ? 54 : 12
-        margins.left: 12
+        margins.left: !ThemeState.taskbarOnLeft ? 12 : 0
+        margins.right: ThemeState.taskbarOnLeft ? 12 : 0
         exclusiveZone: 0
         implicitWidth: 344
         implicitHeight: Math.max(1, notifColumn.implicitHeight)

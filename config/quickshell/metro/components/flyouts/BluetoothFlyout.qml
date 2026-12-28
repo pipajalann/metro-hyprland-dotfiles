@@ -14,10 +14,12 @@ PanelWindow {
     anchors {
         top: true
         bottom: true
-        right: true
+        left: ThemeState.taskbarOnLeft
+        right: !ThemeState.taskbarOnLeft
     }
     margins.top: 0
     margins.bottom: 0
+    margins.left: 0
     margins.right: 0
     exclusiveZone: 0
     implicitWidth: 396
@@ -445,7 +447,7 @@ PanelWindow {
         focus: true
         opacity: panel.visible ? 1.0 : 0.0
         transform: Translate {
-            x: panel.visible ? 0 : 24
+            x: panel.visible ? 0 : (ThemeState.taskbarOnLeft ? -24 : 24)
             Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
         }
         Behavior on opacity { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
@@ -481,7 +483,7 @@ PanelWindow {
         }
 
         Rectangle {
-            anchors.left: parent.left
+            x: ThemeState.taskbarOnLeft ? (parent.width - 1) : 0
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             width: 1

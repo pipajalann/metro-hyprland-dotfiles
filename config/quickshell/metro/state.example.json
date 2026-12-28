@@ -3,6 +3,7 @@
   "darkTheme": true,
   "liveFlipEnabled": true,
   "autoHideTaskbar": true,
+  "taskbarPosition": "right",
   "touchscreenEnabled": false,
   "nightLightEnabled": false,
   "nightLightTemp": 4000,
