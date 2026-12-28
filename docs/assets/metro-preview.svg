@@ -169,8 +169,8 @@
       <rect x="0" y="77" width="141.5" height="69" fill="#0050ef"/>
       <rect x="50" y="96" width="38" height="19" fill="none" stroke="#ffffff" stroke-width="1.8"/>
       <rect x="89" y="102" width="3" height="7" fill="#ffffff"/>
-      <text x="69" y="109" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" fill="#ffffff">69%</text>
-      <text x="10" y="137" class="sans" font-size="9.5" fill="#ffffff" opacity="0.9">~3h 44m</text>
+      <text x="69" y="109" text-anchor="middle" class="mono" font-size="9.5" font-weight="700" fill="#ffffff">100%</text>
+      <text x="10" y="137" class="sans" font-size="9.5" fill="#ffffff" opacity="0.9">Full</text>
 
       <!-- Bottom-Right: Lock Screen (Indigo #5133ab) -->
       <rect x="149.5" y="77" width="141.5" height="69" fill="#5133ab"/>

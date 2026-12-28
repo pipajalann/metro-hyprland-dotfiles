@@ -23,14 +23,14 @@
     <!-- Status bar -->
     <text x="16" y="20" fill="#cccccc" font-size="11" class="f-ui">4:29</text>
     <rect x="318" y="11" width="20" height="9" fill="none" stroke="#cccccc" stroke-width="1.2"/>
-    <rect x="320" y="13" width="12" height="5" fill="#60a917"/>
+    <rect x="320" y="13" width="16" height="5" fill="#60a917"/>
     <rect x="339" y="13.5" width="2" height="4" fill="#cccccc"/>
 
     <!-- App Header -->
     <text x="16" y="52" fill="#ffffff" font-size="22" class="f-light">PIPAJALAN</text>
     <rect x="16" y="60" width="44" height="16" fill="none" stroke="#60a917" stroke-width="1"/>
     <text x="38" y="71.5" fill="#60a917" font-size="9.5" text-anchor="middle" class="f-mono">HTTPS</text>
-    <text x="68" y="71.5" fill="#9a9a9a" font-size="11" class="f-ui">62% CHG   45°C</text>
+    <text x="68" y="71.5" fill="#9a9a9a" font-size="11" class="f-ui">100%   45°C</text>
 
     <!-- Refresh Button -->
     <rect x="306" y="38" width="34" height="34" fill="#121212" stroke="#2a2a2a" stroke-width="1"/>
@@ -43,8 +43,8 @@
     <!-- NOW PLAYING & AUDIO -->
     <text x="16" y="106" fill="#888888" font-size="9.5" letter-spacing="1.2" font-weight="600" class="f-ui">NOW PLAYING &amp; AUDIO</text>
     <rect x="16" y="114" width="324" height="96" fill="#121212" stroke="#2a2a2a" stroke-width="1"/>
-    <text x="28" y="136" fill="#ffffff" font-size="12.5" font-weight="600" class="f-ui">Pitbull - Hey Baby (Drop It...</text>
-    <text x="28" y="152" fill="#9a9a9a" font-size="10.5" class="f-ui">Joshh</text>
+    <text x="28" y="136" fill="#ffffff" font-size="12.5" font-weight="600" class="f-ui">No active media</text>
+    <text x="28" y="152" fill="#9a9a9a" font-size="10.5" class="f-ui">Ready</text>
 
     <!-- Media Buttons -->
     <rect x="224" y="124" width="32" height="30" fill="#181818" stroke="#2a2a2a" stroke-width="1"/>
@@ -157,13 +157,13 @@
     <text x="26" y="636" fill="#ffffff" font-size="12.5" font-weight="600" class="f-ui">Power Mode</text>
     <text x="26" y="649" fill="#8e8e8e" font-size="9.5" class="f-ui">Balanced</text>
 
-    <!-- Keep Awake (Active Green) -->
-    <rect x="182" y="590" width="158" height="66" fill="#60a917"/>
+    <!-- Keep Awake (Idle) -->
+    <rect x="182" y="590" width="158" height="66" fill="#121212" stroke="#2a2a2a" stroke-width="1"/>
     <g transform="translate(192, 598) scale(0.54)" fill="#ffffff">
       <path d="M26 10h-2V8a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a7 7 0 0 0 7 7h8a7 7 0 0 0 6.71-5H26a4 4 0 0 0 4-4v-3a4 4 0 0 0-4-4zm-4 9a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8h18zm6-2a2 2 0 0 1-2 2h-2v-7h2a2 2 0 0 1 2 2z"/>
     </g>
     <text x="192" y="636" fill="#ffffff" font-size="12.5" font-weight="600" class="f-ui">Keep Awake</text>
-    <text x="192" y="649" fill="#e6f5d5" font-size="9.5" class="f-ui">Active</text>
+    <text x="192" y="649" fill="#8e8e8e" font-size="9.5" class="f-ui">Off</text>
   </g>
 
   <!-- ========================================================= -->
