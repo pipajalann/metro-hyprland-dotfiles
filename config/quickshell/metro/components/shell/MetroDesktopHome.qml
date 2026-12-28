@@ -43,7 +43,8 @@ PanelWindow {
             const n = event.name;
             if (n === "activespecial" || n === "activespecialv2") {
                 const raw = String(event.data || "");
-                const spName = raw.split(",")[0].trim();
+                const parts = raw.split(",");
+                const spName = (n === "activespecialv2" && parts.length >= 2 ? parts[1] : parts[0]).trim();
                 homeWin.specialWorkspaceOpen = spName.length > 0;
                 homeWin._wsTick++;
             } else if (
@@ -69,23 +70,28 @@ PanelWindow {
         resyncTimer.restart();
     }
 
-    // Show Desktop Home ONLY when the active workspace has zero windows (no bleed behind transparent apps!)
+    // Show Desktop Home ONLY when the active workspace has zero non-pinned windows
+    // (ignores floating pinned windows like Picture-in-Picture, while hiding behind normal/transparent apps)
     readonly property bool workspaceIsEmpty: {
         const _t = homeWin._wsTick;
         if (homeWin.specialWorkspaceOpen) return false;
         const ws = Hyprland.focusedWorkspace;
         const focusedId = ws ? ws.id : -1;
-        if (ws && ws.lastIpcObject && typeof ws.lastIpcObject.windows === "number" && ws.lastIpcObject.windows > 0) {
-            return false;
-        }
         const tls = Hyprland.toplevels ? Hyprland.toplevels.values : [];
+        let hasPinned = false;
         for (let i = 0; i < tls.length; i++) {
             const tl = tls[i];
             if (!tl) continue;
             const ipc = tl.lastIpcObject;
-            if (ipc && ipc.pinned) return false;
+            if (ipc && ipc.pinned) {
+                hasPinned = true;
+                continue;
+            }
             const wid = tl.workspace ? tl.workspace.id : (ipc && ipc.workspace ? ipc.workspace.id : -999);
             if (focusedId > 0 && wid === focusedId) return false;
+        }
+        if (!hasPinned && ws && ws.lastIpcObject && typeof ws.lastIpcObject.windows === "number" && ws.lastIpcObject.windows > 0) {
+            return false;
         }
         return true;
     }
