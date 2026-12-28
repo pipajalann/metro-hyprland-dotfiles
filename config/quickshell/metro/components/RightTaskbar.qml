@@ -843,7 +843,7 @@ PanelWindow {
         // =========================================
         Column {
             Layout.alignment: Qt.AlignHCenter
-            spacing: 8
+            spacing: 5
 
             // Sideways System Tray Chevron (ONLY visible when >= 1 tray app is running; pops out left like Windows)
             Rectangle {
@@ -989,7 +989,7 @@ PanelWindow {
                 id: wsBadge
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: 44
-                height: 30
+                height: 26
                 radius: 0
                 color: wsBadgeMouse.containsMouse ? ThemeState.surface2 : "transparent"
 
@@ -1128,7 +1128,7 @@ PanelWindow {
                 id: actionGroup
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: 44
-                height: actionGroupCol.implicitHeight + 10
+                height: actionGroupCol.implicitHeight + 8
                 radius: 0
                 border.width: 0
                 color: ThemeState.actionCenterOpen
@@ -1165,13 +1165,13 @@ PanelWindow {
                     // Wi-Fi Icon (real-time hardware status)
                     Item {
                         width: parent.width
-                        height: 22
+                        height: 20
 
                         Image {
                             anchors.centerIn: parent
-                            width: 16
-                            height: 16
-                            sourceSize: Qt.size(32, 32)
+                            width: 17
+                            height: 17
+                            sourceSize: Qt.size(34, 34)
                             fillMode: Image.PreserveAspectFit
                             smooth: true
                             source: MetroIcons.glyph(
@@ -1218,9 +1218,9 @@ PanelWindow {
 
                         Image {
                             anchors.centerIn: parent
-                            width: 18
-                            height: 18
-                            sourceSize: Qt.size(36, 36)
+                            width: 21
+                            height: 21
+                            sourceSize: Qt.size(42, 42)
                             fillMode: Image.PreserveAspectFit
                             smooth: true
                             source: {

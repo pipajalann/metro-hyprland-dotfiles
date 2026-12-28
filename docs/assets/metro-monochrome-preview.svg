@@ -249,12 +249,12 @@
     <g transform="translate(12.50, 592.00) scale(0.3125)" fill="#888888"><path d="M10 16 20 6 21.4 7.4 12.8 16 21.4 24.6 20 26z"/></g>
 
     <!-- Workspace Page Icon (IBM Carbon WatsonHealthStackedScrolling_1 — right above Wi-Fi) -->
-    <g transform="translate(11.50, 613.00) scale(0.3750)" fill="#ffffff"><path d="M18,30H4a2,2,0,0,1-2-2V14a2,2,0,0,1,2-2H18a2,2,0,0,1,2,2V28A2,2,0,0,1,18,30ZM4,14V28H18V14Z"/><path d="M25,23H23V9H9V7H23a2,2,0,0,1,2,2Z"/><path d="M30,16H28V4H16V2H28a2,2,0,0,1,2,2Z"/></g>
+    <g transform="translate(11.50, 618.00) scale(0.3750)" fill="#ffffff"><path d="M18,30H4a2,2,0,0,1-2-2V14a2,2,0,0,1,2-2H18a2,2,0,0,1,2,2V28A2,2,0,0,1,18,30ZM4,14V28H18V14Z"/><path d="M25,23H23V9H9V7H23a2,2,0,0,1,2,2Z"/><path d="M30,16H28V4H16V2H28a2,2,0,0,1,2,2Z"/></g>
 
     <!-- Bottom Status Icons (IBM Carbon: wifi / volume-up / battery-full) -->
     <g transform="translate(11.50, 637.00) scale(0.3750)" fill="#ffffff"><circle cx="16" cy="25" r="2"/><path d="M10.47,19.2334l1.4136,1.4131a5.9688,5.9688,0,0,1,8.2229-.0093L21.52,19.2236a7.9629,7.9629,0,0,0-11.05.01Z"/><path d="M6.229,14.9927l1.4136,1.4135a11.955,11.955,0,0,1,16.7041-.01L25.76,14.9829a13.9514,13.9514,0,0,0-19.5313.01Z"/><path d="M30,10.7412a19.94,19.94,0,0,0-28,0v.0225L3.4043,12.168a17.9336,17.9336,0,0,1,25.1811-.01L30,10.7432Z"/></g>
     <g transform="translate(11.50, 655.00) scale(0.3750)" fill="#ffffff"><path d="M27.16,8.08,25.63,9.37a10,10,0,0,1-.29,13.23L26.81,24a12,12,0,0,0,.35-15.88Z"/><path d="M21.58,12a6,6,0,0,1-.18,7.94l1.47,1.36a8,8,0,0,0,.23-10.59Z"/><path d="M18,30a1,1,0,0,1-.71-.3L9.67,22H3a1,1,0,0,1-1-1H2V11a1,1,0,0,1,1-1H9.67l7.62-7.7a1,1,0,0,1,1.41,0A1,1,0,0,1,19,3V29A1,1,0,0,1,18,30ZM4,20h6.08a1,1,0,0,1,.71.3L17,26.57V5.43L10.79,11.7a1,1,0,0,1-.71.3H4Z"/></g>
-    <g transform="translate(11.00, 672.00) scale(0.4062)" fill="#ffffff"><path d="M24,24H6a2,2,0,0,1-2-2V10A2,2,0,0,1,6,8H24a2,2,0,0,1,2,2v1h1a2,2,0,0,1,2,2v6a2,2,0,0,1-2,2H26v1A2,2,0,0,1,24,24ZM6,10V22H24V19h3V13H24V10Z"/><path d="M11 9H19V23H11z" transform="rotate(90 15 16)"/></g>
+    <g transform="translate(9.75, 670.50) scale(0.4844)" fill="#ffffff"><path d="M24,24H6a2,2,0,0,1-2-2V10A2,2,0,0,1,6,8H24a2,2,0,0,1,2,2v1h1a2,2,0,0,1,2,2v6a2,2,0,0,1-2,2H26v1A2,2,0,0,1,24,24ZM6,10V22H24V19h3V13H24V10Z"/><path d="M11 9H19V23H11z" transform="rotate(90 15 16)"/></g>
 
     <!-- Clock & Date -->
     <text x="17.5" y="702" text-anchor="middle" class="sans" font-size="8.5" font-weight="600" fill="#ffffff">23:14</text>
