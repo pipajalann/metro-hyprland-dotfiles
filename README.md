@@ -131,13 +131,16 @@ Works on any **Arch / CachyOS** laptop or desktop. `install.sh` backs up existin
 ### One-Line Install
 
 ```bash
-# Quick install (clones/updates repo and runs install.sh)
+# Full install: auto-installs packages (pacman + AUR), configs, metro-core & system helpers
+curl -fsSL https://raw.githubusercontent.com/pipajalann/metro-hyprland-dotfiles/main/get.sh | bash -s -- --full
+
+# Configs + Rust metro-core only (if you prefer managing packages & system helpers yourself)
 curl -fsSL https://raw.githubusercontent.com/pipajalann/metro-hyprland-dotfiles/main/get.sh | bash
 
-# Preview detected hardware & apps first (no files modified)
-curl -fsSL https://raw.githubusercontent.com/pipajalann/metro-hyprland-dotfiles/main/get.sh | bash -s -- --dry-run
+# Preview everything --full would touch first (read-only, no files modified)
+curl -fsSL https://raw.githubusercontent.com/pipajalann/metro-hyprland-dotfiles/main/get.sh | bash -s -- --dry-run --full
 
-# Read-only health check
+# Read-only health check (binaries, fonts, input/uinput permissions, helpers, Tailscale)
 curl -fsSL https://raw.githubusercontent.com/pipajalann/metro-hyprland-dotfiles/main/get.sh | bash -s -- --check
 ```
 
@@ -148,13 +151,16 @@ curl -fsSL https://raw.githubusercontent.com/pipajalann/metro-hyprland-dotfiles/
 git clone https://github.com/pipajalann/metro-hyprland-dotfiles.git
 cd metro-hyprland-dotfiles
 
-# Read-only health check (binaries, fonts, Rust engine, Tailscale)
+# Read-only health check (binaries, fonts, permissions, Rust engine, Tailscale)
 ./install.sh --check
 
-# Preview detected hardware & apps (no files modified)
-./install.sh --dry-run
+# Preview detected hardware & planned actions (no files modified)
+./install.sh --dry-run --full
 
-# Install configs and compile native Rust metro-core
+# Recommended: full setup (pacman + AUR deps, configs, metro-core, uinput/hotspot/fprintd helpers)
+./install.sh --full
+
+# Or install only configs + Rust metro-core (use --deps to install packages without sudo system hooks)
 ./install.sh
 
 # Roll back to your latest ~/.config-backup-* snapshot anytime
@@ -164,20 +170,24 @@ cd metro-hyprland-dotfiles
 </details>
 
 <details>
-<summary><strong>Dependencies (Arch / CachyOS)</strong></summary>
+<summary><strong>Dependencies (Arch / CachyOS — Manual Reference)</strong></summary>
 
 ```bash
-# Core desktop & Rust toolchain
-sudo pacman -S hyprland quickshell hypridle hyprlock hyprsunset hyprpicker \
-  alacritty dolphin btop fastfetch fish rust
+# Core desktop, file picker & Rust toolchain
+sudo pacman -S --needed hyprland hypridle hyprlock hyprsunset hyprpicker \
+  alacritty dolphin kdialog btop fastfetch fish rust ttf-hack
 
-# Shell utilities & integrations
-sudo pacman -S brightnessctl wireplumber pipewire-pulse playerctl networkmanager \
-  power-profiles-daemon wl-clipboard grim slurp wf-recorder ffmpeg tesseract \
-  udisks2 iw imagemagick tailscale qrencode
+# Shell utilities, connectivity, capture, hotspot & fingerprint
+sudo pacman -S --needed brightnessctl wireplumber pipewire-pulse playerctl \
+  networkmanager bluez bluez-utils power-profiles-daemon udisks2 \
+  wl-clipboard grim slurp wf-recorder ffmpeg tesseract iw imagemagick \
+  qrencode zbar hostapd dnsmasq fprintd tailscale
+
+# AUR / third-party packages (quickshell is already in CachyOS official repos)
+paru -S --needed quickshell ttf-selawik songrec
 ```
 
-- **Fonts**: `Selawik` / `Selawik Light` (UI) · `Hack` (Monospace)
+> **Note**: `install.sh --full` installs all packages above automatically (checking `pacman` first, then `paru`/`yay` for AUR). Third-party package failures never abort config installation — see [Troubleshooting](#troubleshooting) below.
 
 </details>
 
@@ -256,11 +266,39 @@ sudo pacman -S brightnessctl wireplumber pipewire-pulse playerctl networkmanager
 
 ## Troubleshooting
 
-- **Shell does not start or fails after an update** — Check logs with `qs log -c metro --tail 40`, then do a clean restart: `qs kill -c metro; hyprctl eval 'hl.exec_cmd("quickshell -c metro")'`.
-- **Quickshell warns about Qt version mismatch** — Rebuild your `quickshell` package against the newly updated system Qt 6 libraries.
-- **Phone PWA does not show "Install app" or Camera mic fails** — Android Chrome requires valid HTTPS. Enable **MagicDNS** and **HTTPS Certificates** at `https://login.tailscale.com/admin/dns`, then click **ENABLE HTTPS (PWA)** inside **Action Center → Connect**.
+Because several features rely on third-party Arch/AUR packages and Linux kernel subsystems, `install.sh --full` treats third-party errors as **non-fatal** and prints a summary at the end. Run `./install.sh --check` anytime to pinpoint what is missing.
+
+### Shell & Quickshell
+
+- **Shell does not start or fails after an update** — Check logs with `qs log -c metro --tail 40`, then do a clean restart: `pkill -x quickshell; sleep 0.4; hyprctl eval 'hl.exec_cmd("quickshell -c metro")'`.
+- **Quickshell warns about Qt version mismatch** — Arch/CachyOS updated Qt 6 before `quickshell` was rebuilt. Rebuild it cleanly: `paru -S quickshell --rebuild` (or `yay -S quickshell --rebuild`).
 - **Laptop keyboard/touchpad stays locked after Stealth Lock** — Close and reopen the lid, or run `~/.config/quickshell/metro/scripts/remote-control.sh input unlock`.
-- **UI fonts look off** — Install `Selawik` and `Hack`, refresh the cache with `fc-cache -f`, and restart Quickshell.
+
+### Third-Party AUR & Optional Packages
+
+- **No AUR helper (`paru` / `yay`) or AUR build fails (`quickshell`, `ttf-selawik`, `songrec`)** — Install `paru` (or `yay`) first, then install each third-party package individually so one broken PKGBUILD does not block the rest:
+  ```bash
+  paru -S --needed quickshell
+  paru -S --needed ttf-selawik
+  paru -S --needed songrec
+  ```
+  - If `ttf-selawik` is temporarily down on AUR, the shell still works using your system sans-serif font; run `fc-cache -f` after installing `Selawik` + `ttf-hack`.
+  - If `songrec` fails to build, **Live Lyrics (LRCLIB)** still works normally — only microphone/audio fingerprinting (Shazam) requires `songrec`.
+- **File picker ("Choose" button) does nothing, or QR Scanner / Recording fails** — Install the missing utility directly: `sudo pacman -S --needed kdialog zbar wf-recorder ffmpeg` (`zenity` also works as a file picker fallback).
+
+### Permissions, Hardware & Services
+
+- **Touchscreen gestures, Virtual Keyboard (OSK), or Phone Remote Touchpad do not respond** — All three require `input` group membership and write access to `/dev/uinput`:
+  1. Verify with `groups | grep input` and `ls -l /dev/uinput` (should show `crw-rw---- ... input`).
+  2. If missing, apply manually and **log out & log back in once** (group changes do not apply to the current session):
+     ```bash
+     sudo usermod -aG input "$USER"
+     printf 'KERNEL=="uinput", MODE="0660", GROUP="input", OPTIONS+="static_node=uinput"\n' | sudo tee /etc/udev/rules.d/99-metro-uinput.rules
+     sudo modprobe uinput && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=uinput
+     ```
+- **Wi-Fi Hotspot fails to start or drops Wi-Fi** — Requires `hostapd`, `dnsmasq`, and `/usr/local/bin/metro-hotspot-ctl` (installed by `./install.sh --full`). Many single-radio Wi-Fi cards (e.g. Intel AC-9560) lock AP + STA to the **same channel/band** and disallow 5 GHz DFS channels for AP mode; connect your Wi-Fi to a 2.4 GHz or non-DFS channel, or switch Wi-Fi off before starting the hotspot.
+- **Fingerprint stops working after sleep/suspend or won't enroll** — Check sensor support with `fprintd-list "$USER"` (not all laptop readers have Linux `libfprint` drivers). If it works on boot but hangs after suspend, ensure `/etc/systemd/system-sleep/metro-fprintd-sleep` is installed (`./install.sh --full`) and restart `sudo systemctl restart fprintd`.
+- **Phone PWA does not show "Install app" or Camera mic fails** — Android Chrome requires valid HTTPS. Run `sudo tailscale up`, enable **MagicDNS** and **HTTPS Certificates** at `https://login.tailscale.com/admin/dns`, then click **ENABLE HTTPS (PWA)** inside **Action Center → Connect**.
 
 ---
 

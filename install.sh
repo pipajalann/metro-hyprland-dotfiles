@@ -5,17 +5,25 @@ REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DRY_RUN=0
 CHECK_ONLY=0
 RESTORE_MODE=0
+INSTALL_DEPS=0
+INSTALL_SYSTEM=0
+NEED_RELOGIN=0
+THIRD_PARTY_ISSUES=()
 
 for arg in "$@"; do
     case "$arg" in
         --dry-run|-n) DRY_RUN=1 ;;
         --check|-c) CHECK_ONLY=1 ;;
         --restore) RESTORE_MODE=1 ;;
+        --deps) INSTALL_DEPS=1 ;;
+        --full) INSTALL_DEPS=1; INSTALL_SYSTEM=1 ;;
         --help|-h)
-            echo "Usage: ./install.sh [--dry-run | --check | --restore]"
+            echo "Usage: ./install.sh [--deps | --full] [--dry-run | --check | --restore]"
             echo "Installs Desktop Metro UI (Hyprland 0.57+ Lua + Quickshell Metro + Rust metro-core)."
+            echo "  --deps     Auto-install Arch/CachyOS packages (pacman + AUR via paru/yay)."
+            echo "  --full     Run --deps + one-time system setup (input/uinput, hotspot, fprintd hook, services)."
             echo "  --dry-run  Preview detected hardware/apps and planned changes (no files modified)."
-            echo "  --check    Read-only health check for required & optional dependencies, fonts, and Tailscale."
+            echo "  --check    Read-only health check for required & optional dependencies, permissions, and Tailscale."
             echo "  --restore  Restore the latest ~/.config-backup-* snapshot."
             exit 0
             ;;
@@ -52,11 +60,11 @@ fi
 if [ "$CHECK_ONLY" -eq 1 ]; then
     log "Read-only system health check:"
     CORE_MISS=()
-    for bin in hyprland qs hypridle hyprlock hyprsunset brightnessctl wpctl pactl playerctl nmcli wl-copy wl-paste xdg-open udisksctl; do
+    for bin in hyprland qs hypridle hyprlock hyprsunset brightnessctl wpctl pactl playerctl nmcli bluetoothctl wl-copy wl-paste xdg-open udisksctl; do
         command -v "$bin" >/dev/null 2>&1 || CORE_MISS+=("$bin")
     done
     OPT_MISS=()
-    for bin in cargo grim slurp magick wf-recorder ffmpeg tesseract hyprpicker qrencode tailscale scrcpy; do
+    for bin in cargo grim slurp magick wf-recorder ffmpeg tesseract hyprpicker qrencode zbarimg hostapd dnsmasq fprintd-verify songrec tailscale scrcpy; do
         command -v "$bin" >/dev/null 2>&1 || OPT_MISS+=("$bin")
     done
     PICKER_FOUND="none"
@@ -67,8 +75,8 @@ if [ "$CHECK_ONLY" -eq 1 ]; then
     log "  File picker:       $PICKER_FOUND"
     if command -v fc-list >/dev/null 2>&1; then
         FC_FAMILIES="$(fc-list : family 2>/dev/null || true)"
-        SELAWIK_OK="$(printf '%s\n' "$FC_FAMILIES" | grep -iq 'Selawik' && echo 'OK' || echo 'missing')"
-        HACK_OK="$(printf '%s\n' "$FC_FAMILIES" | grep -iq 'Hack' && echo 'OK' || echo 'missing')"
+        SELAWIK_OK="$(printf '%s\n' "$FC_FAMILIES" | grep -i 'Selawik' >/dev/null && echo 'OK' || echo 'missing (AUR: ttf-selawik)')"
+        HACK_OK="$(printf '%s\n' "$FC_FAMILIES" | grep -i 'Hack' >/dev/null && echo 'OK' || echo 'missing (pacman: ttf-hack)')"
         log "  Fonts:             Selawik ($SELAWIK_OK), Hack ($HACK_OK)"
     fi
     if [ -x "$HOME/.local/bin/metro-core" ]; then
@@ -76,6 +84,14 @@ if [ "$CHECK_ONLY" -eq 1 ]; then
     else
         log "  Rust engine:       not compiled yet (~/.local/bin/metro-core)"
     fi
+    IN_INPUT_GRP="no (needed for touchscreen/OSK/touchpad)"
+    id -nG 2>/dev/null | grep -qw input && IN_INPUT_GRP="yes"
+    UINPUT_OK="no (needs /etc/udev/rules.d/99-metro-uinput.rules)"
+    [ -w /dev/uinput ] && UINPUT_OK="writable"
+    log "  Input permissions: input group=$IN_INPUT_GRP, /dev/uinput=$UINPUT_OK"
+    HS_CTL="$([ -x /usr/local/bin/metro-hotspot-ctl ] && echo 'installed' || echo 'missing (run --full)')"
+    FP_HOOK="$([ -x /etc/systemd/system-sleep/metro-fprintd-sleep ] && echo 'installed' || echo 'missing (run --full)')"
+    log "  System helpers:    metro-hotspot-ctl ($HS_CTL), fprintd sleep hook ($FP_HOOK)"
     if command -v tailscale >/dev/null 2>&1 && tailscale ip -4 >/dev/null 2>&1; then
         log "  Tailscale:         connected ($(tailscale ip -4 2>/dev/null | head -n1))"
     else
@@ -176,11 +192,13 @@ if [ -z "$PRIMARY_MONITOR" ]; then
 fi
 [ -z "$PRIMARY_MONITOR" ] && [ "$HAS_BATTERY" -eq 1 ] && PRIMARY_MONITOR="eDP-1"
 
-# Wi-Fi interface detection
+# Wi-Fi interface detection (skip virtual AP interface ap0)
 WIFI_IFACE=""
 for wdir in /sys/class/net/*/wireless; do
     if [ -e "$wdir" ]; then
-        WIFI_IFACE="$(basename "$(dirname "$wdir")")"
+        wname="$(basename "$(dirname "$wdir")")"
+        [ "$wname" = "ap0" ] && continue
+        WIFI_IFACE="$wname"
         break
     fi
 done
@@ -260,6 +278,183 @@ log "  Terminal:        $DETECTED_TERMINAL"
 log "  File Manager:    $DETECTED_FM"
 log "  Default Browser: $DETECTED_BROWSER"
 log "------------------------------------------------------------"
+
+# ============================================================================
+# Optional Step 0: Auto-Install Official & AUR Dependencies (--deps / --full)
+# Third-party package failures are non-fatal and reported with fallback steps.
+# ============================================================================
+install_dependencies() {
+    if ! command -v pacman >/dev/null 2>&1; then
+        log "Warning: pacman not found — skipping automatic package installation (Arch/CachyOS only)."
+        THIRD_PARTY_ISSUES+=("pacman unavailable: install dependencies manually from README.md")
+        return
+    fi
+
+    local OFFICIAL_PKGS=(
+        hyprland hypridle hyprlock hyprsunset hyprpicker
+        alacritty dolphin kdialog btop fastfetch fish
+        brightnessctl wireplumber pipewire-pulse playerctl
+        networkmanager bluez bluez-utils power-profiles-daemon udisks2
+        wl-clipboard grim slurp wf-recorder ffmpeg tesseract
+        iw imagemagick qrencode zbar hostapd dnsmasq fprintd
+        tailscale ttf-hack
+    )
+    local EXTRA_CANDIDATES=(quickshell ttf-selawik songrec)
+    local PACMAN_QUEUE=()
+    local AUR_QUEUE=()
+
+    for pkg in "${OFFICIAL_PKGS[@]}"; do
+        pacman -Qi "$pkg" >/dev/null 2>&1 || PACMAN_QUEUE+=("$pkg")
+    done
+    # Only queue 'rust' if neither system cargo nor rustup is already present (avoids rust/rustup conflict)
+    if ! command -v cargo >/dev/null 2>&1 && [ ! -x "$HOME/.cargo/bin/cargo" ]; then
+        PACMAN_QUEUE+=("rust")
+    fi
+    for pkg in "${EXTRA_CANDIDATES[@]}"; do
+        # Skip if already satisfied by -git package or manual font/binary install
+        if pacman -Qi "$pkg" >/dev/null 2>&1; then
+            continue
+        elif [ "$pkg" = "quickshell" ] && command -v qs >/dev/null 2>&1; then
+            continue
+        elif [ "$pkg" = "songrec" ] && command -v songrec >/dev/null 2>&1; then
+            continue
+        elif [ "$pkg" = "ttf-selawik" ] && command -v fc-list >/dev/null 2>&1 && (fc-list : family 2>/dev/null || true) | grep -i 'Selawik' >/dev/null; then
+            continue
+        elif pacman -Si "$pkg" >/dev/null 2>&1; then
+            PACMAN_QUEUE+=("$pkg")
+        else
+            AUR_QUEUE+=("$pkg")
+        fi
+    done
+
+    local AUR_HELPER=""
+    command -v paru >/dev/null 2>&1 && AUR_HELPER="paru"
+    [ -z "$AUR_HELPER" ] && command -v yay >/dev/null 2>&1 && AUR_HELPER="yay"
+
+    if [ "$DRY_RUN" -eq 1 ]; then
+        if [ "${#PACMAN_QUEUE[@]}" -gt 0 ]; then
+            log "[dry-run] Would install via pacman: ${PACMAN_QUEUE[*]}"
+        else
+            log "[dry-run] All official pacman packages are already installed."
+        fi
+        if [ "${#AUR_QUEUE[@]}" -gt 0 ]; then
+            if [ -n "$AUR_HELPER" ]; then
+                log "[dry-run] Would install via AUR ($AUR_HELPER): ${AUR_QUEUE[*]}"
+            else
+                log "[dry-run] Would skip AUR packages (no paru/yay found): ${AUR_QUEUE[*]}"
+            fi
+        else
+            log "[dry-run] All AUR packages (quickshell, ttf-selawik, songrec) already installed or in pacman repos."
+        fi
+        return
+    fi
+
+    if [ "${#PACMAN_QUEUE[@]}" -gt 0 ]; then
+        log "Installing official packages via pacman (${#PACMAN_QUEUE[@]} packages)..."
+        if [ -r /dev/tty ]; then
+            if ! sudo pacman -S --needed "${PACMAN_QUEUE[@]}" </dev/tty; then
+                log "Warning: pacman returned non-zero; continuing with config install."
+                THIRD_PARTY_ISSUES+=("pacman install incomplete — retry: sudo pacman -S --needed ${PACMAN_QUEUE[*]}")
+            fi
+        else
+            if ! sudo pacman -S --needed --noconfirm "${PACMAN_QUEUE[@]}"; then
+                log "Warning: pacman returned non-zero; continuing with config install."
+                THIRD_PARTY_ISSUES+=("pacman install incomplete — retry: sudo pacman -S --needed ${PACMAN_QUEUE[*]}")
+            fi
+        fi
+    else
+        log "All official pacman packages are already installed."
+    fi
+
+    if [ "${#AUR_QUEUE[@]}" -gt 0 ]; then
+        if [ -n "$AUR_HELPER" ]; then
+            log "Installing third-party AUR packages via $AUR_HELPER (${AUR_QUEUE[*]})..."
+            for apkg in "${AUR_QUEUE[@]}"; do
+                local ok=0
+                if [ -r /dev/tty ]; then
+                    "$AUR_HELPER" -S --needed "$apkg" </dev/tty && ok=1 || ok=0
+                else
+                    "$AUR_HELPER" -S --needed --noconfirm "$apkg" && ok=1 || ok=0
+                fi
+                if [ "$ok" -eq 0 ]; then
+                    log "Warning: AUR package '$apkg' failed to install (third-party upstream error)."
+                    THIRD_PARTY_ISSUES+=("AUR '$apkg' failed — retry later: $AUR_HELPER -S $apkg (see README Troubleshooting)")
+                fi
+            done
+        else
+            log "Warning: neither paru nor yay found — skipping AUR packages: ${AUR_QUEUE[*]}"
+            THIRD_PARTY_ISSUES+=("Install an AUR helper (paru or yay), then run: paru -S ${AUR_QUEUE[*]}")
+        fi
+    fi
+
+    command -v fc-cache >/dev/null 2>&1 && fc-cache -f >/dev/null 2>&1 || true
+}
+
+# ============================================================================
+# Optional Step 7: One-Time System Integration (--full)
+# Installs /dev/uinput permissions, hotspot & fprintd helpers, core services.
+# ============================================================================
+install_system_integration() {
+    local UDEV_RULE="/etc/udev/rules.d/99-metro-uinput.rules"
+    local HS_SRC="$REPO_DIR/system/bin/metro-hotspot-ctl"
+    local FP_SRC="$REPO_DIR/system/systemd/system-sleep/metro-fprintd-sleep"
+    local CORE_UNITS=(NetworkManager bluetooth power-profiles-daemon udisks2 tailscaled)
+
+    if [ "$DRY_RUN" -eq 1 ]; then
+        log "[dry-run] Would ensure user '$USER' is in 'input' group (for touchscreen/OSK/touchpad)"
+        log "[dry-run] Would install $UDEV_RULE and load uinput kernel module"
+        [ -f "$HS_SRC" ] && log "[dry-run] Would install $HS_SRC -> /usr/local/bin/metro-hotspot-ctl"
+        [ -f "$FP_SRC" ] && log "[dry-run] Would install $FP_SRC -> /etc/systemd/system-sleep/metro-fprintd-sleep"
+        log "[dry-run] Would enable available systemd services: ${CORE_UNITS[*]}"
+        return
+    fi
+
+    log "Applying one-time system integration (requires sudo)..."
+    if ! id -nG "$USER" 2>/dev/null | grep -qw input; then
+        if sudo usermod -aG input "$USER"; then
+            log "Added '$USER' to 'input' group (re-login required for OSK/touch gestures)."
+            NEED_RELOGIN=1
+        else
+            THIRD_PARTY_ISSUES+=("Failed adding '$USER' to input group — run: sudo usermod -aG input $USER")
+        fi
+    fi
+
+    if printf 'KERNEL=="uinput", MODE="0660", GROUP="input", OPTIONS+="static_node=uinput"\n' | sudo tee "$UDEV_RULE" >/dev/null; then
+        sudo modprobe uinput 2>/dev/null || true
+        sudo udevadm control --reload-rules 2>/dev/null || true
+        sudo udevadm trigger --name-match=uinput 2>/dev/null || true
+        log "Installed $UDEV_RULE"
+    else
+        THIRD_PARTY_ISSUES+=("Failed installing $UDEV_RULE (OSK & Remote Touchpad require /dev/uinput write access)")
+    fi
+
+    if [ -f "$HS_SRC" ]; then
+        if sudo install -Dm755 "$HS_SRC" /usr/local/bin/metro-hotspot-ctl; then
+            log "Installed /usr/local/bin/metro-hotspot-ctl"
+        else
+            THIRD_PARTY_ISSUES+=("Failed installing /usr/local/bin/metro-hotspot-ctl (Wi-Fi Hotspot helper)")
+        fi
+    fi
+
+    if [ -f "$FP_SRC" ]; then
+        if sudo install -Dm755 "$FP_SRC" /etc/systemd/system-sleep/metro-fprintd-sleep; then
+            log "Installed /etc/systemd/system-sleep/metro-fprintd-sleep"
+        else
+            THIRD_PARTY_ISSUES+=("Failed installing /etc/systemd/system-sleep/metro-fprintd-sleep (fingerprint sleep fix)")
+        fi
+    fi
+
+    for unit in "${CORE_UNITS[@]}"; do
+        if systemctl list-unit-files "${unit}.service" 2>/dev/null | grep -q "^${unit}\.service"; then
+            if ! systemctl is-enabled "${unit}.service" >/dev/null 2>&1; then
+                sudo systemctl enable --now "${unit}.service" >/dev/null 2>&1 || \
+                    THIRD_PARTY_ISSUES+=("Could not enable ${unit}.service — run: sudo systemctl enable --now ${unit}.service")
+            fi
+        fi
+    done
+}
+
+[ "$INSTALL_DEPS" -eq 1 ] && install_dependencies
 
 # 1. Back up existing user configs before copying
 backup_if_exists "$HOME/.config/hypr"
@@ -384,20 +579,32 @@ else
     fi
 fi
 
-# 5. Dependency check (informational)
+# 5. Optional system integration (--full)
+[ "$INSTALL_SYSTEM" -eq 1 ] && install_system_integration
+
+# 6. Dependency check (informational)
 MISSING=()
-for bin in hyprland qs hypridle hyprlock hyprsunset brightnessctl wpctl pactl playerctl nmcli wl-copy wl-paste grim slurp alacritty magick; do
+for bin in hyprland qs hypridle hyprlock hyprsunset brightnessctl wpctl pactl playerctl nmcli bluetoothctl wl-copy wl-paste grim slurp alacritty magick; do
     command -v "$bin" >/dev/null 2>&1 || MISSING+=("$bin")
 done
 
 if [ "${#MISSING[@]}" -gt 0 ]; then
     log "Warning: missing binaries: ${MISSING[*]}"
-    log "See README.md for installation commands."
+    log "Tip: run './install.sh --full' to auto-install packages, or see README.md#troubleshooting."
 else
     log "All core binaries detected."
 fi
 
-# 6. Hardware-tailored optional recommendations
+if [ "${#THIRD_PARTY_ISSUES[@]}" -gt 0 ]; then
+    log "------------------------------------------------------------"
+    log "Third-Party Install Warnings (non-fatal — configs still installed):"
+    for issue in "${THIRD_PARTY_ISSUES[@]}"; do
+        log "  [!] $issue"
+    done
+    log "See README.md (Third-Party Troubleshooting) for manual fixes."
+fi
+
+# 7. Hardware-tailored optional recommendations
 log "------------------------------------------------------------"
 log "Hardware-Tailored Notes:"
 if [ "$IS_THINKPAD" -eq 1 ]; then
@@ -423,5 +630,9 @@ log "------------------------------------------------------------"
 if [ "$DRY_RUN" -eq 1 ]; then
     log "Dry run complete. No files were changed."
 else
-    log "Done! Reload Hyprland with 'hyprctl reload' or log out and back in."
+    if [ "$NEED_RELOGIN" -eq 1 ]; then
+        log "Done! Log out and log back in once so 'input' group permissions take effect."
+    else
+        log "Done! Reload Hyprland with 'hyprctl reload' or log out and back in."
+    fi
 fi
