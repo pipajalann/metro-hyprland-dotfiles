@@ -22,10 +22,11 @@
 
 ## 3. Native Rust Engine (`metro-core/` → `~/.local/bin/metro-core`, v1.3.0)
 
-Single LTO-stripped multi-call binary (**`1.4 MB`**, **25 subcommands**, **zero external crates**, **zero static OpenSSL linkage**, **0 `.py` files and 0 Python runtime calls** across the entire desktop shell):
+Single LTO-stripped multi-call binary (**`1.4 MB`**, **26 subcommands**, **zero external crates**, **zero static OpenSSL linkage**, **0 `.py` files and 0 Python runtime calls** across the entire desktop shell):
 
 - **Daemons & Realtime**:
-  - `touch_gestures.rs` — Raw Linux `input_event` MT Protocol B frames from `/dev/input/event*` (ELAN touchscreen), edge & anti-pinch 2-finger swipes, auto-suppressed during Stealth Lock.
+  - `touch_gestures.rs` — Raw Linux `input_event` MT Protocol B frames from `/dev/input/event*` (ELAN touchscreen), edge & anti-pinch 2-finger swipes, auto-suppressed during Stealth Lock, guarded by `PR_SET_PDEATHSIG(SIGTERM)`.
+  - `osk_kbd.rs` — On-demand Linux `/dev/uinput` virtual keyboard powering `MetroOsk.qml` (`0 MB` RAM when closed, `PR_SET_PDEATHSIG(SIGTERM)` + clean `UI_DEV_DESTROY` on exit).
   - `hw_watch.rs` — `/proc` webcam scanner, concurrent `pactl` mic capture detection, and removable USB drive mount/safe-eject.
   - `audio_spectrum.rs` — 16 kHz `s16le` `parec` monitor capture + 512-point radix-2 FFT with adaptive gain and 28 logarithmic bands.
 - **Remote, Phone PWA & Transfer Servers**:
@@ -62,7 +63,7 @@ Single LTO-stripped multi-call binary (**`1.4 MB`**, **25 subcommands**, **zero 
 - **`components/common/`**: Reusable 0px Metro primitives (`MetroTile`, `FlipTile`, `AppSlotTile`, `MetroAppIcon`, `MetroSwitch`, `MetroContextMenu`).
 - **`components/shell/`**: Always-ready desktop surfaces (`RightTaskbar`, `TaskbarWindowPopup`, `StartScreenView`, `SettingsView`, `MetroDesktopHome`, `MetroLockscreen`, `MetroNotifications`, `MetroPolkitAgent`, `AltTabSwitcher`).
 - **`components/flyouts/`**: Right-edge panels (`ActionCenter`, `WifiFlyout`, `BluetoothFlyout`, `HotspotFlyout`, `AudioFlyout`, `ClipboardFlyout`, `NotesFlyout`, `NotificationsFlyout`, `PortsFlyout`, `DisplayFlyout`, `CompanionFlyout`, `SystemTrayFlyout`).
-- **`components/modals/`**: Modals & capture overlays (`PowerMenuModal`, `KeybindsModal`, `SecurityModal`, `CacheCleanerModal`, `SnapLayoutModal`, `FileShareModal`, `TranslateModal`, `QrScanModal`, `TileEditorModal`, `MetroSnipFreeze`, `MetroScreenshotEditor`, `MetroScrollCapture`, `MetroPartyMode`).
+- **`components/modals/`**: Modals & capture overlays (`PowerMenuModal`, `KeybindsModal`, `SecurityModal`, `CacheCleanerModal`, `SnapLayoutModal`, `FileShareModal`, `TranslateModal`, `QrScanModal`, `TileEditorModal`, `AvatarCropModal`, `MetroOsk`, `MetroSnipFreeze`, `MetroScreenshotEditor`, `MetroScrollCapture`, `MetroPartyMode`).
 
 ### Shell Wrapper Scripts (`scripts/`)
 All runtime QML flyouts, services, and modals call `metro-core` directly (**zero `.py` scripts, zero Python runtime calls**). Thin Bash wrappers handle systemd/Hyprland/CLI glue:

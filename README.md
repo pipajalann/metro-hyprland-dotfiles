@@ -77,7 +77,7 @@ Unlike traditional desktop rices that stop at the laptop screen, **Desktop Metro
 ## Features
 
 - **Pure Flat Metro Design** — `0px` corner radius, zero blur/shadow overhead, **100% verbatim IBM Carbon Icons (`32×32`)**, customizable shell opacity (`40–100%`), Dark/Light themes, custom accents, and shell-only Monochrome Mode.
-- **Right Vertical Taskbar** — `52px` auto-hide bar with Start button, **Windows-style hover window switcher** for grouped apps (`2+` windows), animated 3-sheet stacked workspace switcher, borderless red privacy/kill-switch icons (Cam, Remote, Rec, Mic), USB tray, and Carbon battery.
+- **Vertical Taskbar (Right / Left)** — `52px` auto-hide bar (switchable **Right / Left** in Settings for left-handed ergonomics, mirroring all 11 flyouts and opposing toast corners) with Start button, **Windows-style hover window switcher** for grouped apps (`2+` windows), animated 3-sheet stacked workspace switcher, borderless red privacy/kill-switch icons (Cam, Remote, Rec, Mic), USB tray, optional Touch Keyboard toggle, and Carbon battery.
 - **Desktop Home & Lockscreen** — Minimalist click-through Desktop Home (clock, weather, media thumbnail — auto-hides whenever any window is open), Dolphin right-click *Set as Metro Wallpaper*, and a **2-stage Windows-style slide-up Lockscreen** (`WlSessionLock` + PAM + Fingerprint + Profile Photo) matched 1:1 with the `greetd` boot greeter.
 - **Action Center & Connectivity** — Merged Brightness ↔ Night Light slider, 150% headset volume boost, smart Wi-Fi auto-rescan, quiet Bluetooth known-device A2DP auto-connect, 1-click guided Tailscale + HTTPS setup for **Metro Companion**, AC ↔ Battery auto-power switching, custom startup sound, and `400ms` touchscreen long-press everywhere.
 - **Hyprland 0.57+ Lua** — Directional workspace animations (`Super + 1/2` horizontal, `Super + 3/4` vertical), Auto Game Mode (iGPU boost + 0 gaps/animations + DND), Zen Mode, smart workspace compaction, and `cursor.no_warps = true`.
@@ -89,16 +89,16 @@ Unlike traditional desktop rices that stop at the laptop screen, **Desktop Metro
 
 ## Rust Engine
 
-All always-on daemons, flyout helpers, capture stitchers, and Tailscale streaming servers compile into a **single `1.4 MB` zero-crate Rust binary** (`~/.local/bin/metro-core`) with **25 subcommands** and **zero Python runtime dependencies**.
+All always-on daemons, flyout helpers, capture stitchers, virtual input backends, and Tailscale streaming servers compile into a **single `1.4 MB` zero-crate Rust binary** (`~/.local/bin/metro-core`) with **26 subcommands** and **zero Python runtime dependencies**.
 
 It links only against `libc`, `libm`, and `libgcc_s`, loading OpenSSL dynamically via `dlopen` when TLS is active so Arch/CachyOS rolling updates never break the binary.
 
 <details>
-<summary><strong>View all 25 subcommands &amp; verified benchmarks (ThinkPad T490)</strong></summary>
+<summary><strong>View all 26 subcommands &amp; verified benchmarks (ThinkPad T490)</strong></summary>
 
 <br />
 
-- **Always-On Daemons** (`touch-gestures`, `hw-watch`, `audio-spectrum`) — Raw evdev MT Protocol B (**19.6×** faster, ~1–2 MB RSS), parallel PipeWire/USB scanner (**7.5×** faster), 512-pt radix-2 FFT visualizer.
+- **Always-On Daemons &amp; Virtual Input** (`touch-gestures`, `osk-kbd`, `hw-watch`, `audio-spectrum`) — Raw evdev MT Protocol B (**19.6×** faster, ~1–2 MB RSS), on-demand `/dev/uinput` **Metro Virtual Keyboard** (`0 MB` idle when closed), parallel PipeWire/USB scanner (**7.5×** faster), 512-pt radix-2 FFT visualizer.
 - **Clipboard, Notes & Capture** (`clip-store`, `notes`, `translate`, `qr-scan`, `album-colors`, `scroll-stitch`) — `clip-store` (**30–51×** faster, 1.4–7 ms), atomic Quick Notes + checklists, EN ↔ ID Translate, screen QR Reader, `album-colors` (**56.3×** faster, 6 ms), raw PPM scroll stitcher.
 - **Tailscale Remote & Phone PWA** (`companion`, `screen-stream`, `cam-stream`, `file-share`) — Installable single-origin HTTPS **Metro Companion PWA (`:8764`)** with Android `share_target`, Media/Volume, Clipboard, Upload, Open URL, Quick Actions, and zero-login proxy to 30 FPS H.264 fMP4 PiP Screen View (`/screen/`) & 720p 2-way Intercom (`/cam/`); 4 GB LAN File Drop QR.
 - **Connectivity & Audio** (`wifi-connect`, `bt-helper`, `hotspot-helper`, `audio-helper`, `ports-helper`) — `audio-helper` (**4.4×** faster, 51 ms), `ports-helper` (**5.3–6.8×** faster, 18–22 ms), POSIX PTY Bluetooth agent (`auto-connect` + `--repair`), Hotspot telemetry & QR.
@@ -202,7 +202,7 @@ sudo pacman -S brightnessctl wireplumber pipewire-pulse playerctl networkmanager
 ├── install.sh                    # Hardware-aware installer & Rust builder
 ├── sync.sh                       # Pull sanitized live ~/.config into repo
 ├── .github/workflows/ci.yml      # GitHub Actions CI (cargo test/build + bash -n)
-├── metro-core/                   # Zero-crate Rust engine v1.3.0 (25 subcommands)
+├── metro-core/                   # Zero-crate Rust engine v1.3.0 (26 subcommands)
 │   ├── Cargo.toml
 │   └── src/                      # Daemons, helpers, streaming servers & web UIs
 ├── config/

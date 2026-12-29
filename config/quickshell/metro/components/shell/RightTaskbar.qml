@@ -1053,6 +1053,41 @@ PanelWindow {
                 }
             }
 
+            // Touch Virtual Keyboard Icon (visible only when Touchscreen & Touch Keyboard are ON)
+            Rectangle {
+                id: oskTray
+                visible: ThemeState.showTouchKeyboard
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: 44
+                height: 30
+                radius: 0
+                color: ThemeState.oskOpen
+                    ? ThemeState.hiAccent
+                    : (oskTrayMouse.containsMouse ? ThemeState.surface2 : "transparent")
+
+                Image {
+                    anchors.centerIn: parent
+                    width: 19
+                    height: 19
+                    sourceSize: Qt.size(38, 38)
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                    source: MetroIcons.glyph(
+                        "keyboard",
+                        ThemeState.oskOpen ? ThemeState.hiAccentText : ThemeState.text
+                    )
+                }
+
+                MouseArea {
+                    id: oskTrayMouse
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onContainsMouseChanged: bar.tipFor(oskTray, ThemeState.oskOpen ? "Hide Touch Keyboard" : "Touch Keyboard", containsMouse)
+                    onClicked: ThemeState.toggleOsk()
+                }
+            }
+
             // Workspace Page Switcher Icon (IBM Carbon WatsonHealthStackedScrolling_1 — 3 animated sheets)
             Rectangle {
                 id: wsBadge

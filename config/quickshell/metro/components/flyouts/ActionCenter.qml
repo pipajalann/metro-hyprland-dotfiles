@@ -44,7 +44,14 @@ PanelWindow {
         else if (t === 5) SystemState.toggleKeepAwake();
         else if (t === 6) SystemState.cyclePowerProfile();
         else if (t === 7) { if (openSub) ThemeState.toggleNotifications(); else ThemeState.toggleDnd(); }
-        else if (t === 8) ThemeState.toggleClipboard();
+        else if (t === 8) {
+            if (ThemeState.showTouchKeyboard) {
+                if (openSub) ThemeState.toggleClipboard();
+                else ThemeState.toggleOsk();
+            } else {
+                ThemeState.toggleClipboard();
+            }
+        }
         else if (t === 9) ThemeState.toggleConnect();
         else if (t === 10) ThemeState.togglePorts();
         else if (t === 11) { ThemeState.closeActionCenter(); ThemeState.openTheme(); }
@@ -1229,12 +1236,42 @@ PanelWindow {
                     }
 
                     QuickTile {
-                        title: "Clipboard"
+                        title: ThemeState.showTouchKeyboard ? "Keyboard" : "Clipboard"
                         keyFocused: panel.kbFocus === 10
-                        active: false
-                        glyphName: "clipboard"
-                        onClicked: ThemeState.toggleClipboard()
-                        onRightClicked: ThemeState.toggleClipboard()
+                        subTitle: ThemeState.showTouchKeyboard ? (ThemeState.oskOpen ? "Open" : "Touch") : ""
+                        active: ThemeState.showTouchKeyboard ? ThemeState.oskOpen : false
+                        glyphName: ThemeState.showTouchKeyboard ? "keyboard" : "clipboard"
+                        onClicked: {
+                            if (ThemeState.showTouchKeyboard) ThemeState.toggleOsk();
+                            else ThemeState.toggleClipboard();
+                        }
+                        onRightClicked: function(gx, gy) {
+                            if (ThemeState.showTouchKeyboard) {
+                                ctxMenu.open(gx, gy, [
+                                    {
+                                        label: "Open Clipboard",
+                                        action: function() { ThemeState.toggleClipboard(); }
+                                    },
+                                    {
+                                        label: "Disable Keyboard button",
+                                        action: function() { ThemeState.setTouchKeyboardEnabled(false); }
+                                    }
+                                ]);
+                            } else if (ThemeState.touchscreenEnabled) {
+                                ctxMenu.open(gx, gy, [
+                                    {
+                                        label: "Open Clipboard",
+                                        action: function() { ThemeState.toggleClipboard(); }
+                                    },
+                                    {
+                                        label: "Enable Keyboard button",
+                                        action: function() { ThemeState.setTouchKeyboardEnabled(true); }
+                                    }
+                                ]);
+                            } else {
+                                ThemeState.toggleClipboard();
+                            }
+                        }
                     }
 
                     QuickTile {

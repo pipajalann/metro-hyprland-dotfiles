@@ -21,6 +21,9 @@ Singleton {
     property string taskbarPosition: "right" // "right" | "left"
     readonly property bool taskbarOnLeft: taskbarPosition === "left"
     property bool touchscreenEnabled: true
+    property bool touchKeyboardEnabled: true
+    readonly property bool showTouchKeyboard: touchscreenEnabled && touchKeyboardEnabled
+    property bool oskOpen: false
     property bool autoPowerSwitch: true
     property bool nightLightEnabled: false
     property int nightLightTemp: 4000
@@ -564,6 +567,7 @@ Singleton {
                     if (typeof parsed.autoHideTaskbar === "boolean") root.autoHideTaskbar = parsed.autoHideTaskbar;
                     if (parsed.taskbarPosition === "left" || parsed.taskbarPosition === "right") root.taskbarPosition = parsed.taskbarPosition;
                     if (typeof parsed.touchscreenEnabled === "boolean") root.touchscreenEnabled = parsed.touchscreenEnabled;
+                    if (typeof parsed.touchKeyboardEnabled === "boolean") root.touchKeyboardEnabled = parsed.touchKeyboardEnabled;
                     if (typeof parsed.autoPowerSwitch === "boolean") root.autoPowerSwitch = parsed.autoPowerSwitch;
                     if (typeof parsed.nightLightEnabled === "boolean") root.nightLightEnabled = parsed.nightLightEnabled;
                     if (typeof parsed.nightLightTemp === "number" && parsed.nightLightTemp >= 2500 && parsed.nightLightTemp <= 6000) root.nightLightTemp = Math.round(parsed.nightLightTemp);
@@ -622,6 +626,7 @@ Singleton {
             autoHideTaskbar: root.autoHideTaskbar,
             taskbarPosition: root.taskbarPosition,
             touchscreenEnabled: root.touchscreenEnabled,
+            touchKeyboardEnabled: root.touchKeyboardEnabled,
             autoPowerSwitch: root.autoPowerSwitch,
             nightLightEnabled: root.nightLightEnabled,
             nightLightTemp: root.nightLightTemp,
@@ -716,9 +721,37 @@ Singleton {
             return;
         }
         touchscreenEnabled = next;
+        if (!next) oskOpen = false;
         syncHyprTouchscreen();
         saveState();
         showToast(next ? "Touchscreen ON" : "Touchscreen OFF");
+    }
+
+    function setTouchKeyboardEnabled(enabled) {
+        const next = !!enabled;
+        if (touchKeyboardEnabled === next) return;
+        touchKeyboardEnabled = next;
+        if (!next) oskOpen = false;
+        saveState();
+        showToast(next ? "Touch Keyboard ON" : "Touch Keyboard OFF");
+    }
+
+    function toggleOsk() {
+        if (oskOpen) {
+            oskOpen = false;
+        } else {
+            openOsk();
+        }
+    }
+
+    function openOsk() {
+        if (screenLocked) return;
+        closeAllFlyouts("");
+        oskOpen = true;
+    }
+
+    function closeOsk() {
+        oskOpen = false;
     }
 
     // === Night Light (hyprsunset — 0 MB RAM when OFF) ===
@@ -1950,6 +1983,8 @@ Singleton {
         fileShareOpen = false;
         scrollCaptureOpen = false;
         securityModalOpen = false;
+        avatarCropOpen = false;
+        oskOpen = false;
         altTabOpen = false;
         screenLocked = true;
     }

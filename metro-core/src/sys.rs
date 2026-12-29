@@ -76,6 +76,14 @@ unsafe extern "C" {
     fn ptsname_r(fd: i32, buf: *mut u8, buflen: usize) -> i32;
     fn read(fd: i32, buf: *mut std::ffi::c_void, count: usize) -> isize;
     fn write(fd: i32, buf: *const std::ffi::c_void, count: usize) -> isize;
+    fn prctl(option: i32, arg2: usize, arg3: usize, arg4: usize, arg5: usize) -> i32;
+}
+
+pub fn die_with_parent() {
+    unsafe {
+        // PR_SET_PDEATHSIG (1) -> SIGTERM (15) so child daemons never outlive Quickshell
+        let _ = prctl(1, 15, 0, 0, 0);
+    }
 }
 
 extern "C" fn handle_stop_signal(_sig: i32) {

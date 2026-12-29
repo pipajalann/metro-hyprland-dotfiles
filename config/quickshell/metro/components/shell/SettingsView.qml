@@ -42,7 +42,7 @@ Item {
         const k = activeKey;
         if (k === "look") return 5;
         if (k === "wallpaper") return (wallpaperGallery && wallpaperGallery.length > 0) ? 6 : 5;
-        if (k === "shell") return 11;
+        if (k === "shell") return 12;
         if (k === "security") return 4;
         if (k === "keybinds") return 1;
         return 0;
@@ -108,8 +108,9 @@ Item {
             if (row === 6) return { count: 2, immediate: true, current: SystemState.batteryCare85 ? 0 : 1 };
             if (row === 7) return { count: 2, immediate: true, current: ThemeState.autoPowerSwitch ? 0 : 1 };
             if (row === 8) return { count: 2, immediate: true, current: ThemeState.touchscreenEnabled ? 0 : 1 };
-            if (row === 9) return { count: ThemeState.startupSoundPath.length > 0 ? 3 : 2, immediate: false, current: 0 };
-            if (row === 10) return { count: 1, immediate: false, current: 0 };
+            if (row === 9) return { count: 2, immediate: true, current: ThemeState.touchKeyboardEnabled ? 0 : 1 };
+            if (row === 10) return { count: ThemeState.startupSoundPath.length > 0 ? 3 : 2, immediate: false, current: 0 };
+            if (row === 11) return { count: 1, immediate: false, current: 0 };
         } else if (k === "security") {
             if (row === 0) return { count: ThemeState.avatarPath.length > 0 ? 3 : 2, immediate: false, current: 0 };
             return { count: 1, immediate: false, current: 0 };
@@ -176,12 +177,14 @@ Item {
                 ThemeState.setAutoPowerSwitch(col === 0);
             } else if (row === 8) {
                 ThemeState.setTouchscreenEnabled(col === 0);
-            } else if (row === 9 && fromEnter) {
+            } else if (row === 9) {
+                ThemeState.setTouchKeyboardEnabled(col === 0);
+            } else if (row === 10 && fromEnter) {
                 const hasSnd = ThemeState.startupSoundPath.length > 0;
                 if (col === 0) ThemeState.pickStartupSound();
                 else if (hasSnd && col === 1) ThemeState.playStartupSound(true);
                 else ThemeState.setStartupSound("");
-            } else if (row === 10 && fromEnter) {
+            } else if (row === 11 && fromEnter) {
                 ThemeState.toggleCacheCleaner();
             }
         } else if (k === "security" && fromEnter) {
@@ -1395,26 +1398,42 @@ Item {
                         }
 
                         SettingRow {
-                            label: "startup sound"
+                            label: "touch keyboard"
                             focused: view.isRowFocused(9)
+
+                            SegButton {
+                                text: "ON"
+                                active: ThemeState.touchKeyboardEnabled
+                                onClicked: { view.focusInContent = true; view.focusedRow = 9; view.focusedCol = 0; ThemeState.setTouchKeyboardEnabled(true); }
+                            }
+                            SegButton {
+                                text: "OFF"
+                                active: !ThemeState.touchKeyboardEnabled
+                                onClicked: { view.focusInContent = true; view.focusedRow = 9; view.focusedCol = 1; ThemeState.setTouchKeyboardEnabled(false); }
+                            }
+                        }
+
+                        SettingRow {
+                            label: "startup sound"
+                            focused: view.isRowFocused(10)
 
                             SegButton {
                                 text: "CHOOSE"
                                 active: ThemeState.startupSoundPath.length > 0
-                                keyFocused: view.isCellFocused(9, 0)
-                                onClicked: { view.focusInContent = true; view.focusedRow = 9; view.focusedCol = 0; ThemeState.pickStartupSound(); }
+                                keyFocused: view.isCellFocused(10, 0)
+                                onClicked: { view.focusInContent = true; view.focusedRow = 10; view.focusedCol = 0; ThemeState.pickStartupSound(); }
                             }
                             SegButton {
                                 visible: ThemeState.startupSoundPath.length > 0
                                 text: "TEST"
-                                keyFocused: view.isCellFocused(9, 1)
-                                onClicked: { view.focusInContent = true; view.focusedRow = 9; view.focusedCol = 1; ThemeState.playStartupSound(true); }
+                                keyFocused: view.isCellFocused(10, 1)
+                                onClicked: { view.focusInContent = true; view.focusedRow = 10; view.focusedCol = 1; ThemeState.playStartupSound(true); }
                             }
                             SegButton {
                                 text: "OFF"
                                 active: ThemeState.startupSoundPath.length === 0
-                                keyFocused: view.isCellFocused(9, ThemeState.startupSoundPath.length > 0 ? 2 : 1)
-                                onClicked: { view.focusInContent = true; view.focusedRow = 9; view.focusedCol = ThemeState.startupSoundPath.length > 0 ? 2 : 1; ThemeState.setStartupSound(""); }
+                                keyFocused: view.isCellFocused(10, ThemeState.startupSoundPath.length > 0 ? 2 : 1)
+                                onClicked: { view.focusInContent = true; view.focusedRow = 10; view.focusedCol = ThemeState.startupSoundPath.length > 0 ? 2 : 1; ThemeState.setStartupSound(""); }
                             }
                             Text {
                                 visible: ThemeState.startupSoundPath.length > 0
@@ -1434,12 +1453,12 @@ Item {
 
                         SettingRow {
                             label: "cache cleaner"
-                            focused: view.isRowFocused(10)
+                            focused: view.isRowFocused(11)
 
                             SegButton {
                                 text: "OPEN"
-                                keyFocused: view.isCellFocused(10, 0)
-                                onClicked: { view.focusInContent = true; view.focusedRow = 10; view.focusedCol = 0; ThemeState.toggleCacheCleaner(); }
+                                keyFocused: view.isCellFocused(11, 0)
+                                onClicked: { view.focusInContent = true; view.focusedRow = 11; view.focusedCol = 0; ThemeState.toggleCacheCleaner(); }
                             }
                         }
                     }

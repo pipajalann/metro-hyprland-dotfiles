@@ -233,6 +233,10 @@ ShellRoot {
             ThemeState.openAvatarCrop(path);
         }
 
+        function toggleOsk(): void {
+            ThemeState.toggleOsk();
+        }
+
         function setStartupSound(path: string): void {
             ThemeState.setStartupSound(path);
         }
@@ -474,6 +478,12 @@ ShellRoot {
         id: avatarCropLoader
         active: ThemeState.avatarCropOpen
         source: "components/modals/AvatarCropModal.qml"
+    }
+
+    Loader {
+        id: oskLoader
+        active: ThemeState.oskOpen
+        source: "components/modals/MetroOsk.qml"
     }
 
     // =====================================================

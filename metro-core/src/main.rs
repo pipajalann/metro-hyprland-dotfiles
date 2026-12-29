@@ -15,6 +15,7 @@ mod hw_watch;
 mod json;
 mod notes_store;
 mod notif_focus;
+mod osk_kbd;
 mod ports_helper;
 mod qr_scan;
 mod screen_stream;
@@ -41,7 +42,7 @@ fn print_usage() {
            wifi-connect     bt-helper         display-helper    security-helper\n  \
            weather          file-share        album-colors      scroll-stitch\n  \
            hotspot-helper   notes             translate         qr-scan\n  \
-           companion",
+           companion        osk-kbd",
         env!("CARGO_PKG_VERSION")
     );
 }
@@ -82,6 +83,7 @@ fn main() {
         "translate" => translate::run(rest),
         "qr-scan" => qr_scan::run(rest),
         "companion" => companion::run(rest),
+        "osk-kbd" => osk_kbd::run(rest),
         "--version" | "-V" => println!("metro-core {}", env!("CARGO_PKG_VERSION")),
         "--help" | "-h" => print_usage(),
         _ => {

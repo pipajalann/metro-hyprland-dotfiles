@@ -102,6 +102,9 @@ fn sleep_interruptible(total_ms: u64) {
 
 pub fn run(args: &[String]) {
     let probe_only = args.iter().any(|a| a == "--probe");
+    if !probe_only {
+        sys::die_with_parent();
+    }
     sys::install_stop_handlers();
 
     while !sys::STOP_REQUESTED.load(Ordering::SeqCst) {

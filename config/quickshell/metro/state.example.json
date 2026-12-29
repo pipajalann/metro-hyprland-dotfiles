@@ -5,6 +5,7 @@
   "autoHideTaskbar": true,
   "taskbarPosition": "right",
   "touchscreenEnabled": false,
+  "touchKeyboardEnabled": true,
   "nightLightEnabled": false,
   "nightLightTemp": 4000,
   "hotspotAutoOff": true,
