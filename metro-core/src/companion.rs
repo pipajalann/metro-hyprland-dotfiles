@@ -1,5 +1,6 @@
 use crate::http_tls::{self, ConnStream};
 use crate::json::{self, Json};
+use crate::osk_kbd::{self, VirtualKeyboard};
 use crate::sha256;
 use crate::sys;
 use std::ffi::c_void;
@@ -182,32 +183,97 @@ impl Drop for VirtualMouse {
 
 fn handle_touchpad_event(
     mouse_slot: &Arc<Mutex<Option<VirtualMouse>>>,
+    kbd_slot: &Arc<Mutex<Option<VirtualKeyboard>>>,
     parsed: &Json,
 ) -> Result<(), String> {
     let kind = parsed.get("type").and_then(|v| v.as_str()).unwrap_or("");
-    let mut guard = mouse_slot.lock().unwrap();
-    if guard.is_none() {
-        *guard = Some(VirtualMouse::open()?);
-    }
-    let m = guard.as_mut().unwrap();
     match kind {
-        "move" => {
-            let dx = parsed.get("dx").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
-            let dy = parsed.get("dy").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
-            m.move_rel(dx, dy)
+        "move" | "click" | "scroll" => {
+            let mut guard = mouse_slot.lock().unwrap();
+            if guard.is_none() {
+                *guard = Some(VirtualMouse::open()?);
+            }
+            let m = guard.as_mut().unwrap();
+            match kind {
+                "move" => {
+                    let dx = parsed.get("dx").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
+                    let dy = parsed.get("dy").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
+                    m.move_rel(dx, dy)
+                }
+                "click" => {
+                    let btn = match parsed.get("button").and_then(|v| v.as_str()).unwrap_or("left") {
+                        "right" => BTN_RIGHT,
+                        "middle" => BTN_MIDDLE,
+                        _ => BTN_LEFT,
+                    };
+                    m.click(btn)
+                }
+                "scroll" => {
+                    let dx = parsed.get("dx").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
+                    let dy = parsed.get("dy").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
+                    m.scroll(dx, dy)
+                }
+                _ => unreachable!(),
+            }
         }
-        "click" => {
-            let btn = match parsed.get("button").and_then(|v| v.as_str()).unwrap_or("left") {
-                "right" => BTN_RIGHT,
-                "middle" => BTN_MIDDLE,
-                _ => BTN_LEFT,
-            };
-            m.click(btn)
+        "key" => {
+            let key_name = parsed
+                .get("key")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .trim()
+                .to_uppercase();
+            let code = osk_kbd::key_from_name(&key_name)
+                .ok_or_else(|| format!("Unsupported key: {}", key_name))?;
+            let mod_name = parsed
+                .get("mod")
+                .and_then(|v| v.as_str())
+                .unwrap_or("")
+                .trim()
+                .to_uppercase();
+            let mut guard = kbd_slot.lock().unwrap();
+            if guard.is_none() {
+                *guard = Some(VirtualKeyboard::open()?);
+            }
+            let k = guard.as_mut().unwrap();
+            if !mod_name.is_empty() {
+                if let Some(mc) = osk_kbd::mod_code(&mod_name) {
+                    return k.combo(&[mc], code);
+                }
+            }
+            k.tap(code)
         }
-        "scroll" => {
-            let dx = parsed.get("dx").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
-            let dy = parsed.get("dy").and_then(|v| v.as_i64()).unwrap_or(0) as i32;
-            m.scroll(dx, dy)
+        "text" => {
+            let text = parsed.get("text").and_then(|v| v.as_str()).unwrap_or("");
+            let with_enter = parsed.get("enter").and_then(|v| v.as_bool()).unwrap_or(false);
+            if text.len() > 2048 {
+                return Err("Text too long".into());
+            }
+            let mut guard = kbd_slot.lock().unwrap();
+            if guard.is_none() {
+                *guard = Some(VirtualKeyboard::open()?);
+            }
+            let k = guard.as_mut().unwrap();
+            if !text.is_empty() {
+                let all_ascii_typable = text.chars().all(|c| osk_kbd::ascii_char_to_key(c).is_some());
+                if all_ascii_typable {
+                    k.type_ascii(text)?;
+                } else {
+                    // Non-ASCII fallback: paste via Wayland clipboard + Ctrl+V
+                    let _ = sys::run_cmd("wl-copy", &[], Some(text.as_bytes()), 2000);
+                    thread::sleep(Duration::from_millis(25));
+                    if let (Some(ctrl), Some(v_key)) = (osk_kbd::mod_code("CTRL"), osk_kbd::key_from_name("V")) {
+                        k.combo(&[ctrl], v_key)?;
+                    }
+                }
+            }
+            if with_enter {
+                if let Some(ent) = osk_kbd::key_from_name("ENTER") {
+                    thread::sleep(Duration::from_millis(12));
+                    k.tap(ent)?;
+                }
+            }
+            Ok(())
         }
         _ => Err("Unknown touchpad event".into()),
     }
@@ -1090,6 +1156,7 @@ fn handle_client(
     auth: Arc<AuthConfig>,
     limiter: Arc<Mutex<LoginLimiter>>,
     vmouse: Arc<Mutex<Option<VirtualMouse>>>,
+    vkbd: Arc<Mutex<Option<VirtualKeyboard>>>,
     is_https: bool,
     shutdown_flag: Arc<AtomicBool>,
 ) {
@@ -1644,7 +1711,7 @@ fn handle_client(
             ("POST", "/api/touchpad") => {
                 let raw = String::from_utf8_lossy(&req.body);
                 let parsed = json::parse(&raw).unwrap_or(Json::Null);
-                let (status, reason, body) = match handle_touchpad_event(&vmouse, &parsed) {
+                let (status, reason, body) = match handle_touchpad_event(&vmouse, &vkbd, &parsed) {
                     Ok(()) => (
                         200,
                         "OK",
@@ -1914,6 +1981,7 @@ pub fn run(args: &[String]) {
     let ts_ip_arc = Arc::new(ts_ip);
     let limiter = Arc::new(Mutex::new(LoginLimiter::new()));
     let vmouse: Arc<Mutex<Option<VirtualMouse>>> = Arc::new(Mutex::new(None));
+    let vkbd: Arc<Mutex<Option<VirtualKeyboard>>> = Arc::new(Mutex::new(None));
     let shutdown_flag = Arc::new(AtomicBool::new(false));
     let listener_fd = listener.as_raw_fd();
 
@@ -1930,6 +1998,7 @@ pub fn run(args: &[String]) {
                 let auth_c = Arc::clone(&auth_cfg);
                 let lim_c = Arc::clone(&limiter);
                 let vm_c = Arc::clone(&vmouse);
+                let vk_c = Arc::clone(&vkbd);
                 let flag_c = Arc::clone(&shutdown_flag);
                 thread::spawn(move || {
                     let conn = match tls_c {
@@ -1939,7 +2008,7 @@ pub fn run(args: &[String]) {
                         },
                         None => ConnStream::Plain(tcp),
                     };
-                    handle_client(conn, ip_c, auth_c, lim_c, vm_c, is_https, flag_c);
+                    handle_client(conn, ip_c, auth_c, lim_c, vm_c, vk_c, is_https, flag_c);
                 });
             }
             Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => continue,

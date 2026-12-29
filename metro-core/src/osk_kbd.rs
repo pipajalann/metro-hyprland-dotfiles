@@ -50,7 +50,7 @@ struct InputEvent {
     value: i32,
 }
 
-fn key_from_name(name: &str) -> Option<u16> {
+pub fn key_from_name(name: &str) -> Option<u16> {
     match name {
         "ESC" => Some(1),
         "1" => Some(2),
@@ -108,6 +108,8 @@ fn key_from_name(name: &str) -> Option<u16> {
         "ALT" | "LEFTALT" => Some(56),
         "SPACE" => Some(57),
         "CAPSLOCK" => Some(58),
+        "F5" => Some(63),
+        "F11" => Some(87),
         "HOME" => Some(102),
         "UP" => Some(103),
         "LEFT" => Some(105),
@@ -120,12 +122,65 @@ fn key_from_name(name: &str) -> Option<u16> {
     }
 }
 
-struct VirtualKeyboard {
+pub fn ascii_char_to_key(ch: char) -> Option<(u16, bool)> {
+    match ch {
+        'a'..='z' => {
+            let name = ch.to_ascii_uppercase().to_string();
+            key_from_name(&name).map(|k| (k, false))
+        }
+        'A'..='Z' => {
+            let name = ch.to_string();
+            key_from_name(&name).map(|k| (k, true))
+        }
+        '0'..='9' => {
+            let name = ch.to_string();
+            key_from_name(&name).map(|k| (k, false))
+        }
+        ' ' => Some((57, false)),
+        '\n' | '\r' => Some((28, false)),
+        '\t' => Some((15, false)),
+        '-' => Some((12, false)),
+        '_' => Some((12, true)),
+        '=' => Some((13, false)),
+        '+' => Some((13, true)),
+        '[' => Some((26, false)),
+        '{' => Some((26, true)),
+        ']' => Some((27, false)),
+        '}' => Some((27, true)),
+        ';' => Some((39, false)),
+        ':' => Some((39, true)),
+        '\'' => Some((40, false)),
+        '"' => Some((40, true)),
+        '`' => Some((41, false)),
+        '~' => Some((41, true)),
+        '\\' => Some((43, false)),
+        '|' => Some((43, true)),
+        ',' => Some((51, false)),
+        '<' => Some((51, true)),
+        '.' => Some((52, false)),
+        '>' => Some((52, true)),
+        '/' => Some((53, false)),
+        '?' => Some((53, true)),
+        '!' => Some((2, true)),
+        '@' => Some((3, true)),
+        '#' => Some((4, true)),
+        '$' => Some((5, true)),
+        '%' => Some((6, true)),
+        '^' => Some((7, true)),
+        '&' => Some((8, true)),
+        '*' => Some((9, true)),
+        '(' => Some((10, true)),
+        ')' => Some((11, true)),
+        _ => None,
+    }
+}
+
+pub struct VirtualKeyboard {
     file: File,
 }
 
 impl VirtualKeyboard {
-    fn open() -> Result<Self, String> {
+    pub fn open() -> Result<Self, String> {
         let file = OpenOptions::new()
             .read(true)
             .write(true)
@@ -191,13 +246,13 @@ impl VirtualKeyboard {
         self.syn()
     }
 
-    fn tap(&mut self, code: u16) -> Result<(), String> {
+    pub fn tap(&mut self, code: u16) -> Result<(), String> {
         self.key_event(code, true)?;
         thread::sleep(Duration::from_millis(4));
         self.key_event(code, false)
     }
 
-    fn combo(&mut self, mods: &[u16], code: u16) -> Result<(), String> {
+    pub fn combo(&mut self, mods: &[u16], code: u16) -> Result<(), String> {
         for &m in mods {
             self.key_event(m, true)?;
         }
@@ -211,6 +266,20 @@ impl VirtualKeyboard {
         }
         Ok(())
     }
+
+    pub fn type_ascii(&mut self, text: &str) -> Result<(), String> {
+        for ch in text.chars().take(512) {
+            if let Some((code, shifted)) = ascii_char_to_key(ch) {
+                if shifted {
+                    self.combo(&[KEY_LEFTSHIFT], code)?;
+                } else {
+                    self.tap(code)?;
+                }
+                thread::sleep(Duration::from_millis(2));
+            }
+        }
+        Ok(())
+    }
 }
 
 impl Drop for VirtualKeyboard {
@@ -221,7 +290,7 @@ impl Drop for VirtualKeyboard {
     }
 }
 
-fn mod_code(name: &str) -> Option<u16> {
+pub fn mod_code(name: &str) -> Option<u16> {
     match name {
         "SHIFT" => Some(KEY_LEFTSHIFT),
         "CTRL" => Some(KEY_LEFTCTRL),
@@ -304,6 +373,11 @@ mod tests {
         assert_eq!(key_from_name("SPACE"), Some(57));
         assert_eq!(key_from_name("BACKSPACE"), Some(14));
         assert_eq!(key_from_name("LEFT"), Some(105));
+        assert_eq!(key_from_name("F5"), Some(63));
         assert_eq!(key_from_name("UNKNOWN_KEY"), None);
+        assert_eq!(ascii_char_to_key('a'), Some((30, false)));
+        assert_eq!(ascii_char_to_key('A'), Some((30, true)));
+        assert_eq!(ascii_char_to_key('!'), Some((2, true)));
+        assert_eq!(ascii_char_to_key(' '), Some((57, false)));
     }
 }

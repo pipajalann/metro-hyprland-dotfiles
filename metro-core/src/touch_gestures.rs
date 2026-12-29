@@ -48,6 +48,68 @@ fn is_remote_input_locked() -> bool {
     false
 }
 
+fn is_taskbar_on_left() -> bool {
+    let path = sys::home_dir().join(".config/quickshell/metro/state.json");
+    let raw = match fs::read_to_string(&path) {
+        Ok(s) => s,
+        Err(_) => return false,
+    };
+    let parsed = match json::parse(&raw) {
+        Ok(v) => v,
+        Err(_) => return false,
+    };
+    parsed
+        .get("taskbarPosition")
+        .and_then(|v| v.as_str())
+        .map(|s| s == "left")
+        .unwrap_or(false)
+}
+
+fn classify_edge_swipe(
+    sx: f64,
+    sy: f64,
+    dx: f64,
+    dy: f64,
+    on_left: bool,
+    live_move: bool,
+) -> Option<&'static str> {
+    if on_left {
+        if sx > 0.038 {
+            return None;
+        }
+        if live_move {
+            if dx >= 0.19 && dx.abs() > dy.abs() * 1.45 {
+                return Some("edge_actioncenter");
+            }
+            return None;
+        }
+        if dx >= 0.045 && dx.abs() > dy.abs() * 1.35 {
+            if dx >= 0.17 || (sy >= 0.72 && dx >= 0.075) {
+                return Some("edge_actioncenter");
+            }
+            return Some("edge_taskbar");
+        }
+        None
+    } else {
+        if sx < 0.962 {
+            return None;
+        }
+        if live_move {
+            if dx <= -0.19 && dx.abs() > dy.abs() * 1.45 {
+                return Some("edge_actioncenter");
+            }
+            return None;
+        }
+        if dx <= -0.045 && dx.abs() > dy.abs() * 1.35 {
+            if dx <= -0.17 || (sy >= 0.72 && dx <= -0.075) {
+                return Some("edge_actioncenter");
+            }
+            return Some("edge_taskbar");
+        }
+        None
+    }
+}
+
 fn find_touchscreen_device() -> Option<String> {
     let content = fs::read_to_string("/proc/bus/input/devices").ok()?;
     let mut fallback: Option<String> = None;
@@ -378,8 +440,8 @@ pub fn run(args: &[String]) {
         let mut gesture_fired = false;
         let mut last_fire_ts: Option<Instant> = None;
 
-        // (sx, sy, lx, ly, t0)
-        let mut one_start: Option<(f64, f64, f64, f64, Instant)> = None;
+        // (sx, sy, lx, ly, t0, on_left)
+        let mut one_start: Option<(f64, f64, f64, f64, Instant, bool)> = None;
         // ([(slot, x, y); 2], t0)
         type TwoFingerStart = ([(i32, f64, f64); 2], Instant);
         let mut two_start: Option<TwoFingerStart> = None;
@@ -479,19 +541,13 @@ pub fn run(args: &[String]) {
                             apply_pip_resize_move(&pp.pip.address, nx, ny, nw, nh);
                         }
                         if !gesture_fired && max_fingers == 1 {
-                            if let Some((sx, sy, lx, ly, t0)) = one_start {
+                            if let Some((sx, sy, lx, ly, t0, on_left)) = one_start {
                                 let dx = lx - sx;
                                 let dy = ly - sy;
                                 let dt = Instant::now().duration_since(t0).as_secs_f64();
-                                if sx >= 0.962
-                                    && dx <= -0.045
-                                    && dx.abs() > dy.abs() * 1.35
-                                    && dt <= 0.75
-                                {
-                                    if dx <= -0.17 || (sy >= 0.72 && dx <= -0.075) {
-                                        fire("edge_actioncenter", &mut gesture_fired, &mut last_fire_ts);
-                                    } else {
-                                        fire("edge_taskbar", &mut gesture_fired, &mut last_fire_ts);
+                                if dt <= 0.75 {
+                                    if let Some(ev_name) = classify_edge_swipe(sx, sy, dx, dy, on_left, false) {
+                                        fire(ev_name, &mut gesture_fired, &mut last_fire_ts);
                                     }
                                 }
                             }
@@ -556,17 +612,19 @@ pub fn run(args: &[String]) {
 
                                 match one_start {
                                     None => {
-                                        one_start = Some((nx, ny, nx, ny, Instant::now()));
+                                        let on_left = if nx <= 0.038 || nx >= 0.962 {
+                                            is_taskbar_on_left()
+                                        } else {
+                                            false
+                                        };
+                                        one_start = Some((nx, ny, nx, ny, Instant::now(), on_left));
                                     }
-                                    Some((sx, sy, _, _, t0)) => {
-                                        one_start = Some((sx, sy, nx, ny, t0));
+                                    Some((sx, sy, _, _, t0, on_left)) => {
+                                        one_start = Some((sx, sy, nx, ny, t0, on_left));
                                         let dx = nx - sx;
                                         let dy = ny - sy;
-                                        if sx >= 0.962
-                                            && dx <= -0.19
-                                            && dx.abs() > dy.abs() * 1.45
-                                        {
-                                            fire("edge_actioncenter", &mut gesture_fired, &mut last_fire_ts);
+                                        if let Some(ev_name) = classify_edge_swipe(sx, sy, dx, dy, on_left, true) {
+                                            fire(ev_name, &mut gesture_fired, &mut last_fire_ts);
                                         }
                                     }
                                 }
@@ -755,5 +813,14 @@ mod tests {
         assert!(nx >= 4 && ny >= 4 && nx + nw <= 1916 && ny + nh <= 1076);
         assert!(is_safe_hypr_addr("0x55a31be8f300"));
         assert!(!is_safe_hypr_addr("0x12;os.execute()"));
+
+        // Right-edge swipe when taskbar is on RIGHT
+        assert_eq!(classify_edge_swipe(0.98, 0.5, -0.08, 0.0, false, false), Some("edge_taskbar"));
+        assert_eq!(classify_edge_swipe(0.98, 0.5, -0.22, 0.0, false, true), Some("edge_actioncenter"));
+        assert_eq!(classify_edge_swipe(0.02, 0.5, 0.22, 0.0, false, false), None);
+        // Left-edge swipe when taskbar is on LEFT
+        assert_eq!(classify_edge_swipe(0.02, 0.5, 0.08, 0.0, true, false), Some("edge_taskbar"));
+        assert_eq!(classify_edge_swipe(0.02, 0.5, 0.22, 0.0, true, true), Some("edge_actioncenter"));
+        assert_eq!(classify_edge_swipe(0.98, 0.5, -0.22, 0.0, true, false), None);
     }
 }

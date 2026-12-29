@@ -353,7 +353,64 @@
     font-family: ui-monospace, monospace; font-size: 11px; font-weight: 600;
     border-radius: 0; cursor: pointer;
   }
+  .pad-small-btn.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
   .pad-small-btn.close { background: var(--danger); border: none; color: #fff; }
+  #padKbdDrawer {
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+    padding: 10px 12px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+  }
+  #padKbdDrawer.open { display: flex; }
+  .pad-keys-row {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 6px;
+  }
+  .pad-key-btn {
+    height: 36px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: ui-monospace, monospace;
+    font-size: 11px;
+    font-weight: 600;
+    border-radius: 0;
+    cursor: pointer;
+  }
+  .pad-key-btn:active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .pad-type-row {
+    display: flex;
+    gap: 6px;
+  }
+  #padTextInput {
+    flex: 1;
+    min-width: 0;
+    height: 38px;
+    padding: 0 10px;
+    background: #070707;
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 14px;
+    border-radius: 0;
+    outline: none;
+  }
+  #padTextInput:focus { border-color: var(--accent); }
+  .pad-send-btn {
+    height: 38px;
+    padding: 0 12px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+    border-radius: 0;
+    cursor: pointer;
+  }
+  .pad-send-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   #padSurface {
     flex: 1;
     background: #070707;
@@ -584,8 +641,24 @@
     <div class="pad-hdr">
       <span class="pad-hdr-title">REMOTE TOUCHPAD</span>
       <div class="pad-hdr-btns">
+        <button type="button" class="pad-small-btn" id="padKbdBtn">KEY</button>
         <button type="button" class="pad-small-btn" id="padSensBtn">1.5x</button>
         <button type="button" class="pad-small-btn close" id="padCloseBtn">CLOSE</button>
+      </div>
+    </div>
+    <div id="padKbdDrawer">
+      <div class="pad-keys-row">
+        <button type="button" class="pad-key-btn" data-key="ESC">ESC</button>
+        <button type="button" class="pad-key-btn" data-key="LEFT">&larr;</button>
+        <button type="button" class="pad-key-btn" data-key="RIGHT">&rarr;</button>
+        <button type="button" class="pad-key-btn" data-key="SPACE">SPACE</button>
+        <button type="button" class="pad-key-btn" data-key="BACKSPACE">BKSP</button>
+        <button type="button" class="pad-key-btn" data-key="ENTER">ENT</button>
+      </div>
+      <div class="pad-type-row">
+        <input type="text" id="padTextInput" placeholder="Type text to laptop..." autocomplete="off" autocapitalize="off" spellcheck="false">
+        <button type="button" class="pad-send-btn" id="padSendEntBtn">+ENT</button>
+        <button type="button" class="pad-send-btn primary" id="padSendBtn">SEND</button>
       </div>
     </div>
     <div id="padSurface">
@@ -915,7 +988,35 @@
   }
 
   $('padTile').onclick = () => padModal.classList.add('open');
-  $('padCloseBtn').onclick = () => padModal.classList.remove('open');
+  $('padCloseBtn').onclick = () => {
+    padModal.classList.remove('open');
+    $('padKbdDrawer').classList.remove('open');
+    $('padKbdBtn').classList.remove('active');
+  };
+  $('padKbdBtn').onclick = () => {
+    const dr = $('padKbdDrawer');
+    const on = dr.classList.toggle('open');
+    $('padKbdBtn').classList.toggle('active', on);
+    if (on) setTimeout(() => $('padTextInput').focus(), 40);
+  };
+  document.querySelectorAll('.pad-key-btn').forEach((btn) => {
+    btn.onclick = () => sendPad({ type: 'key', key: btn.dataset.key });
+  });
+  function sendPadText(withEnter) {
+    const inp = $('padTextInput');
+    const txt = inp.value;
+    if (!txt && !withEnter) return;
+    sendPad({ type: 'text', text: txt, enter: !!withEnter });
+    inp.value = '';
+  }
+  $('padSendBtn').onclick = () => sendPadText(false);
+  $('padSendEntBtn').onclick = () => sendPadText(true);
+  $('padTextInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      sendPadText(true);
+    }
+  });
   padSensBtn.onclick = () => {
     sensIdx = (sensIdx + 1) % sensSteps.length;
     padSensBtn.textContent = sensSteps[sensIdx] + 'x';
