@@ -1084,7 +1084,7 @@ Singleton {
         if (forceTest) {
             Quickshell.execDetached([
                 "sh", "-c",
-                "[ -f \"$1\" ] || exit 0; pkill -f 'ffplay -nodisp -autoexit -loglevel quiet' 2>/dev/null || true; " +
+                "[ -f \"$1\" ] || exit 0; pkill -f '^ffplay -nodisp -autoexit' 2>/dev/null || true; " +
                 "exec ffplay -nodisp -autoexit -loglevel quiet \"$1\"",
                 "sh", p
             ]);
