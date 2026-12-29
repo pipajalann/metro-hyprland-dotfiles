@@ -359,7 +359,15 @@ EOF
                 fi
                 ;;
             autostart)
-                TS_IP=$(tailscale ip -4 2>/dev/null | head -n1 || true)
+                # Wait up to 30s after login for Wi-Fi + tailscaled to bring tailscale0 online
+                TS_IP=""
+                for _ in $(seq 1 15); do
+                    TS_IP=$(tailscale ip -4 2>/dev/null | head -n1 || true)
+                    if [ -n "$TS_IP" ] && ip link show tailscale0 >/dev/null 2>&1; then
+                        break
+                    fi
+                    sleep 2
+                done
                 [ -z "$TS_IP" ] && exit 0
                 start_companion_server || true
                 ;;

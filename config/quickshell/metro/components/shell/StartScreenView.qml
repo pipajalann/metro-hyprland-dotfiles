@@ -1221,7 +1221,6 @@ Rectangle {
                                 }
                                 onRightClicked: {
                                     ThemeState.activeTab = "system";
-                                    Qt.callLater(function() { cityInput.forceActiveFocus(); });
                                 }
 
                                 frontContent: [
