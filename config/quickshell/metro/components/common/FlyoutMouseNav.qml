@@ -8,16 +8,14 @@ Item {
     anchors.fill: parent
     z: 998
 
-    TapHandler {
-        acceptedDevices: PointerDevice.Mouse
-        acceptedPointerTypes: PointerDevice.Generic
+    MouseArea {
+        anchors.fill: parent
+        hoverEnabled: false
         acceptedButtons: Qt.BackButton | Qt.ForwardButton
-        gesturePolicy: TapHandler.ReleaseWithinBounds
-        dragThreshold: 24
-        onTapped: function(eventPoint, button) {
-            if (button === Qt.BackButton) {
+        onClicked: function(mouse) {
+            if (mouse.button === Qt.BackButton) {
                 ThemeState.flyoutGoBack();
-            } else if (button === Qt.ForwardButton) {
+            } else if (mouse.button === Qt.ForwardButton) {
                 ThemeState.flyoutGoForward();
             }
         }
