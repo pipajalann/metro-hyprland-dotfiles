@@ -160,7 +160,7 @@ hl.config({
         workspace_swipe_min_speed_to_force = 12,
         workspace_swipe_create_new         = true,
         workspace_swipe_forever            = true,
-        workspace_swipe_touch              = true,
+        workspace_swipe_touch              = false, -- Handled cleanly by metro-core touch-gestures (prevents stray 1-finger edge swipes)
     },
 })
 

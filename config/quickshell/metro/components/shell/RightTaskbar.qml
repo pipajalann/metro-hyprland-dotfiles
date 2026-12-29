@@ -44,6 +44,14 @@ PanelWindow {
     property int _refreshTick: 0
     property bool tempRevealed: false
     property bool isFullscreenActive: false
+    property bool revealClickGuard: false
+
+    Timer {
+        id: revealGuardTimer
+        interval: 200
+        repeat: false
+        onTriggered: bar.revealClickGuard = false
+    }
 
     readonly property bool onLeft: ThemeState.taskbarOnLeft
     readonly property bool autoHide: ThemeState.autoHideTaskbar
@@ -102,7 +110,12 @@ PanelWindow {
     }
 
     onShownChanged: {
-        if (!shown) {
+        if (shown && autoHide) {
+            revealClickGuard = true;
+            revealGuardTimer.restart();
+        } else if (!shown) {
+            revealClickGuard = false;
+            revealGuardTimer.stop();
             ThemeState.tooltipVisible = false;
             ThemeState.hideWindowPopup();
         }
@@ -483,6 +496,7 @@ PanelWindow {
     Rectangle {
         id: barContent
         anchors.fill: parent
+        enabled: bar.shown
         color: ThemeState.surface
         radius: 0
         transform: Translate {
@@ -1208,6 +1222,7 @@ PanelWindow {
                     onExited: if (pressed) wsHoldTimer.stop()
                     onClicked: function(mouse) {
                         wsHoldTimer.stop();
+                        if (bar.revealClickGuard) return;
                         if (holdFired) { holdFired = false; return; }
                         ThemeState.closeStart();
                         ThemeState.closeAllFlyouts("");

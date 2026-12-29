@@ -292,6 +292,10 @@ ShellRoot {
                 ThemeState.setMonochromeMode(false, false);
                 ThemeState.syncHyprBorder();
                 ThemeState.syncHyprTouchscreen();
+            } else if ((event.name === "activewindow" || event.name === "activewindowv2") &&
+                       !ThemeState.flyoutSwitchGuard && !ThemeState.hotspotBusy &&
+                       (ThemeState.rightFlyoutOpen || ThemeState.trayOpen)) {
+                ThemeState.closeAllFlyouts("");
             }
         }
     }
@@ -557,8 +561,31 @@ ShellRoot {
     }
 
     // Close open flyouts cleanly when clicking outside (guarded during panel-to-panel transitions & Polkit hotspot auth)
+    // Auto-rearms if Hyprland drops the grab during the 220ms surface transition window so panels never get stuck open.
+    Timer {
+        id: focusGrabRearmTimer
+        interval: 35
+        repeat: false
+        onTriggered: flyoutFocusGrab.rearming = false
+    }
+
+    Connections {
+        target: ThemeState
+        function onFlyoutSwitchGuardChanged() {
+            if (!ThemeState.flyoutSwitchGuard && flyoutFocusGrab.wantActive && flyoutFocusGrab.clearedDuringGuard) {
+                flyoutFocusGrab.clearedDuringGuard = false;
+                flyoutFocusGrab.rearming = true;
+                focusGrabRearmTimer.restart();
+            }
+        }
+    }
+
     HyprlandFocusGrab {
-        active: !ThemeState.hotspotBusy && (ThemeState.wifiOpen || ThemeState.bluetoothOpen || ThemeState.hotspotOpen || ThemeState.clipboardOpen || ThemeState.notesOpen || ThemeState.connectOpen || ThemeState.audioOpen || ThemeState.actionCenterOpen || ThemeState.notificationsOpen || ThemeState.portsOpen || ThemeState.displayOpen || ThemeState.trayOpen)
+        id: flyoutFocusGrab
+        property bool rearming: false
+        property bool clearedDuringGuard: false
+        readonly property bool wantActive: !ThemeState.hotspotBusy && (ThemeState.wifiOpen || ThemeState.bluetoothOpen || ThemeState.hotspotOpen || ThemeState.clipboardOpen || ThemeState.notesOpen || ThemeState.connectOpen || ThemeState.audioOpen || ThemeState.actionCenterOpen || ThemeState.notificationsOpen || ThemeState.portsOpen || ThemeState.displayOpen || ThemeState.trayOpen)
+        active: wantActive && !rearming
         windows: [
             wifiLoader.item,
             btLoader.item,
@@ -576,7 +603,12 @@ ShellRoot {
         ].filter(function(w) { return w !== null; })
         onCleared: {
             if (!ThemeState.flyoutSwitchGuard) {
+                clearedDuringGuard = false;
                 ThemeState.closeAllFlyouts("");
+            } else {
+                clearedDuringGuard = true;
+                rearming = true;
+                focusGrabRearmTimer.restart();
             }
         }
     }
