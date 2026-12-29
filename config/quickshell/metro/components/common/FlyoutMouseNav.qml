@@ -9,6 +9,8 @@ Item {
     z: 998
 
     TapHandler {
+        acceptedDevices: PointerDevice.Mouse
+        acceptedPointerTypes: PointerDevice.Generic
         acceptedButtons: Qt.BackButton | Qt.ForwardButton
         gesturePolicy: TapHandler.ReleaseWithinBounds
         dragThreshold: 24

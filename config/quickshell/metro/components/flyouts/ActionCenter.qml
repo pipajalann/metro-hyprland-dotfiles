@@ -860,11 +860,9 @@ PanelWindow {
                     Row {
                         spacing: 4
 
-                        Rectangle {
+                        Item {
                             width: 28
                             height: 28
-                            radius: 0
-                            color: prevM.containsMouse ? ThemeState.flyoutCardHover : "transparent"
 
                             Image {
                                 anchors.centerIn: parent
@@ -873,7 +871,7 @@ PanelWindow {
                                 sourceSize: Qt.size(30, 30)
                                 fillMode: Image.PreserveAspectFit
                                 smooth: true
-                                source: MetroIcons.glyph("prev", ThemeState.text)
+                                source: MetroIcons.glyph("prev", prevM.containsMouse ? ThemeState.hiAccent : ThemeState.textMuted)
                             }
 
                             MouseArea {
@@ -915,11 +913,9 @@ PanelWindow {
                             }
                         }
 
-                        Rectangle {
+                        Item {
                             width: 28
                             height: 28
-                            radius: 0
-                            color: nextM.containsMouse ? ThemeState.flyoutCardHover : "transparent"
 
                             Image {
                                 anchors.centerIn: parent
@@ -928,7 +924,7 @@ PanelWindow {
                                 sourceSize: Qt.size(30, 30)
                                 fillMode: Image.PreserveAspectFit
                                 smooth: true
-                                source: MetroIcons.glyph("next", ThemeState.text)
+                                source: MetroIcons.glyph("next", nextM.containsMouse ? ThemeState.hiAccent : ThemeState.textMuted)
                             }
 
                             MouseArea {

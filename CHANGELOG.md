@@ -3,6 +3,29 @@
 All notable changes to **Desktop Metro UI** are documented in this file.  
 Versioning follows [Semantic Versioning](https://semver.org/) (`vMAJOR.MINOR.PATCH`).
 
+## [v1.4.0] — 2026-12-29
+
+### Added
+- **Metro Live Lyrics & Shazam Audio Recognition (`metro-core lyrics` + `MetroLyrics.qml`)** (replaces Party Mode):
+  - Dedicated fullscreen Metro karaoke stage (right-click **Music Tile** on Start Screen, lazy-loaded `0 MB` idle).
+  - Auto-detects MPRIS track metadata, cleans YouTube/Spotify title noise, prioritizes **synced LRC** over plain lyrics from **LRCLIB** (zero API key, cached locally in `~/.cache/metro-lyrics/`), and supports click-to-seek, manual search (`/`), copy lyrics, and timing offset nudge (`[` / `]`).
+  - **Shazam-style audio recognition** (`Mic` button: left-click / `L` listens 5.5s to laptop audio; right-click / `M` listens to microphone via optional `songrec` + PipeWire `ffmpeg`), extracting title, artist, album, cover art, fallback lyrics, and auto-syncing playback offset for Music Videos and long YouTube playlists.
+  - **SoundCloud-style Live Audio Visualizer Seekbar**: 1-node `Canvas` rendering ~120 fine `2px` FFT bars with 3-tap spatial smoothing, 30 FPS smooth decay, and 1-pixel accurate click/drag seeking.
+- **Automated QE Pre-Release Checker (`scripts/qe-check.sh`)**: runs Stage 1 static/build/hygiene checks (`--static` for CI) and Stage 2 live config drift, Quickshell log error, Polkit registration, and daemon/RSS verification in one command; integrated into `.github/workflows/ci.yml`.
+
+### Changed
+- **Hybrid Metro Icon Grammar**: unified all 11 Quick Panel flyouts, `MetroLyrics`, `AvatarCropModal`, `SecurityModal`, and `MetroPolkitAgent` to chromeless boxless helper/navigation/eye icons (`30–38px` tap targets with accent hover), reserving solid accent blocks exclusively for Primary CTAs, Play/Pause, and Live Tiles.
+- **Verbatim Carbon Battery Tile & Full-Color Avatar**: replaced Start Screen manual battery rectangle with verbatim IBM Carbon battery glyphs (showing charging bolt only when `isCharging` is true, fixing Battery Care `On AC` display) and kept profile photos in full color during Monochrome Mode on Start Screen and Lockscreen.
+- **Settings Alignment**: reordered `taskbar side` to `LEFT | RIGHT` and `quiet hours` to `ON | OFF` (with matching keyboard arrow navigation).
+
+### Fixed
+- **Persistent Phone Screen Live PiP** (`companion.html`, `screen.html`, `http_tls.rs`): hosts `/screen/` inside a persistent same-origin overlay (`X-Frame-Options: SAMEORIGIN`) so Android Picture-in-Picture stays alive when returning to the Companion Hub (including Android gesture-back).
+- **Touchscreen Flyout Taps** (`FlyoutMouseNav.qml`): restricted Mouse Back/Forward `TapHandler` to `PointerDevice.Mouse` so touchscreen taps work across all 11 flyouts.
+- **Polkit Touch OSK** (`MetroPolkitAgent.qml`, `shell.qml`): auto-opens `MetroOsk` cleanly above Polkit when Touch Keyboard is enabled and auto-closes on submit/cancel without an inline keyboard box.
+- **Wi-Fi & Hotspot Coexistence** (`SystemState.qml`, `WifiFlyout.qml`, `wifi_connect.rs`, `metro-hotspot-ctl`): skipped `ap0` in `/sys/class/net/*/wireless` scans so Wi-Fi never falsely shows Disconnected while Hotspot is active, reported clear Hotspot band-lock guidance on failed Wi-Fi switches, disabled `wlan0` power_save before AP bringup, waited briefly for reconnecting `wlan0` to avoid channel deadlocks, and removed stale KDE Connect iptables rules.
+
+---
+
 ## [v1.3.0] — 2026-12-29
 
 ### Added

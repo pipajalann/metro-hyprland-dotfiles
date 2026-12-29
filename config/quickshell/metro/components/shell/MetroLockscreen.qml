@@ -592,14 +592,7 @@ Scope {
                                     fillMode: Image.PreserveAspectCrop
                                     asynchronous: true
                                     smooth: true
-                                    visible: ThemeState.avatarPath.length > 0 && status === Image.Ready && !ThemeState.monochromeMode
-                                }
-
-                                MultiEffect {
-                                    anchors.fill: lockAvatarImg
-                                    source: lockAvatarImg
-                                    saturation: -1.0
-                                    visible: ThemeState.avatarPath.length > 0 && lockAvatarImg.status === Image.Ready && ThemeState.monochromeMode
+                                    visible: ThemeState.avatarPath.length > 0 && status === Image.Ready
                                 }
 
                                 Text {

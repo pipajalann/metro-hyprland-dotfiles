@@ -176,11 +176,9 @@ PanelWindow {
                 Layout.fillWidth: true
                 spacing: 10
 
-                Rectangle {
-                    width: 34
-                    height: 34
-                    radius: 0
-                    color: backM.containsMouse ? ThemeState.hiAccent : ThemeState.flyoutCardBg
+                Item {
+                    Layout.preferredWidth: 32
+                    Layout.preferredHeight: 32
 
                     Image {
                         anchors.centerIn: parent
@@ -189,7 +187,7 @@ PanelWindow {
                         sourceSize: Qt.size(32, 32)
                         fillMode: Image.PreserveAspectFit
                         smooth: true
-                        source: MetroIcons.glyph("chevron-left", backM.containsMouse ? ThemeState.hiAccentText : ThemeState.text)
+                        source: MetroIcons.glyph("chevron-left", backM.containsMouse ? ThemeState.hiAccent : ThemeState.text)
                     }
 
                     MouseArea {
@@ -210,21 +208,20 @@ PanelWindow {
                     Layout.fillWidth: true
                 }
 
-                // Quiet hours icon toggle
-                Rectangle {
-                    width: 34
-                    height: 32
-                    radius: 0
-                    color: ThemeState.dndEnabled
-                        ? ThemeState.hiAccent
-                        : (dndM.containsMouse ? ThemeState.flyoutCardHover : ThemeState.flyoutCardBg)
+                // Quiet hours icon toggle (chromeless; accent when active/hovered)
+                Item {
+                    Layout.preferredWidth: 30
+                    Layout.preferredHeight: 30
 
                     Image {
                         anchors.centerIn: parent
-                        width: 15
-                        height: 15
-                        sourceSize: Qt.size(30, 30)
-                        source: MetroIcons.glyph("notifications-paused", ThemeState.dndEnabled ? ThemeState.hiAccentText : ThemeState.text)
+                        width: 16
+                        height: 16
+                        sourceSize: Qt.size(32, 32)
+                        source: MetroIcons.glyph(
+                            "notifications-paused",
+                            (ThemeState.dndEnabled || dndM.containsMouse) ? ThemeState.hiAccent : ThemeState.textMuted
+                        )
                     }
 
                     MouseArea {
@@ -237,19 +234,17 @@ PanelWindow {
                 }
 
                 // Clear all icon button
-                Rectangle {
+                Item {
                     visible: ThemeState.notificationHistory.length > 0
-                    width: 34
-                    height: 32
-                    radius: 0
-                    color: clearM.containsMouse ? "#e51400" : ThemeState.flyoutCardBg
+                    Layout.preferredWidth: 30
+                    Layout.preferredHeight: 30
 
                     Image {
                         anchors.centerIn: parent
                         width: 15
                         height: 15
                         sourceSize: Qt.size(30, 30)
-                        source: MetroIcons.glyph("trash", clearM.containsMouse ? "#ffffff" : ThemeState.text)
+                        source: MetroIcons.glyph("trash", clearM.containsMouse ? "#e51400" : ThemeState.textMuted)
                     }
 
                     MouseArea {
@@ -808,19 +803,17 @@ PanelWindow {
                         }
 
                         // Prev Month `<`
-                        Rectangle {
+                        Item {
                             visible: panel.calendarExpanded
-                            width: 24
-                            height: 24
-                            radius: 0
-                            color: prevCalM.containsMouse ? ThemeState.accentColor : ThemeState.flyoutCardBg
+                            width: 26
+                            height: 26
 
                             Image {
                                 anchors.centerIn: parent
-                                width: 12
-                                height: 12
-                                sourceSize: Qt.size(24, 24)
-                                source: MetroIcons.glyph("chevron-left", prevCalM.containsMouse ? "#ffffff" : ThemeState.text)
+                                width: 13
+                                height: 13
+                                sourceSize: Qt.size(26, 26)
+                                source: MetroIcons.glyph("chevron-left", prevCalM.containsMouse ? ThemeState.hiAccent : ThemeState.textMuted)
                             }
 
                             MouseArea {
@@ -833,19 +826,17 @@ PanelWindow {
                         }
 
                         // Next Month `>`
-                        Rectangle {
+                        Item {
                             visible: panel.calendarExpanded
-                            width: 24
-                            height: 24
-                            radius: 0
-                            color: nextCalM.containsMouse ? ThemeState.accentColor : ThemeState.flyoutCardBg
+                            width: 26
+                            height: 26
 
                             Image {
                                 anchors.centerIn: parent
-                                width: 12
-                                height: 12
-                                sourceSize: Qt.size(24, 24)
-                                source: MetroIcons.glyph("chevron-right", nextCalM.containsMouse ? "#ffffff" : ThemeState.text)
+                                width: 13
+                                height: 13
+                                sourceSize: Qt.size(26, 26)
+                                source: MetroIcons.glyph("chevron-right", nextCalM.containsMouse ? ThemeState.hiAccent : ThemeState.textMuted)
                             }
 
                             MouseArea {

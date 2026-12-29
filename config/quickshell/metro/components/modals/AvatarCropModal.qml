@@ -211,21 +211,19 @@ PanelWindow {
                         }
                     }
 
-                    Rectangle {
+                    Item {
                         id: closeBtn
                         anchors.right: parent.right
                         anchors.top: parent.top
                         width: 34
                         height: 34
-                        radius: 0
-                        color: closeM.containsMouse ? ThemeState.dangerColor : ThemeState.flyoutCardBg
 
                         Image {
                             anchors.centerIn: parent
                             width: 15
                             height: 15
                             sourceSize: Qt.size(30, 30)
-                            source: MetroIcons.glyph("close", closeM.containsMouse ? "#ffffff" : ThemeState.text)
+                            source: MetroIcons.glyph("close", closeM.containsMouse ? ThemeState.dangerColor : ThemeState.textMuted)
                         }
 
                         MouseArea {

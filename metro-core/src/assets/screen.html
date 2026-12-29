@@ -309,7 +309,16 @@
       ? '/'
       : (location.protocol + '//' + location.hostname + ':8764/');
 
-    hubBtn.addEventListener('click', () => { window.location.href = hubHref; });
+    hubBtn.addEventListener('click', () => {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({
+          type: 'metro-screen-back',
+          keepAlive: !!document.pictureInPictureElement
+        }, location.origin);
+        return;
+      }
+      window.location.href = hubHref;
+    });
 
     qualBtn.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -332,6 +341,10 @@
       try {
         await fetch('./stop', { method: 'POST', keepalive: true });
       } catch (_) {}
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'metro-screen-stopped' }, location.origin);
+        return;
+      }
       document.body.innerHTML = '<div style="padding:28px;font-family:system-ui,sans-serif;background:#000;color:#fff;height:100%"><h2>Screen view stopped</h2><p style="color:#9a9a9a">Server & taskbar indicator turned off.</p><p><a href="' + hubHref + '" style="display:inline-block;margin-top:8px;padding:10px 16px;background:{{ACCENT}};color:#fff;text-decoration:none;font-weight:600">BACK TO HUB</a></p></div>';
     });
 
@@ -539,8 +552,18 @@
       }
     });
 
-    vid.addEventListener('enterpictureinpicture', () => pipBtn.classList.add('active'));
-    vid.addEventListener('leavepictureinpicture', () => pipBtn.classList.remove('active'));
+    vid.addEventListener('enterpictureinpicture', () => {
+      pipBtn.classList.add('active');
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'metro-screen-pip', active: true }, location.origin);
+      }
+    });
+    vid.addEventListener('leavepictureinpicture', () => {
+      pipBtn.classList.remove('active');
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage({ type: 'metro-screen-pip', active: false }, location.origin);
+      }
+    });
     document.addEventListener('fullscreenchange', () => {
       if (document.fullscreenElement !== vid) vid.controls = false;
     });

@@ -28,8 +28,9 @@ fn get_wifi_ifname() -> String {
         for ln in out.lines() {
             let mut parts = ln.split(':');
             if let (Some(dev), Some(typ)) = (parts.next(), parts.next()) {
-                if typ.trim() == "wifi" && !dev.trim().is_empty() {
-                    return dev.trim().to_string();
+                let d = dev.trim();
+                if typ.trim() == "wifi" && !d.is_empty() && d != "ap0" {
+                    return d.to_string();
                 }
             }
         }
@@ -108,7 +109,17 @@ fn is_ssid_visible_in_scan(ifname: &str, ssid: &str) -> bool {
     false
 }
 
+fn is_hotspot_active() -> bool {
+    std::path::Path::new("/sys/class/net/ap0").exists()
+}
+
 fn classify_nm_error(out: &str) -> (&'static str, bool) {
+    if is_hotspot_active() {
+        return (
+            "Turn off Hotspot first to switch Wi-Fi band/channel",
+            false,
+        );
+    }
     let low = out.to_lowercase();
     if low.contains("secrets were required")
         || (low.contains('7') && low.contains("no-secrets"))

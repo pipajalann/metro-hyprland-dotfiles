@@ -277,7 +277,7 @@ PanelWindow {
         expandedSsid = "";
         statusIsError = false;
         statusMsg = "Disconnecting...";
-        disconnectProc.command = ["sh", "-c", "nmcli connection down id \"$1\" 2>/dev/null || { WIF=$(for d in /sys/class/net/*/wireless; do [ -e \"$d\" ] && basename \"$(dirname \"$d\")\" && break; done); [ -n \"$WIF\" ] && nmcli device disconnect \"$WIF\"; }", "sh", ssid];
+        disconnectProc.command = ["sh", "-c", "nmcli connection down id \"$1\" 2>/dev/null || { WIF=$(for d in /sys/class/net/*/wireless; do [ -e \"$d\" ] || continue; n=$(basename \"$(dirname \"$d\")\"); [ \"$n\" = \"ap0\" ] && continue; printf '%s' \"$n\"; break; done); [ -n \"$WIF\" ] && nmcli device disconnect \"$WIF\"; }", "sh", ssid];
         disconnectProc.running = true;
     }
 
@@ -610,11 +610,9 @@ PanelWindow {
                 Layout.fillWidth: true
                 spacing: 10
 
-                Rectangle {
-                    width: 34
-                    height: 34
-                    radius: 0
-                    color: backM.containsMouse ? ThemeState.accentColor : ThemeState.flyoutCardBg
+                Item {
+                    Layout.preferredWidth: 32
+                    Layout.preferredHeight: 32
 
                     Image {
                         anchors.centerIn: parent
@@ -623,7 +621,7 @@ PanelWindow {
                         sourceSize: Qt.size(32, 32)
                         fillMode: Image.PreserveAspectFit
                         smooth: true
-                        source: MetroIcons.glyph("chevron-left", backM.containsMouse ? "#ffffff" : ThemeState.text)
+                        source: MetroIcons.glyph("chevron-left", backM.containsMouse ? ThemeState.hiAccent : ThemeState.text)
                     }
 
                     MouseArea {
@@ -645,19 +643,17 @@ PanelWindow {
                 }
 
                 // `+` Manual / Hidden Network button
-                Rectangle {
+                Item {
                     visible: panel.wifiEnabled
-                    width: 34
-                    height: 32
-                    radius: 0
-                    color: (panel.manualOpen || addWifiM.containsMouse) ? ThemeState.accentColor : ThemeState.flyoutCardBg
+                    Layout.preferredWidth: 30
+                    Layout.preferredHeight: 30
 
                     Image {
                         anchors.centerIn: parent
                         width: 15
                         height: 15
                         sourceSize: Qt.size(30, 30)
-                        source: MetroIcons.glyph("add", (panel.manualOpen || addWifiM.containsMouse) ? "#ffffff" : ThemeState.text)
+                        source: MetroIcons.glyph("add", (panel.manualOpen || addWifiM.containsMouse) ? ThemeState.hiAccent : ThemeState.textMuted)
                     }
 
                     MouseArea {
@@ -673,12 +669,10 @@ PanelWindow {
                 }
 
                 // Refresh icon button
-                Rectangle {
+                Item {
                     visible: panel.wifiEnabled
-                    width: 34
-                    height: 32
-                    radius: 0
-                    color: (panel.scanning || scanM.containsMouse) ? ThemeState.accentColor : ThemeState.flyoutCardBg
+                    Layout.preferredWidth: 30
+                    Layout.preferredHeight: 30
 
                     Image {
                         anchors.centerIn: parent
@@ -687,7 +681,7 @@ PanelWindow {
                         sourceSize: Qt.size(32, 32)
                         fillMode: Image.PreserveAspectFit
                         smooth: true
-                        source: MetroIcons.glyph("refresh", (panel.scanning || scanM.containsMouse) ? "#ffffff" : ThemeState.text)
+                        source: MetroIcons.glyph("refresh", (panel.scanning || scanM.containsMouse) ? ThemeState.hiAccent : ThemeState.textMuted)
                     }
 
                     MouseArea {
@@ -932,23 +926,23 @@ PanelWindow {
                                         Keys.onEscapePressed: panel.closeManualForm()
                                     }
 
-                                    Rectangle {
+                                    Item {
                                         anchors.right: parent.right
                                         anchors.verticalCenter: parent.verticalCenter
                                         anchors.rightMargin: 3
-                                        width: 30
-                                        height: 30
-                                        radius: 0
-                                        color: manEyeM.containsMouse ? ThemeState.flyoutCardHover : "transparent"
+                                        width: 28
+                                        height: 28
 
                                         Image {
                                             anchors.centerIn: parent
                                             width: 15
                                             height: 15
                                             sourceSize: Qt.size(30, 30)
+                                            fillMode: Image.PreserveAspectFit
+                                            smooth: true
                                             source: MetroIcons.glyph(
                                                 panel.manualShowPass ? "eye-off" : "eye",
-                                                panel.manualShowPass ? ThemeState.accentColor : ThemeState.textMuted
+                                                (panel.manualShowPass || manEyeM.containsMouse) ? ThemeState.accentColor : ThemeState.textMuted
                                             )
                                         }
 
@@ -1225,23 +1219,23 @@ PanelWindow {
                                             }
                                         }
 
-                                        Rectangle {
+                                        Item {
                                             anchors.right: parent.right
                                             anchors.verticalCenter: parent.verticalCenter
                                             anchors.rightMargin: 3
-                                            width: 30
-                                            height: 30
-                                            radius: 0
-                                            color: eyeM.containsMouse ? ThemeState.flyoutCardHover : "transparent"
+                                            width: 28
+                                            height: 28
 
                                             Image {
                                                 anchors.centerIn: parent
                                                 width: 15
                                                 height: 15
                                                 sourceSize: Qt.size(30, 30)
+                                                fillMode: Image.PreserveAspectFit
+                                                smooth: true
                                                 source: MetroIcons.glyph(
                                                     netCard.showPass ? "eye-off" : "eye",
-                                                    netCard.showPass ? ThemeState.accentColor : ThemeState.textMuted
+                                                    (netCard.showPass || eyeM.containsMouse) ? ThemeState.accentColor : ThemeState.textMuted
                                                 )
                                             }
 

@@ -439,6 +439,9 @@ Singleton {
     readonly property string musicArtist: hasPlayer
         ? String(_mprisProp(activePlayer, "trackArtist", "") || _mprisProp(activePlayer, "identity", "") || "")
         : ""
+    readonly property string musicAlbum: hasPlayer
+        ? String(_mprisProp(activePlayer, "trackAlbum", "") || "")
+        : ""
     readonly property string musicArtUrl: hasPlayer ? String(_mprisProp(activePlayer, "trackArtUrl", "") || "") : ""
     readonly property bool musicCanNext: hasPlayer ? Boolean(_mprisProp(activePlayer, "canGoNext", true)) : true
     readonly property bool musicCanPrev: hasPlayer ? Boolean(_mprisProp(activePlayer, "canGoPrevious", true)) : true
@@ -533,7 +536,7 @@ Singleton {
             "B=$(ls -d /sys/class/power_supply/BAT* 2>/dev/null | head -n1); " +
             "BAT=$([ -n \"$B\" ] && cat \"$B/status\" 2>/dev/null || echo ''); " +
             "CAP=$([ -n \"$B\" ] && cat \"$B/capacity\" 2>/dev/null || echo ''); " +
-            "WIF=$(for d in /sys/class/net/*/wireless; do [ -e \"$d\" ] && basename \"$(dirname \"$d\")\" && break; done); " +
+            "WIF=$(for d in /sys/class/net/*/wireless; do [ -e \"$d\" ] || continue; n=$(basename \"$(dirname \"$d\")\"); [ \"$n\" = \"ap0\" ] && continue; printf '%s' \"$n\"; break; done); " +
             "LINK=$([ -n \"$WIF\" ] && iw dev \"$WIF\" link 2>/dev/null || true); " +
             "if printf '%s' \"$LINK\" | grep -q 'Connected to'; then " +
             "  WIFI=$(printf '%s\\n' \"$LINK\" | sed -n 's/^[[:space:]]*SSID: //p' | head -n1); " +
@@ -696,10 +699,10 @@ Singleton {
         }
     }
 
-    // === Smart Keep Awake / Caffeine (Manual Toggle + Auto during Recording / Remote / Camera / Game / Party / Presentation Mode) ===
+    // === Smart Keep Awake / Caffeine (Manual Toggle + Auto during Recording / Remote / Camera / Game / Presentation Mode) ===
     property bool keepAwake: false
     property bool manualKeepAwake: false
-    readonly property bool autoKeepAwake: ThemeState.isRecording || ThemeState.remoteScreenActive || ThemeState.cameraLiveActive || ThemeState.gameModeActive || ThemeState.partyModeOpen || ThemeState.presentationModeActive
+    readonly property bool autoKeepAwake: ThemeState.isRecording || ThemeState.remoteScreenActive || ThemeState.cameraLiveActive || ThemeState.gameModeActive || ThemeState.presentationModeActive
     readonly property string autoKeepAwakeReason: ThemeState.presentationModeActive
         ? "Pres"
         : (ThemeState.gameModeActive
@@ -708,7 +711,7 @@ Singleton {
                 ? "Rec"
                 : (ThemeState.remoteScreenActive
                     ? "Remote"
-                    : (ThemeState.cameraLiveActive ? "Cam" : (ThemeState.partyModeOpen ? "Party" : "")))))
+                    : (ThemeState.cameraLiveActive ? "Cam" : ""))))
     readonly property bool keepAwakeEffective: manualKeepAwake || autoKeepAwake
     readonly property string keepAwakeScript: Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/keep-awake.sh"
 
@@ -718,7 +721,6 @@ Singleton {
         function onRemoteScreenActiveChanged() { root.syncAutoKeepAwake(); }
         function onCameraLiveActiveChanged() { root.syncAutoKeepAwake(); }
         function onGameModeActiveChanged() { root.syncAutoKeepAwake(); }
-        function onPartyModeOpenChanged() { root.syncAutoKeepAwake(); }
         function onPresentationModeActiveChanged() { root.syncAutoKeepAwake(); }
     }
 

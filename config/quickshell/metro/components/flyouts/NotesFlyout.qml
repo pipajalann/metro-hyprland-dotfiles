@@ -354,19 +354,17 @@ PanelWindow {
                     }
                 }
 
-                // Close button
-                Rectangle {
-                    width: 28
-                    height: 28
-                    radius: 0
-                    color: closeM.containsMouse ? ThemeState.dangerColor : ThemeState.flyoutCardBg
+                // Close button (chromeless Hybrid Metro)
+                Item {
+                    Layout.preferredWidth: 28
+                    Layout.preferredHeight: 28
 
-                    Text {
+                    Image {
                         anchors.centerIn: parent
-                        text: "✕"
-                        color: closeM.containsMouse ? "#ffffff" : ThemeState.textMuted
-                        font.family: ThemeState.fontFamily
-                        font.pixelSize: 12
+                        width: 14
+                        height: 14
+                        sourceSize: Qt.size(28, 28)
+                        source: MetroIcons.glyph("close", closeM.containsMouse ? ThemeState.dangerColor : ThemeState.textMuted)
                     }
 
                     MouseArea {

@@ -222,11 +222,9 @@ PanelWindow {
                     Layout.fillWidth: true
                     spacing: 10
 
-                    Rectangle {
-                        width: 34
-                        height: 34
-                        radius: 0
-                        color: backM.containsMouse ? ThemeState.accentColor : ThemeState.flyoutCardBg
+                    Item {
+                        Layout.preferredWidth: 32
+                        Layout.preferredHeight: 32
 
                         Image {
                             anchors.centerIn: parent
@@ -235,7 +233,7 @@ PanelWindow {
                             sourceSize: Qt.size(32, 32)
                             fillMode: Image.PreserveAspectFit
                             smooth: true
-                            source: MetroIcons.glyph("chevron-left", backM.containsMouse ? "#ffffff" : ThemeState.text)
+                            source: MetroIcons.glyph("chevron-left", backM.containsMouse ? ThemeState.hiAccent : ThemeState.text)
                         }
 
                         MouseArea {
@@ -257,18 +255,16 @@ PanelWindow {
                     }
 
                     // Refresh button
-                    Rectangle {
-                        width: 34
-                        height: 32
-                        radius: 0
-                        color: refBtnM.containsMouse ? ThemeState.accentColor : ThemeState.flyoutCardBg
+                    Item {
+                        Layout.preferredWidth: 30
+                        Layout.preferredHeight: 30
 
                         Image {
                             anchors.centerIn: parent
-                            width: 15
-                            height: 15
-                            sourceSize: Qt.size(30, 30)
-                            source: MetroIcons.glyph("refresh", refBtnM.containsMouse ? "#ffffff" : ThemeState.text)
+                            width: 16
+                            height: 16
+                            sourceSize: Qt.size(32, 32)
+                            source: MetroIcons.glyph("refresh", refBtnM.containsMouse ? ThemeState.hiAccent : ThemeState.textMuted)
                         }
 
                         MouseArea {

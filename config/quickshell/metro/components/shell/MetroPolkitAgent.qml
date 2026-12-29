@@ -32,6 +32,7 @@ Scope {
             property string localError: ""
             property int focusZone: 0 // 0 = password input, 1 = buttons
             property string focusedBtn: "ok" // "details" | "show" | "ok" | "cancel"
+            property bool autoOpenedOsk: false
             readonly property bool localIsError: localError.length > 0 && !(flow && flow.supplementaryMessage === localError && !flow.supplementaryIsError)
 
             function visibleButtons() {
@@ -116,9 +117,15 @@ Scope {
 
             Timer {
                 id: focusTimer
-                interval: 40
+                interval: 60
                 repeat: false
-                onTriggered: win.focusInput()
+                onTriggered: {
+                    win.focusInput();
+                    if (ThemeState.showTouchKeyboard && !ThemeState.oskOpen && win.flow && win.flow.isResponseRequired && !win.submitting) {
+                        win.autoOpenedOsk = true;
+                        ThemeState.oskOpen = true;
+                    }
+                }
             }
 
             Connections {
@@ -154,10 +161,17 @@ Scope {
                 showPw = false;
                 showDetails = false;
                 submitting = false;
+                autoOpenedOsk = false;
                 localError = "";
                 focusZone = 0;
                 focusedBtn = "ok";
                 focusTimer.restart();
+            }
+
+            Component.onDestruction: {
+                if (autoOpenedOsk) {
+                    ThemeState.closeOsk();
+                }
             }
 
             // Subtle backdrop (click outside cancels cleanly)
@@ -174,6 +188,8 @@ Scope {
                 Rectangle {
                     id: card
                     anchors.centerIn: parent
+                    anchors.verticalCenterOffset: ThemeState.oskOpen ? -120 : 0
+                    Behavior on anchors.verticalCenterOffset { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
                     width: Math.min(parent.width - 48, 600)
                     height: cardCol.implicitHeight + 36
                     radius: 0
@@ -264,8 +280,17 @@ Scope {
                                 font.family: ThemeState.fontFamily
                                 font.pixelSize: 13
                                 leftPadding: 2
-                                rightPadding: (!win.flow || !win.flow.responseVisible) ? 46 : 2
+                                rightPadding: (!win.flow || !win.flow.responseVisible) ? 32 : 2
                                 verticalAlignment: Text.AlignVCenter
+                                TapHandler {
+                                    acceptedDevices: PointerDevice.TouchScreen
+                                    onTapped: {
+                                        if (ThemeState.showTouchKeyboard && !ThemeState.oskOpen) {
+                                            win.autoOpenedOsk = true;
+                                            ThemeState.oskOpen = true;
+                                        }
+                                    }
+                                }
                                 background: Item {
                                     Rectangle {
                                         anchors.left: parent.left
@@ -295,20 +320,26 @@ Scope {
                                 visible: !win.flow || !win.flow.responseVisible
                                 anchors.right: parent.right
                                 anchors.verticalCenter: parent.verticalCenter
-                                width: showTxt.implicitWidth + 10
-                                height: 22
+                                width: 28
+                                height: 28
                                 radius: 0
-                                color: (win.focusZone === 1 && win.focusedBtn === "show") ? ThemeState.surface2 : "transparent"
+                                color: "transparent"
                                 border.width: (win.focusZone === 1 && win.focusedBtn === "show") ? 1 : 0
                                 border.color: ThemeState.text
 
-                                Text {
-                                    id: showTxt
+                                Image {
                                     anchors.centerIn: parent
-                                    text: win.showPw ? "Hide" : "Show"
-                                    color: (showM.containsMouse || (win.focusZone === 1 && win.focusedBtn === "show")) ? ThemeState.text : ThemeState.textMuted
-                                    font.family: ThemeState.fontFamily
-                                    font.pixelSize: 11
+                                    width: 15
+                                    height: 15
+                                    sourceSize: Qt.size(30, 30)
+                                    fillMode: Image.PreserveAspectFit
+                                    smooth: true
+                                    source: MetroIcons.glyph(
+                                        win.showPw ? "eye-off" : "eye",
+                                        (win.showPw || showM.containsMouse || (win.focusZone === 1 && win.focusedBtn === "show"))
+                                            ? ThemeState.hiAccent
+                                            : ThemeState.textMuted
+                                    )
                                 }
 
                                 MouseArea {

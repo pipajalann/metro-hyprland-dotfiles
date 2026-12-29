@@ -233,18 +233,16 @@ PanelWindow {
                     Layout.fillWidth: true
                 }
 
-                Rectangle {
-                    width: 34
-                    height: 32
-                    radius: 0
-                    color: refDispM.containsMouse ? ThemeState.accentColor : ThemeState.flyoutCardBg
+                Item {
+                    Layout.preferredWidth: 30
+                    Layout.preferredHeight: 30
 
                     Image {
                         anchors.centerIn: parent
-                        width: 15
-                        height: 15
-                        sourceSize: Qt.size(30, 30)
-                        source: MetroIcons.glyph("refresh", refDispM.containsMouse ? "#ffffff" : ThemeState.text)
+                        width: 16
+                        height: 16
+                        sourceSize: Qt.size(32, 32)
+                        source: MetroIcons.glyph("refresh", refDispM.containsMouse ? ThemeState.hiAccent : ThemeState.textMuted)
                     }
 
                     MouseArea {

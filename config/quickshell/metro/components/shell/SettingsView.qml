@@ -100,9 +100,9 @@ Item {
             }
         } else if (k === "shell") {
             if (row === 0) return { count: 2, immediate: true, current: ThemeState.autoHideTaskbar ? 0 : 1 };
-            if (row === 1) return { count: 2, immediate: true, current: ThemeState.taskbarOnLeft ? 1 : 0 };
+            if (row === 1) return { count: 2, immediate: true, current: ThemeState.taskbarOnLeft ? 0 : 1 };
             if (row === 2) return { count: 2, immediate: true, current: ThemeState.desktopHomeEnabled ? 0 : 1 };
-            if (row === 3) return { count: 2, immediate: true, current: ThemeState.dndEnabled ? 1 : 0 };
+            if (row === 3) return { count: 2, immediate: true, current: ThemeState.dndEnabled ? 0 : 1 };
             if (row === 4) return { count: 1, immediate: false, current: 0 };
             if (row === 5) return { count: 3, immediate: false, current: 0 };
             if (row === 6) return { count: 2, immediate: true, current: SystemState.batteryCare85 ? 0 : 1 };
@@ -157,10 +157,10 @@ Item {
             }
         } else if (k === "shell") {
             if (row === 0) ThemeState.setAutoHideTaskbar(col === 0);
-            else if (row === 1) ThemeState.setTaskbarPosition(col === 1 ? "left" : "right");
+            else if (row === 1) ThemeState.setTaskbarPosition(col === 0 ? "left" : "right");
             else if (row === 2) ThemeState.setDesktopHomeEnabled(col === 0);
             else if (row === 3) {
-                const want = (col === 1);
+                const want = (col === 0);
                 if (ThemeState.dndEnabled !== want) ThemeState.toggleDnd();
             } else if (row === 4 && fromEnter) {
                 ThemeState.openDisplaySwitcher();
@@ -1196,14 +1196,14 @@ Item {
                             focused: view.isRowFocused(1)
 
                             SegButton {
-                                text: "RIGHT"
-                                active: !ThemeState.taskbarOnLeft
-                                onClicked: { view.focusInContent = true; view.focusedRow = 1; view.focusedCol = 0; ThemeState.setTaskbarPosition("right"); }
-                            }
-                            SegButton {
                                 text: "LEFT"
                                 active: ThemeState.taskbarOnLeft
-                                onClicked: { view.focusInContent = true; view.focusedRow = 1; view.focusedCol = 1; ThemeState.setTaskbarPosition("left"); }
+                                onClicked: { view.focusInContent = true; view.focusedRow = 1; view.focusedCol = 0; ThemeState.setTaskbarPosition("left"); }
+                            }
+                            SegButton {
+                                text: "RIGHT"
+                                active: !ThemeState.taskbarOnLeft
+                                onClicked: { view.focusInContent = true; view.focusedRow = 1; view.focusedCol = 1; ThemeState.setTaskbarPosition("right"); }
                             }
                         }
 
@@ -1228,14 +1228,14 @@ Item {
                             focused: view.isRowFocused(3)
 
                             SegButton {
-                                text: "OFF"
-                                active: !ThemeState.dndEnabled
-                                onClicked: { view.focusInContent = true; view.focusedRow = 3; view.focusedCol = 0; if (ThemeState.dndEnabled) ThemeState.toggleDnd(); }
-                            }
-                            SegButton {
                                 text: "ON"
                                 active: ThemeState.dndEnabled
-                                onClicked: { view.focusInContent = true; view.focusedRow = 3; view.focusedCol = 1; if (!ThemeState.dndEnabled) ThemeState.toggleDnd(); }
+                                onClicked: { view.focusInContent = true; view.focusedRow = 3; view.focusedCol = 0; if (!ThemeState.dndEnabled) ThemeState.toggleDnd(); }
+                            }
+                            SegButton {
+                                text: "OFF"
+                                active: !ThemeState.dndEnabled
+                                onClicked: { view.focusInContent = true; view.focusedRow = 3; view.focusedCol = 1; if (ThemeState.dndEnabled) ThemeState.toggleDnd(); }
                             }
                         }
 

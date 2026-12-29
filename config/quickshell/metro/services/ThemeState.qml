@@ -107,7 +107,7 @@ Singleton {
     property int scrollY: 0
     property int scrollW: 0
     property int scrollH: 0
-    property bool partyModeOpen: false
+    property bool lyricsOpen: false
     property bool keybindsOpen: false
     property bool powerMenuOpen: false
     property bool cacheCleanerOpen: false
@@ -1869,21 +1869,21 @@ Singleton {
         securityModalOpen = false;
     }
 
-    function openPartyMode() {
+    function openLyrics() {
         closeStart();
         closeAllFlyouts("");
-        partyModeOpen = true;
+        lyricsOpen = true;
     }
 
-    function closePartyMode() {
-        partyModeOpen = false;
+    function closeLyrics() {
+        lyricsOpen = false;
     }
 
-    function togglePartyMode() {
-        if (partyModeOpen) {
-            closePartyMode();
+    function toggleLyrics() {
+        if (lyricsOpen) {
+            closeLyrics();
         } else {
-            openPartyMode();
+            openLyrics();
         }
     }
 
@@ -1975,7 +1975,7 @@ Singleton {
     function lockScreen() {
         closeStart();
         closeAllFlyouts("");
-        partyModeOpen = false;
+        lyricsOpen = false;
         keybindsOpen = false;
         powerMenuOpen = false;
         cacheCleanerOpen = false;

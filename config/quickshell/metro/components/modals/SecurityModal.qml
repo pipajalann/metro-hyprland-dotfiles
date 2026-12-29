@@ -312,13 +312,8 @@ FloatingWindow {
                 focusPwRow(4);
                 return true;
             }
-            if (event.key === Qt.Key_Left || event.key === Qt.Key_Right) {
-                pwCol = (pwCol === 0) ? 1 : 0;
-                return true;
-            }
             if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space) {
-                if (pwCol === 0) showPasswords = !showPasswords;
-                else submitPasswordChange();
+                submitPasswordChange();
                 return true;
             }
             return false;
@@ -1164,49 +1159,76 @@ FloatingWindow {
                     Keys.onEscapePressed: win.closeDialog()
                 }
 
-                TextField {
-                    id: confPwField
+                Item {
                     Layout.fillWidth: true
                     implicitHeight: 40
-                    echoMode: win.showPasswords ? TextInput.Normal : TextInput.Password
-                    placeholderText: "Confirm new password"
-                    placeholderTextColor: ThemeState.textMuted
-                    color: ThemeState.text
-                    font.family: ThemeState.fontFamily
-                    font.pixelSize: 15
-                    leftPadding: 2
-                    rightPadding: 2
-                    verticalAlignment: Text.AlignVCenter
-                    background: Item {
-                        Rectangle {
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.bottom: parent.bottom
-                            height: confPwField.activeFocus ? 2 : 1
-                            color: confPwField.activeFocus ? ThemeState.accentColor : ThemeState.border
+
+                    TextField {
+                        id: confPwField
+                        anchors.fill: parent
+                        echoMode: win.showPasswords ? TextInput.Normal : TextInput.Password
+                        placeholderText: "Confirm new password"
+                        placeholderTextColor: ThemeState.textMuted
+                        color: ThemeState.text
+                        font.family: ThemeState.fontFamily
+                        font.pixelSize: 15
+                        leftPadding: 2
+                        rightPadding: 34
+                        verticalAlignment: Text.AlignVCenter
+                        background: Item {
+                            Rectangle {
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.bottom: parent.bottom
+                                height: confPwField.activeFocus ? 2 : 1
+                                color: confPwField.activeFocus ? ThemeState.accentColor : ThemeState.border
+                            }
+                        }
+                        onActiveFocusChanged: { if (activeFocus) win.pwRow = 2; }
+                        Keys.onUpPressed: win.focusPwRow(1)
+                        Keys.onBacktabPressed: win.focusPwRow(1)
+                        Keys.onDownPressed: win.focusPwRow(3, 1)
+                        Keys.onTabPressed: win.focusPwRow(3, 1)
+                        Keys.onReturnPressed: win.submitPasswordChange()
+                        Keys.onEnterPressed: win.submitPasswordChange()
+                        Keys.onEscapePressed: win.closeDialog()
+                    }
+
+                    Item {
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 28
+                        height: 28
+
+                        Image {
+                            anchors.centerIn: parent
+                            width: 15
+                            height: 15
+                            sourceSize: Qt.size(30, 30)
+                            fillMode: Image.PreserveAspectFit
+                            smooth: true
+                            source: MetroIcons.glyph(
+                                win.showPasswords ? "eye-off" : "eye",
+                                (win.showPasswords || pwEyeM.containsMouse)
+                                    ? ThemeState.hiAccent
+                                    : ThemeState.textMuted
+                            )
+                        }
+
+                        MouseArea {
+                            id: pwEyeM
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: win.showPasswords = !win.showPasswords
                         }
                     }
-                    onActiveFocusChanged: { if (activeFocus) win.pwRow = 2; }
-                    Keys.onUpPressed: win.focusPwRow(1)
-                    Keys.onBacktabPressed: win.focusPwRow(1)
-                    Keys.onDownPressed: win.focusPwRow(3, 1)
-                    Keys.onTabPressed: win.focusPwRow(3, 1)
-                    Keys.onReturnPressed: win.submitPasswordChange()
-                    Keys.onEnterPressed: win.submitPasswordChange()
-                    Keys.onEscapePressed: win.closeDialog()
                 }
 
                 RowLayout {
                     Layout.fillWidth: true
                     Layout.topMargin: 4
                     spacing: 10
-
-                    MetroBtn {
-                        text: win.showPasswords ? "HIDE" : "SHOW"
-                        keyFocused: win.activeTab === "password" && win.pwRow === 3 && win.pwCol === 0
-                        padX: 12
-                        onClicked: { win.pwRow = 3; win.pwCol = 0; win.showPasswords = !win.showPasswords; }
-                    }
 
                     Item { Layout.fillWidth: true }
 

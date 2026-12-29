@@ -594,18 +594,16 @@ PanelWindow {
                 Layout.fillWidth: true
                 spacing: 14
 
-                Rectangle {
-                    width: 34
-                    height: 34
-                    radius: 0
-                    color: backM.containsMouse ? ThemeState.accentColor : ThemeState.flyoutCardBg
+                Item {
+                    Layout.preferredWidth: 32
+                    Layout.preferredHeight: 32
 
                     Image {
                         anchors.centerIn: parent
                         width: 16
                         height: 16
                         sourceSize: Qt.size(32, 32)
-                        source: MetroIcons.glyph("chevron-left", backM.containsMouse ? "#ffffff" : ThemeState.text)
+                        source: MetroIcons.glyph("chevron-left", backM.containsMouse ? ThemeState.hiAccent : ThemeState.text)
                     }
 
                     MouseArea {

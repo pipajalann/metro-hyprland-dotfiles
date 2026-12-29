@@ -339,11 +339,9 @@ PanelWindow {
                 Layout.fillWidth: true
                 spacing: 10
 
-                Rectangle {
-                    Layout.preferredWidth: 34
-                    Layout.preferredHeight: 34
-                    radius: 0
-                    color: backM.containsMouse ? ThemeState.accentColor : ThemeState.flyoutCardBg
+                Item {
+                    Layout.preferredWidth: 32
+                    Layout.preferredHeight: 32
 
                     Image {
                         anchors.centerIn: parent
@@ -352,7 +350,7 @@ PanelWindow {
                         sourceSize: Qt.size(32, 32)
                         fillMode: Image.PreserveAspectFit
                         smooth: true
-                        source: MetroIcons.glyph("chevron-left", backM.containsMouse ? "#ffffff" : ThemeState.text)
+                        source: MetroIcons.glyph("chevron-left", backM.containsMouse ? ThemeState.hiAccent : ThemeState.text)
                     }
 
                     MouseArea {
@@ -373,13 +371,11 @@ PanelWindow {
                     Layout.fillWidth: true
                 }
 
-                // Refresh button (matches Wi-Fi & Bluetooth refresh button)
-                Rectangle {
+                // Refresh button (chromeless Hybrid Metro)
+                Item {
                     visible: ThemeState.hotspotActive
-                    Layout.preferredWidth: 34
-                    Layout.preferredHeight: 32
-                    radius: 0
-                    color: (panel.refreshing || refM.containsMouse) ? ThemeState.accentColor : ThemeState.flyoutCardBg
+                    Layout.preferredWidth: 30
+                    Layout.preferredHeight: 30
 
                     Image {
                         anchors.centerIn: parent
@@ -388,7 +384,7 @@ PanelWindow {
                         sourceSize: Qt.size(32, 32)
                         fillMode: Image.PreserveAspectFit
                         smooth: true
-                        source: MetroIcons.glyph("refresh", (panel.refreshing || refM.containsMouse) ? "#ffffff" : ThemeState.text)
+                        source: MetroIcons.glyph("refresh", (panel.refreshing || refM.containsMouse) ? ThemeState.hiAccent : ThemeState.textMuted)
                     }
 
                     MouseArea {
@@ -934,14 +930,13 @@ PanelWindow {
                         Keys.onEscapePressed: panel.closeEditor()
                     }
 
-                    RowLayout {
+                    Item {
                         Layout.fillWidth: true
-                        spacing: 6
+                        implicitHeight: 34
 
                         TextField {
                             id: passField
-                            Layout.fillWidth: true
-                            implicitHeight: 34
+                            anchors.fill: parent
                             echoMode: panel.editShowPass ? TextInput.Normal : TextInput.Password
                             passwordCharacter: "\u25AA"
                             placeholderText: "Password (min 8 chars)"
@@ -950,7 +945,7 @@ PanelWindow {
                             font.family: ThemeState.fontMono
                             font.pixelSize: 12
                             leftPadding: 10
-                            rightPadding: 10
+                            rightPadding: 34
                             background: Rectangle {
                                 radius: 0
                                 color: ThemeState.flyoutItemBg
@@ -964,20 +959,25 @@ PanelWindow {
                             Keys.onEscapePressed: panel.closeEditor()
                         }
 
-                        Rectangle {
-                            Layout.preferredWidth: 34
-                            Layout.preferredHeight: 34
-                            radius: 0
-                            color: (editPeekM.containsMouse || panel.editShowPass) ? ThemeState.accentColor : ThemeState.flyoutCardBg
+                        Item {
+                            anchors.right: parent.right
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.rightMargin: 3
+                            width: 28
+                            height: 28
 
                             Image {
                                 anchors.centerIn: parent
-                                width: 16
-                                height: 16
-                                sourceSize: Qt.size(32, 32)
+                                width: 15
+                                height: 15
+                                sourceSize: Qt.size(30, 30)
+                                fillMode: Image.PreserveAspectFit
+                                smooth: true
                                 source: panel.eyeSvg(
                                     panel.editShowPass,
-                                    (editPeekM.containsMouse || panel.editShowPass) ? "#ffffff" : ThemeState.text.toString()
+                                    (editPeekM.containsMouse || panel.editShowPass)
+                                        ? ThemeState.accentColor.toString()
+                                        : ThemeState.textMuted.toString()
                                 )
                             }
 
@@ -986,7 +986,10 @@ PanelWindow {
                                 anchors.fill: parent
                                 hoverEnabled: true
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: panel.editShowPass = !panel.editShowPass
+                                onClicked: {
+                                    panel.editShowPass = !panel.editShowPass;
+                                    passField.forceActiveFocus();
+                                }
                             }
                         }
                     }

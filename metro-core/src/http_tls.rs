@@ -677,7 +677,7 @@ pub fn write_response(
         hdr.push_str(&format!("{}: {}\r\n", k, v));
     }
     hdr.push_str("X-Content-Type-Options: nosniff\r\n");
-    hdr.push_str("X-Frame-Options: DENY\r\n");
+    hdr.push_str("X-Frame-Options: SAMEORIGIN\r\n");
     hdr.push_str(&format!("Content-Length: {}\r\n", body.len()));
     if close {
         hdr.push_str("Connection: close\r\n");

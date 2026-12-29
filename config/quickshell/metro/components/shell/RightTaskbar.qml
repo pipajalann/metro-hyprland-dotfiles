@@ -57,7 +57,7 @@ PanelWindow {
     readonly property bool autoHide: ThemeState.autoHideTaskbar
     readonly property bool fullOverlayActive: ThemeState.snipFreezeOpen
         || ThemeState.scrollCaptureOpen
-        || ThemeState.partyModeOpen
+        || ThemeState.lyricsOpen
         || ThemeState.keybindsOpen
         || ThemeState.powerMenuOpen
         || ThemeState.avatarCropOpen

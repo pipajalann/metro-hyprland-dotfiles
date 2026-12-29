@@ -865,14 +865,7 @@ Rectangle {
                         fillMode: Image.PreserveAspectCrop
                         asynchronous: true
                         smooth: true
-                        visible: ThemeState.avatarPath.length > 0 && status === Image.Ready && !ThemeState.monochromeMode
-                    }
-
-                    MultiEffect {
-                        anchors.fill: startAvatarImg
-                        source: startAvatarImg
-                        saturation: -1.0
-                        visible: ThemeState.avatarPath.length > 0 && startAvatarImg.status === Image.Ready && ThemeState.monochromeMode
+                        visible: ThemeState.avatarPath.length > 0 && status === Image.Ready
                     }
 
                     Text {
@@ -1341,7 +1334,7 @@ Rectangle {
                                 ]
                             }
 
-                            // Row 1: Music Player (FULL-BLEED AUDIO-REACTIVE SPECTRUM; Klik Kanan -> Party Mode!)
+                            // Row 1: Music Player (FULL-BLEED AUDIO-REACTIVE SPECTRUM; Klik Kanan -> Live Lyrics!)
                             MetroTile {
                                 id: musicTile
                                 Layout.columnSpan: 2
@@ -1350,7 +1343,7 @@ Rectangle {
                                 tileColor: ThemeState.tileMagenta
                                 label: "Music"
                                 onClicked: SystemState.toggleMediaPlay()
-                                onRightClicked: ThemeState.openPartyMode()
+                                onRightClicked: ThemeState.openLyrics()
 
                                 // Full-bleed 28-bar real-time PipeWire visualizer menyatu di dalam tile dengan margin rapi
                                 backgroundLayer: [
@@ -1576,69 +1569,31 @@ Rectangle {
                                     onClicked: ThemeState.activeTab = "system"
                                     onRightClicked: SystemState.cyclePowerProfile()
 
-                                    // Giant centered Metro battery glyph (bolt inside when plugged/charging, % inside on battery)
-                                    Item {
+                                    // Centered IBM Carbon battery glyph (matches Taskbar & Lockscreen)
+                                    Image {
                                         anchors.centerIn: parent
-                                        anchors.verticalCenterOffset: -7
-                                        width: 62
-                                        height: 30
-
-                                        Rectangle {
-                                            x: 0; y: 0
-                                            width: 58; height: 30
-                                            color: "transparent"
-                                            border.width: 3
-                                            border.color: "#ffffff"
-                                            radius: 0
-
-                                            // Proportional inner level fill (translucent so white bolt/% stays crisp at any %)
-                                            Rectangle {
-                                                anchors.left: parent.left
-                                                anchors.top: parent.top
-                                                anchors.bottom: parent.bottom
-                                                anchors.leftMargin: 5
-                                                anchors.topMargin: 5
-                                                anchors.bottomMargin: 5
-                                                width: Math.max(2, Math.round(48 * Math.max(0, Math.min(1, SystemState.batteryPercent / 100.0))))
-                                                color: Qt.rgba(1, 1, 1, 0.34)
-                                                radius: 0
-                                            }
-
-                                            // Lightning bolt when plugged in / charging
-                                            Image {
-                                                visible: !SystemState.onBattery
-                                                anchors.centerIn: parent
-                                                width: 18
-                                                height: 18
-                                                sourceSize: Qt.size(36, 36)
-                                                fillMode: Image.PreserveAspectFit
-                                                smooth: true
-                                                source: MetroIcons.glyph("flash", "#ffffff")
-                                            }
-
-                                            // Battery percentage centered when on battery
-                                            Text {
-                                                visible: SystemState.onBattery
-                                                anchors.centerIn: parent
-                                                text: SystemState.batteryPercent + "%"
-                                                color: "#ffffff"
-                                                font.family: ThemeState.fontFamily
-                                                font.pixelSize: 13
-                                                font.weight: Font.Bold
-                                            }
-                                        }
-
-                                        // Positive battery terminal cap
-                                        Rectangle {
-                                            x: 58
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            width: 4; height: 12
-                                            color: "#ffffff"
-                                            radius: 0
+                                        anchors.verticalCenterOffset: -8
+                                        width: 48
+                                        height: 48
+                                        sourceSize: Qt.size(96, 96)
+                                        fillMode: Image.PreserveAspectFit
+                                        smooth: true
+                                        source: {
+                                            const pct = SystemState.batteryPercent;
+                                            const g = SystemState.isCharging
+                                                ? "battery-charging"
+                                                : (pct <= 5
+                                                    ? "battery-empty"
+                                                    : (pct <= 20
+                                                        ? "battery-low"
+                                                        : (pct <= 45
+                                                            ? "battery-quarter"
+                                                            : (pct <= 75 ? "battery-half" : "battery-full"))));
+                                            return MetroIcons.glyph(g, batteryTile.fgColor);
                                         }
                                     }
 
-                                    // Bottom-left status / runtime (matches Wi-Fi & other Metro tiles)
+                                    // Bottom-left percentage + status / runtime
                                     Text {
                                         anchors.left: parent.left
                                         anchors.right: parent.right
@@ -1647,8 +1602,8 @@ Rectangle {
                                         anchors.bottomMargin: -1
                                         text: !SystemState.onBattery
                                             ? (SystemState.batteryPercent + "%  " + (SystemState.batteryTimeText || "On AC"))
-                                            : (SystemState.batteryTimeText || SystemState.batteryStatusText)
-                                        color: "#ffffff"
+                                            : (SystemState.batteryPercent + "%  " + (SystemState.batteryTimeText || SystemState.batteryStatusText))
+                                        color: batteryTile.fgColor
                                         opacity: 0.94
                                         font.family: ThemeState.fontFamily
                                         font.pixelSize: 12

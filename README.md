@@ -76,11 +76,12 @@ Unlike traditional desktop rices that stop at the laptop screen, **Desktop Metro
 
 ## Features
 
-- **Pure Flat Metro Design** — `0px` corner radius, zero blur/shadow overhead, **100% verbatim IBM Carbon Icons (`32×32`)**, customizable shell opacity (`40–100%`), Dark/Light themes, custom accents, and shell-only Monochrome Mode.
+- **Pure Flat Metro Design** — `0px` corner radius, zero blur/shadow overhead, **100% verbatim IBM Carbon Icons (`32×32`)** with chromeless Hybrid Metro helper icons, customizable shell opacity (`40–100%`), Dark/Light themes, custom accents, and shell-only Monochrome Mode (preserving full-color profile photo).
 - **Vertical Taskbar (Right / Left)** — `52px` auto-hide bar (switchable **Right / Left** in Settings for left-handed ergonomics, mirroring all 11 flyouts and opposing toast corners) with Start button, **Windows-style hover window switcher** for grouped apps (`2+` windows), animated 3-sheet stacked workspace switcher, borderless red privacy/kill-switch icons (Cam, Remote, Rec, Mic), USB tray, optional Touch Keyboard toggle, and Carbon battery.
 - **Desktop Home, Lockscreen & Avatar Cropper** — Minimalist click-through Desktop Home (clock, date, weather, media thumbnail — auto-hides behind normal windows while staying visible with floating pinned PiP), Dolphin right-click *Set as Metro Wallpaper*, built-in **1:1 Interactive Avatar Cropper** (drag, scroll/pinch zoom, auto-synced to Start/Lockscreen/Greeter), and a **2-stage Windows-style slide-up Lockscreen** (`WlSessionLock` + PAM + Fingerprint) matched 1:1 with the `greetd` boot greeter.
 - **Touchscreen & Action Center** — Zero-idle native `/dev/uinput` **Metro Virtual Keyboard (`MetroOsk`)**, 1-finger drag & 2-finger pinch-to-resize for **Picture-in-Picture**, mirrored Left/Right edge-swipes, Mouse Back/Forward navigation across all 11 flyouts, merged Brightness ↔ Night Light slider, 150% headset volume boost, smart Wi-Fi/BT/Tailscale onboarding, AC ↔ Battery auto-power, custom startup sound, and `400ms` long-press everywhere.
 - **Hyprland 0.57+ Lua** — Directional workspace animations (`Super + 1/2` horizontal, `Super + 3/4` vertical), Auto Game Mode (iGPU boost + 0 gaps/animations + DND), Zen Mode, smart workspace compaction, and `cursor.no_warps = true`.
+- **Metro Live Lyrics & Audio Recognition** — Right-click the Start Screen **Music Tile** for a dedicated zero-idle fullscreen karaoke stage (`MetroLyrics`): synced LRCLIB lyrics with click-to-seek, SoundCloud-style `Canvas` live FFT visualizer seekbar, and 1-click **Shazam audio recognition** (`L` laptop audio / `M` microphone via optional `songrec`) with automatic offset sync.
 - **Capture & Productivity** — Freeze Snip (`Super + Shift + S`) with annotation editor, scrolling stitcher, OCR (`Super + Shift + T`), Instant Screen Translate (`Super + Alt + T`), QR Reader, Pixel Ruler, Smart Clipboard (`Super + V`), Quick Notes (`Super + N`), File Drop QR, and Local Ports Monitor.
 - **Tailscale Remote Suite & Phone PWA** — Zero open LAN ports: installable single-origin **Metro Companion PWA (`:8764`)** with Android Share Sheet (`share_target`), Now Playing + Volume, Clipboard, File Upload, Open URL, Quick Actions, and live zero-rebuild HTML overrides (`~/.config/quickshell/metro/web/`), plus integrated fullscreen 30 FPS H.264 fMP4 PiP Screen View (`/screen/`) and 720p 2-way Camera Intercom (`/cam/`).
 - **Sub-1 GB Idle Footprint** — **~770–840 MB** fresh desktop stack — 100% Zero-Python runtime, lazy-loaded flyouts/shaders, native `udisks2` 1-click USB mount/eject, and warm `<5ms` Start Screen & Action Center.
@@ -89,17 +90,17 @@ Unlike traditional desktop rices that stop at the laptop screen, **Desktop Metro
 
 ## Rust Engine
 
-All always-on daemons, flyout helpers, capture stitchers, virtual input backends, and Tailscale streaming servers compile into a **single `1.4 MB` zero-crate Rust binary** (`~/.local/bin/metro-core`) with **26 subcommands** and **zero Python runtime dependencies**.
+All always-on daemons, flyout helpers, capture stitchers, virtual input backends, and Tailscale streaming servers compile into a **single `1.4 MB` zero-crate Rust binary** (`~/.local/bin/metro-core`) with **27 subcommands** and **zero Python runtime dependencies**.
 
 It links only against `libc`, `libm`, and `libgcc_s`, loading OpenSSL dynamically via `dlopen` when TLS is active so Arch/CachyOS rolling updates never break the binary.
 
 <details>
-<summary><strong>View all 26 subcommands &amp; verified benchmarks (ThinkPad T490)</strong></summary>
+<summary><strong>View all 27 subcommands &amp; verified benchmarks (ThinkPad T490)</strong></summary>
 
 <br />
 
 - **Always-On Daemons &amp; Virtual Input** (`touch-gestures`, `osk-kbd`, `hw-watch`, `audio-spectrum`) — Raw evdev MT Protocol B (**19.6×** faster, ~1–2 MB RSS), on-demand `/dev/uinput` **Metro Virtual Keyboard** (`0 MB` idle when closed), parallel PipeWire/USB scanner (**7.5×** faster), 512-pt radix-2 FFT visualizer.
-- **Clipboard, Notes & Capture** (`clip-store`, `notes`, `translate`, `qr-scan`, `album-colors`, `scroll-stitch`) — `clip-store` (**30–51×** faster, 1.4–7 ms), atomic Quick Notes + checklists, EN ↔ ID Translate, screen QR Reader, `album-colors` (**56.3×** faster, 6 ms), raw PPM scroll stitcher.
+- **Lyrics, Clipboard, Notes &amp; Capture** (`lyrics`, `clip-store`, `notes`, `translate`, `qr-scan`, `album-colors`, `scroll-stitch`) — Synced LRCLIB lyrics + Shazam audio recognition (`songrec`), `clip-store` (**30–51×** faster, 1.4–7 ms), atomic Quick Notes + checklists, EN ↔ ID Translate, screen QR Reader, `album-colors` (**56.3×** faster, 6 ms), raw PPM scroll stitcher.
 - **Tailscale Remote & Phone PWA** (`companion`, `screen-stream`, `cam-stream`, `file-share`) — Installable single-origin HTTPS **Metro Companion PWA (`:8764`)** with Android `share_target`, Media/Volume, Clipboard, Upload, Open URL, Quick Actions, and zero-login proxy to 30 FPS H.264 fMP4 PiP Screen View (`/screen/`) & 720p 2-way Intercom (`/cam/`); 4 GB LAN File Drop QR.
 - **Connectivity & Audio** (`wifi-connect`, `bt-helper`, `hotspot-helper`, `audio-helper`, `ports-helper`) — `audio-helper` (**4.4×** faster, 51 ms), `ports-helper` (**5.3–6.8×** faster, 18–22 ms), POSIX PTY Bluetooth agent (`auto-connect` + `--repair`), Hotspot telemetry & QR.
 - **System & Desktop** (`display-helper`, `security-helper`, `cache-cleaner`, `wallpaper-helper`, `weather`, `notif-focus`, `agy-notify`) — `wallpaper-helper` (**25.6×** faster, 5 ms), `security-helper` (**7.1×** faster, 22 ms), `display-helper` (**2.8×** faster), fprintd PTY enrollment, Open-Meteo + BeaconDB weather.
@@ -202,9 +203,11 @@ sudo pacman -S brightnessctl wireplumber pipewire-pulse playerctl networkmanager
 ├── install.sh                    # Hardware-aware installer & Rust builder
 ├── sync.sh                       # Pull sanitized live ~/.config into repo
 ├── .github/workflows/ci.yml      # GitHub Actions CI (cargo test/build + bash -n)
-├── metro-core/                   # Zero-crate Rust engine v1.3.0 (26 subcommands)
+├── metro-core/                   # Zero-crate Rust engine v1.4.0 (27 subcommands)
 │   ├── Cargo.toml
 │   └── src/                      # Daemons, helpers, streaming servers & web UIs
+├── scripts/
+│   └── qe-check.sh               # Automated static + live runtime QE gate
 ├── config/
 │   ├── hypr/                     # hyprland.lua, hypridle.conf, hyprlock.conf
 │   ├── quickshell/metro/         # Quickshell Metro UI
@@ -214,7 +217,7 @@ sudo pacman -S brightnessctl wireplumber pipewire-pulse playerctl networkmanager
 │   │   │   ├── common/           # Reusable Metro primitives (tiles, switches, menus)
 │   │   │   ├── shell/            # Taskbar, Start Screen, Settings, Lockscreen, Desktop Home
 │   │   │   ├── flyouts/          # Action Center, Wi-Fi, Bluetooth, Audio, Clipboard, Notes
-│   │   │   └── modals/           # Power, Keybinds, Snip/Editor, Party Mode, Security, QR
+│   │   │   └── modals/           # Power, Keybinds, Snip/Editor, Live Lyrics, Security, QR
 │   │   ├── scripts/              # Daily runtime wrappers
 │   │   │   └── setup/            # Optional one-time root tuning & boot scripts
 │   │   └── icons/                # Curated monochrome brand SVGs
@@ -241,7 +244,7 @@ sudo pacman -S brightnessctl wireplumber pipewire-pulse playerctl networkmanager
 
 ## Documentation
 
-- [**Changelog**](CHANGELOG.md) — Version history across `v1.0.0`, `v1.1.0`, `v1.2.0`, and `v1.3.0`.
+- [**Changelog**](CHANGELOG.md) — Version history across `v1.0.0`, `v1.1.0`, `v1.2.0`, `v1.3.0`, and `v1.4.0`.
 - [**Customization & Swappable Apps Guide**](docs/CUSTOMIZATION.md) — Swap Terminal/File Manager/Browser, `~/.config/hypr/user.lua`, live Phone PWA HTML editing, and tiered package list.
 - [**Keybinds & Gestures Reference**](docs/KEYBINDS.md) — Shortcuts, directional workspaces, touchpad & touchscreen gestures.
 - [**Architecture Overview**](docs/ARCHITECTURE.md) — Boot pipeline, Hyprland Lua, Rust `metro-core`, and Quickshell layers.

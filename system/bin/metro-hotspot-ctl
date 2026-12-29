@@ -203,18 +203,36 @@ start_hotspot() {
 
   stop_hotspot
 
-  local wlan_if out_if info_out ch freq hw_mode wlan_mac ap_mac
+  local wlan_if out_if info_out ch freq hw_mode wlan_mac ap_mac wlan_state wait_i
   wlan_if="$(detect_wlan_if)"
-  out_if="$(detect_out_if)"
 
   if [ ! -e "/sys/class/net/$wlan_if" ]; then
     echo "Wi-Fi interface $wlan_if not found" >&2
     exit 1
   fi
 
-  info_out="$(iw dev "$wlan_if" info 2>/dev/null || true)"
-  ch="$(echo "$info_out" | awk '/channel /{print $2; exit}' || true)"
-  freq="$(echo "$info_out" | awk '/channel /{gsub(/[()]/, "", $3); print $3; exit}' || true)"
+  # If wlan0 is mid-reconnect, wait briefly for its real channel so ap0 never deadlocks STA
+  ch=""
+  freq=""
+  for wait_i in $(seq 1 16); do
+    info_out="$(iw dev "$wlan_if" info 2>/dev/null || true)"
+    ch="$(echo "$info_out" | awk '/channel /{print $2; exit}' || true)"
+    freq="$(echo "$info_out" | awk '/channel /{gsub(/[()]/, "", $3); print $3; exit}' || true)"
+    if [ -n "$ch" ] && [ -n "$freq" ]; then
+      break
+    fi
+    wlan_state="$(nmcli -t -f DEVICE,STATE device status 2>/dev/null | awk -F: -v d="$wlan_if" '$1==d{print $2; exit}' || true)"
+    case "$wlan_state" in
+      connecting*|*config*|*auth*|*ip*)
+        sleep 0.25
+        ;;
+      *)
+        break
+        ;;
+    esac
+  done
+
+  out_if="$(detect_out_if)"
 
   if [ -n "$ch" ] && [ -n "$freq" ]; then
     if [ "$freq" -lt 3000 ]; then
@@ -236,6 +254,11 @@ start_hotspot() {
   chmod 750 "$CTRL_DIR"
 
   cat /proc/sys/net/ipv4/ip_forward > "$RUN_DIR/prev_ip_forward" 2>/dev/null || echo 0 > "$RUN_DIR/prev_ip_forward"
+
+  # Disable Wi-Fi power_save before AP bringup to prevent Intel iwlwifi beacon loss
+  echo "$wlan_if" > "$RUN_DIR/wlan_if"
+  iw dev "$wlan_if" get power_save 2>/dev/null | awk '/Power save:/{print tolower($3)}' > "$RUN_DIR/prev_wlan_ps" || true
+  iw dev "$wlan_if" set power_save off 2>/dev/null || true
 
   wlan_mac="$(cat "/sys/class/net/$wlan_if/address")"
   ap_mac="$(derive_ap_mac "$wlan_mac")"
@@ -297,9 +320,6 @@ EOF
   fi
 
   ip link set dev "$AP_IF" up
-  echo "$wlan_if" > "$RUN_DIR/wlan_if"
-  iw dev "$wlan_if" get power_save 2>/dev/null | awk '/Power save:/{print tolower($3)}' > "$RUN_DIR/prev_wlan_ps" || true
-  iw dev "$wlan_if" set power_save off 2>/dev/null || true
   iw dev "$AP_IF" set power_save off 2>/dev/null || true
   ip addr flush dev "$AP_IF"
   ip addr add "${AP_GW}/24" dev "$AP_IF"
@@ -335,8 +355,6 @@ EOF
   iptables -t filter -I INPUT 1 -i "$AP_IF" -p udp --dport 53 -m comment --comment "$COMMENT" -j ACCEPT
   iptables -t filter -I INPUT 1 -i "$AP_IF" -p tcp --dport 53 -m comment --comment "$COMMENT" -j ACCEPT
   iptables -t filter -I INPUT 1 -i "$AP_IF" -p udp --dport 41641 -m comment --comment "$COMMENT" -j ACCEPT
-  iptables -t filter -I INPUT 1 -i "$AP_IF" -p udp --dport 1714:1764 -m comment --comment "$COMMENT" -j ACCEPT
-  iptables -t filter -I INPUT 1 -i "$AP_IF" -p tcp --dport 1714:1764 -m comment --comment "$COMMENT" -j ACCEPT
   iptables -t filter -I FORWARD 1 -i "$AP_IF" -o "$out_if" -m comment --comment "$COMMENT" -j ACCEPT
   iptables -t filter -I FORWARD 1 -i "$out_if" -o "$AP_IF" -m conntrack --ctstate ESTABLISHED,RELATED -m comment --comment "$COMMENT" -j ACCEPT
   iptables -t nat -I POSTROUTING 1 -s "$AP_SUBNET" -o "$out_if" -m comment --comment "$COMMENT" -j MASQUERADE

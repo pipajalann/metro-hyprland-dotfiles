@@ -181,8 +181,8 @@ ShellRoot {
             ThemeState.openSnipFreeze(path, "scroll");
         }
 
-        function togglePartyMode(): void {
-            ThemeState.togglePartyMode();
+        function toggleLyrics(): void {
+            ThemeState.toggleLyrics();
         }
 
         function toggleKeybinds(): void {
@@ -428,9 +428,9 @@ ShellRoot {
     }
 
     Loader {
-        id: partyModeLoader
-        active: ThemeState.partyModeOpen
-        source: "components/modals/MetroPartyMode.qml"
+        id: lyricsLoader
+        active: ThemeState.lyricsOpen
+        source: "components/modals/MetroLyrics.qml"
     }
 
     Loader {
@@ -482,12 +482,6 @@ ShellRoot {
         id: avatarCropLoader
         active: ThemeState.avatarCropOpen
         source: "components/modals/AvatarCropModal.qml"
-    }
-
-    Loader {
-        id: oskLoader
-        active: ThemeState.oskOpen
-        source: "components/modals/MetroOsk.qml"
     }
 
     // =====================================================
@@ -1001,5 +995,14 @@ ShellRoot {
                 font.weight: Font.Medium
             }
         }
+    }
+
+    // =====================================================
+    // 8. METRO VIRTUAL KEYBOARD (Always topmost Overlay above Polkit & Modals, 0 MB when closed)
+    // =====================================================
+    Loader {
+        id: oskLoader
+        active: ThemeState.oskOpen
+        source: "components/modals/MetroOsk.qml"
     }
 }

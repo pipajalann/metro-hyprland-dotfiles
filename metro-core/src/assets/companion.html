@@ -327,6 +327,28 @@
   #toast.err { background: var(--danger); }
   #toast.show { display: block; }
 
+  /* Persistent Screen Live Overlay (keeps PiP alive when returning to Hub) */
+  #screenFrameWrap {
+    position: fixed;
+    inset: 0;
+    background: #000000;
+    z-index: -1;
+    opacity: 0;
+    pointer-events: none;
+  }
+  #screenFrameWrap.open {
+    z-index: 1050;
+    opacity: 1;
+    pointer-events: auto;
+  }
+  #screenFrame {
+    width: 100%;
+    height: 100%;
+    border: 0;
+    display: block;
+    background: #000000;
+  }
+
   /* Full-screen AMOLED Remote Touchpad Overlay */
   #padModal {
     position: fixed;
@@ -676,6 +698,10 @@
     </div>
   </div>
 
+  <div id="screenFrameWrap">
+    <iframe id="screenFrame" allow="picture-in-picture; fullscreen; clipboard-read; clipboard-write"></iframe>
+  </div>
+
   <div id="toast"></div>
 
 <script>
@@ -789,18 +815,78 @@
     }, 90);
   });
 
+  let screenFrameLoaded = false;
+  let screenFrameOpen = false;
+  let screenPipActive = false;
+
+  function openScreenOverlay() {
+    const wrap = $('screenFrameWrap');
+    const fr = $('screenFrame');
+    if (!screenFrameLoaded) {
+      fr.src = '/screen/?t=' + Date.now();
+      screenFrameLoaded = true;
+    }
+    wrap.classList.add('open');
+    if (!screenFrameOpen) {
+      screenFrameOpen = true;
+      try { history.pushState({ metroScreen: true }, ''); } catch (_) {}
+    }
+  }
+
+  function closeScreenOverlay(unload) {
+    const wrap = $('screenFrameWrap');
+    const fr = $('screenFrame');
+    wrap.classList.remove('open');
+    screenFrameOpen = false;
+    if (unload) {
+      fr.src = 'about:blank';
+      screenFrameLoaded = false;
+      screenPipActive = false;
+    }
+  }
+
+  window.addEventListener('message', (ev) => {
+    if (ev.origin !== location.origin || !ev.data || typeof ev.data !== 'object') return;
+    if (ev.data.type === 'metro-screen-pip') {
+      screenPipActive = !!ev.data.active;
+      if (!screenPipActive && !screenFrameOpen) {
+        closeScreenOverlay(true);
+      }
+    } else if (ev.data.type === 'metro-screen-back') {
+      const keep = !!(ev.data.keepAlive || screenPipActive);
+      closeScreenOverlay(!keep);
+      if (keep) toast('Screen Live active in PiP');
+      refresh();
+    } else if (ev.data.type === 'metro-screen-stopped') {
+      closeScreenOverlay(true);
+      toast('Screen Live stopped');
+      setTimeout(refresh, 350);
+    }
+  });
+
+  window.addEventListener('popstate', () => {
+    if (screenFrameOpen) {
+      const keep = screenPipActive;
+      closeScreenOverlay(!keep);
+      if (keep) toast('Screen Live active in PiP');
+      refresh();
+    }
+  });
+
   $('screenTile').onclick = async () => {
     try {
       if (!lastState || !lastState.remote || !lastState.remote.screenOn) {
         toast('Starting Screen Live...');
         await api('/api/action', 'POST', { action: 'screen-start' });
+        closeScreenOverlay(true);
       }
-      window.location.href = '/screen/';
+      openScreenOverlay();
     } catch (e) { toast('Failed to start Screen Live', true); }
   };
 
   $('screenStopBtn').onclick = async (e) => {
     e.stopPropagation();
+    closeScreenOverlay(true);
     try {
       await api('/api/action', 'POST', { action: 'screen-stop' });
       toast('Screen Live stopped');
