@@ -41,7 +41,18 @@ OUT_FILE="$OUT_DIR/rec-$(date +%Y%m%d-%H%M%S).mp4"
 
 sleep 0.22
 
-ARGS=(-f "$OUT_FILE")
+ARGS=(
+    -f "$OUT_FILE"
+    -c libx264
+    -x yuv420p
+    -F "crop=trunc(iw/2)*2:trunc(ih/2)*2,scale=in_range=full:out_range=limited:out_color_matrix=bt709"
+    -p crf=20
+    -p preset=veryfast
+    -p color_range=tv
+    -p colorspace=bt709
+    -p color_primaries=bt709
+    -p color_trc=bt709
+)
 if [ "$MODE" = "area" ]; then
     if [ -n "$CUSTOM_GEOM" ]; then
         GEOM="$CUSTOM_GEOM"
