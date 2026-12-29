@@ -454,10 +454,30 @@ Rectangle {
         ThemeState.closeStart();
     }
 
-    // === Daftar Aplikasi A-Z + Top Apps untuk Full-Page Metro Grid (lazy: 0 work saat Search tertutup!) ===
+    property bool alphaJumpOpen: false
+
+    function _hashStr(s) {
+        let h = 2166136261;
+        const str = String(s || "");
+        for (let i = 0; i < str.length; i++) {
+            h ^= str.charCodeAt(i);
+            h = Math.imul(h, 16777619);
+        }
+        return h >>> 0;
+    }
+
+    function _metroTileColor(key) {
+        const pal = [
+            "#0050ef", "#008299", "#008a00", "#5133ab", "#00aba9",
+            "#da532c", "#1ba1e2", "#60a917", "#2d89ef", "#a20025"
+        ];
+        return pal[_hashStr(key) % pal.length];
+    }
+
+    // === Daftar Aplikasi A-Z + Top Apps untuk Full-Page Metro Mosaic (lazy: 0 work saat Search tertutup!) ===
     readonly property var searchModel: {
         if (!ThemeState.searchOpen) {
-            return { groups: [], flat: [], bestIndex: -1, count: 0 };
+            return { groups: [], flat: [], bestIndex: -1, count: 0, query: "" };
         }
         const rawEntries = DesktopEntries.applications.values;
         const q = ThemeState.searchQuery.trim().toLowerCase();
@@ -492,8 +512,8 @@ Rectangle {
                 const items = [];
                 for (let i = 0; i < limit; i++) {
                     const fi = flat.length;
-                    flat.push({ entry: used[i].entry, groupIdx: gIdx, indexInGroup: i });
-                    items.push({ entry: used[i].entry, flatIndex: fi });
+                    flat.push({ entry: used[i].entry, groupIdx: gIdx, indexInGroup: i, isTop: true });
+                    items.push({ entry: used[i].entry, flatIndex: fi, isTop: true });
                 }
                 groups.push({ letter: "★", items: items });
             }
@@ -507,8 +527,8 @@ Rectangle {
         let curGroup = null;
         for (let i = 0; i < filtered.length; i++) {
             const e = filtered[i];
-            const first = e.name.trim().charAt(0).toLowerCase();
-            const letter = /^[a-z]$/.test(first) ? first : "#";
+            const first = e.name.trim().charAt(0).toUpperCase();
+            const letter = /^[A-Z]$/.test(first) ? first : "#";
             if (letter !== curLetter) {
                 curLetter = letter;
                 curGroup = { letter: letter, items: [] };
@@ -517,8 +537,8 @@ Rectangle {
             const gIdx = groups.length - 1;
             const fi = flat.length;
             const inG = curGroup.items.length;
-            flat.push({ entry: e, groupIdx: gIdx, indexInGroup: inG });
-            curGroup.items.push({ entry: e, flatIndex: fi });
+            flat.push({ entry: e, groupIdx: gIdx, indexInGroup: inG, isTop: false });
+            curGroup.items.push({ entry: e, flatIndex: fi, isTop: false });
         }
 
         let bestIndex = flat.length > 0 ? 0 : -1;
@@ -541,26 +561,231 @@ Rectangle {
             }
         }
 
-        return { groups: groups, flat: flat, bestIndex: bestIndex, count: filtered.length };
+        return { groups: groups, flat: flat, bestIndex: bestIndex, count: filtered.length, query: q };
+    }
+
+    // 2D Strict-Order Zero-Hole Metro Mosaic (100% A-Z reading order, 0 gaps, 1x1 / 2x1 / 2x2 / 4x2 / 4x4)
+    readonly property var mosaicLayout: {
+        if (!ThemeState.searchOpen || !appGridFlick || appGridFlick.width < 120) {
+            return { tiles: [], appPos: [], letterY: ({}), letters: [], contentH: 0 };
+        }
+        const groups = searchModel.groups;
+        if (!groups || groups.length === 0) {
+            return { tiles: [], appPos: [], letterY: ({}), letters: [], contentH: 0 };
+        }
+
+        const gap = 6;
+        const availW = Math.max(320, appGridFlick.width - 24);
+        // 2-unit macro lanes (e.g. 10 lanes = 20 cols on 1080p -> 1x1 ~81px, 2x2 ~168px, 4x2 ~342x168)
+        const rawCols = Math.max(8, Math.floor((availW + gap) / 82));
+        const lanes = Math.max(4, Math.floor(rawCols / 2));
+        const cols = lanes * 2;
+        const unit = Math.floor((availW - (cols - 1) * gap) / cols);
+        const stride = unit + gap;
+
+        // Macro-grid occupancy (1 macro cell = 2x2 units) + strictly monotonic reading-order cursor!
+        // Guarantee: NEVER backtracks -> 100% strict A-Z order AND 0 empty holes!
+        const occ = [];
+        function ensureMacroRow(mr) {
+            while (occ.length <= mr) {
+                const row = [];
+                for (let ml = 0; ml < lanes; ml++) row.push(false);
+                occ.push(row);
+            }
+        }
+        let curR = 0;
+        let curL = 0;
+        function nextFreeMacro() {
+            while (true) {
+                ensureMacroRow(curR);
+                while (curL < lanes && occ[curR][curL]) curL++;
+                if (curL < lanes) return { mr: curR, ml: curL };
+                curR++;
+                curL = 0;
+            }
+        }
+        function markMacro(mr, ml, mw, mh) {
+            ensureMacroRow(mr + mh - 1);
+            for (let dr = 0; dr < mh; dr++) {
+                for (let dc = 0; dc < mw; dc++) {
+                    occ[mr + dr][ml + dc] = true;
+                }
+            }
+        }
+
+        const tiles = [];
+        const appPos = new Array(searchModel.flat.length);
+        const letterY = {};
+        const letters = [];
+        const isFiltering = (searchModel.query || "").length > 0;
+        let maxUnitRow = 0;
+        let largeCount = 0;
+
+        function emitApp(item, letter, ur, uc, uw, uh) {
+            const e = item.entry;
+            const px = uc * stride;
+            const py = ur * stride;
+            const pw = uw * unit + (uw - 1) * gap;
+            const ph = uh * unit + (uh - 1) * gap;
+            tiles.push({
+                kind: "app",
+                letter: letter,
+                x: px, y: py, w: pw, h: ph,
+                gw: uw, gh: uh,
+                flatIndex: item.flatIndex,
+                entry: e,
+                tileColor: _metroTileColor(e.id || e.name)
+            });
+            appPos[item.flatIndex] = {
+                x: px, y: py, w: pw, h: ph,
+                cx: px + pw * 0.5, cy: py + ph * 0.5
+            };
+            if (ur + uh > maxUnitRow) maxUnitRow = ur + uh;
+        }
+
+        for (let g = 0; g < groups.length; g++) {
+            const grp = groups[g];
+            // Inline 2x2 Alphabet Divider Tile strictly in reading order
+            if (!isFiltering) {
+                const pos = nextFreeMacro();
+                markMacro(pos.mr, pos.ml, 1, 1);
+                const ur = pos.mr * 2;
+                const uc = pos.ml * 2;
+                const lx = uc * stride;
+                const ly = ur * stride;
+                const lw = 2 * unit + gap;
+                const lh = 2 * unit + gap;
+                tiles.push({
+                    kind: "letter",
+                    letter: grp.letter,
+                    x: lx, y: ly, w: lw, h: lh,
+                    gw: 2, gh: 2,
+                    flatIndex: -1,
+                    entry: null,
+                    tileColor: ""
+                });
+                letterY[grp.letter] = ly;
+                letters.push(grp.letter);
+                if (ur + 2 > maxUnitRow) maxUnitRow = ur + 2;
+            }
+
+            let i = 0;
+            while (i < grp.items.length) {
+                const pos = nextFreeMacro();
+                const mr = pos.mr;
+                const ml = pos.ml;
+                const ur = mr * 2;
+                const uc = ml * 2;
+
+                const item = grp.items[i];
+                const e = item.entry;
+                const key = (e.id || e.name) + (item.isTop ? "_top" : "");
+                const hval = _hashStr(key);
+                const bucket = hval % 100;
+                const pinned = ThemeState.isPinned(e.id || e.name);
+                const usage = ThemeState.getAppUsage(e);
+                const rem = grp.items.length - i;
+
+                ensureMacroRow(mr + 1);
+                const canWide = (ml + 1 < lanes) && !occ[mr][ml + 1];
+                // Edge-only 4x4 Large tiles (left or right edge) NEVER split another letter's row in half!
+                const isEdge = (ml === 0) || (ml === lanes - 2);
+                const canLarge = canWide && isEdge && lanes >= 6 && !occ[mr + 1][ml] && !occ[mr + 1][ml + 1];
+
+                // 1. Sub-packed 2x2 macro clusters (4x Small, 3x Trio, 2x Mini-Wide) — 100% same letter, 0 holes!
+                if (!isFiltering && !item.isTop && rem >= 4 && bucket >= 72) {
+                    markMacro(mr, ml, 1, 1);
+                    emitApp(grp.items[i],     grp.letter, ur,     uc,     1, 1);
+                    emitApp(grp.items[i + 1], grp.letter, ur,     uc + 1, 1, 1);
+                    emitApp(grp.items[i + 2], grp.letter, ur + 1, uc,     1, 1);
+                    emitApp(grp.items[i + 3], grp.letter, ur + 1, uc + 1, 1, 1);
+                    i += 4;
+                    continue;
+                }
+                if (!isFiltering && !item.isTop && rem >= 3 && bucket >= 58) {
+                    markMacro(mr, ml, 1, 1);
+                    if ((hval & 1) === 0) {
+                        emitApp(grp.items[i],     grp.letter, ur,     uc,     1, 1);
+                        emitApp(grp.items[i + 1], grp.letter, ur,     uc + 1, 1, 1);
+                        emitApp(grp.items[i + 2], grp.letter, ur + 1, uc,     2, 1);
+                    } else {
+                        emitApp(grp.items[i],     grp.letter, ur,     uc,     2, 1);
+                        emitApp(grp.items[i + 1], grp.letter, ur + 1, uc,     1, 1);
+                        emitApp(grp.items[i + 2], grp.letter, ur + 1, uc + 1, 1, 1);
+                    }
+                    i += 3;
+                    continue;
+                }
+                if (!isFiltering && !item.isTop && rem >= 2 && bucket >= 46 && (!canWide || bucket >= 66)) {
+                    markMacro(mr, ml, 1, 1);
+                    emitApp(grp.items[i],     grp.letter, ur,     uc, 2, 1);
+                    emitApp(grp.items[i + 1], grp.letter, ur + 1, uc, 2, 1);
+                    i += 2;
+                    continue;
+                }
+
+                // 2. Large (4x4 edge-safe), Wide (4x2), or Medium (2x2)
+                let mw = 1;
+                let mh = 1;
+                if (isFiltering && item.flatIndex === searchModel.bestIndex) {
+                    if (canWide) { mw = 2; mh = 1; }
+                } else if (item.isTop) {
+                    if (canLarge && largeCount < 1) {
+                        mw = 2; mh = 2;
+                        largeCount++;
+                    } else if (i % 2 === 0 && canWide) {
+                        mw = 2; mh = 1;
+                    }
+                } else {
+                    const allowLarge = canLarge && largeCount < 5 && (
+                        ((pinned || usage >= 3) && bucket < 45) ||
+                        (grp.items.length >= 2 && bucket < 28)
+                    );
+                    if (allowLarge) {
+                        mw = 2; mh = 2;
+                        largeCount++;
+                    } else if (canWide && (bucket < 36 || (pinned && bucket < 58))) {
+                        mw = 2; mh = 1;
+                    }
+                }
+
+                markMacro(mr, ml, mw, mh);
+                emitApp(item, grp.letter, ur, uc, mw * 2, mh * 2);
+                i += 1;
+            }
+        }
+
+        const contentH = maxUnitRow > 0 ? (maxUnitRow * stride - gap + 24) : 0;
+        return {
+            tiles: tiles,
+            appPos: appPos,
+            letterY: letterY,
+            letters: letters,
+            contentH: contentH
+        };
+    }
+
+    function jumpToLetter(letter) {
+        alphaJumpOpen = false;
+        if (!appGridFlick || !mosaicLayout || !mosaicLayout.letterY) return;
+        const y = mosaicLayout.letterY[letter];
+        if (y === undefined) return;
+        const maxY = Math.max(0, appGridFlick.contentHeight - appGridFlick.height);
+        appGridFlick.contentY = Math.max(0, Math.min(maxY, y));
     }
 
     function ensureSelectedTileVisible(idx) {
-        if (!appGridFlick || idx < 0 || idx >= searchModel.flat.length) return;
-        const info = searchModel.flat[idx];
-        const cols = appGridFlick.cols;
-        let yTop = 0;
-        for (let g = 0; g < info.groupIdx; g++) {
-            const rowsInG = Math.ceil(searchModel.groups[g].items.length / cols);
-            yTop += 36 + 10 + rowsInG * 124 + Math.max(0, rowsInG - 1) * 12 + 22;
-        }
-        const r = Math.floor(info.indexInGroup / cols);
-        const tileTop = yTop + (r === 0 ? 0 : (36 + 10 + r * 136));
-        const tileBot = yTop + 36 + 10 + r * 136 + 124;
+        if (!appGridFlick || !mosaicLayout || !mosaicLayout.appPos) return;
+        if (idx < 0 || idx >= mosaicLayout.appPos.length) return;
+        const p = mosaicLayout.appPos[idx];
+        if (!p) return;
+        const tileTop = p.y;
+        const tileBot = p.y + p.h;
         if (tileTop < appGridFlick.contentY) {
-            appGridFlick.contentY = Math.max(0, tileTop);
+            appGridFlick.contentY = Math.max(0, tileTop - 8);
         } else if (tileBot > appGridFlick.contentY + appGridFlick.height) {
             const maxY = Math.max(0, appGridFlick.contentHeight - appGridFlick.height);
-            appGridFlick.contentY = Math.min(maxY, tileBot - appGridFlick.height + 12);
+            appGridFlick.contentY = Math.min(maxY, tileBot - appGridFlick.height + 16);
         }
     }
 
@@ -581,51 +806,39 @@ Rectangle {
     }
 
     function moveSearchVertical(dir) {
-        const flat = searchModel.flat;
-        const groups = searchModel.groups;
-        if (flat.length === 0) {
+        const positions = mosaicLayout ? mosaicLayout.appPos : [];
+        if (!positions || positions.length === 0) {
             selectedRowIndex = -1;
             return;
         }
-        const cols = appGridFlick ? appGridFlick.cols : 4;
-        if (selectedRowIndex < 0 || selectedRowIndex >= flat.length) {
+        if (selectedRowIndex < 0 || selectedRowIndex >= positions.length || !positions[selectedRowIndex]) {
             selectedRowIndex = 0;
             ensureSelectedTileVisible(0);
             return;
         }
-        const cur = flat[selectedRowIndex];
-        const g = groups[cur.groupIdx];
-        const col = cur.indexInGroup % cols;
-        const row = Math.floor(cur.indexInGroup / cols);
-        const totalRows = Math.ceil(g.items.length / cols);
-
-        let nextIdx = selectedRowIndex;
-        if (dir > 0) {
-            if (row + 1 < totalRows) {
-                const targetInG = Math.min(g.items.length - 1, (row + 1) * cols + col);
-                nextIdx = g.items[targetInG].flatIndex;
-            } else if (cur.groupIdx + 1 < groups.length) {
-                const ng = groups[cur.groupIdx + 1];
-                const targetInG = Math.min(ng.items.length - 1, col);
-                nextIdx = ng.items[targetInG].flatIndex;
-            }
-        } else {
-            if (row - 1 >= 0) {
-                const targetInG = (row - 1) * cols + col;
-                nextIdx = g.items[targetInG].flatIndex;
-            } else if (cur.groupIdx - 1 >= 0) {
-                const pg = groups[cur.groupIdx - 1];
-                const pgRows = Math.ceil(pg.items.length / cols);
-                const lastRowStart = (pgRows - 1) * cols;
-                const targetInG = Math.min(pg.items.length - 1, lastRowStart + col);
-                nextIdx = pg.items[targetInG].flatIndex;
+        const cur = positions[selectedRowIndex];
+        let bestIdx = selectedRowIndex;
+        let bestScore = 1e12;
+        for (let i = 0; i < positions.length; i++) {
+            const p = positions[i];
+            if (!p || i === selectedRowIndex) continue;
+            const dy = p.cy - cur.cy;
+            if (dir > 0 && dy <= 24) continue;
+            if (dir < 0 && dy >= -24) continue;
+            const ady = Math.abs(dy);
+            const adx = Math.abs(p.cx - cur.cx);
+            const score = ady * 2.2 + adx;
+            if (score < bestScore) {
+                bestScore = score;
+                bestIdx = i;
             }
         }
-        selectedRowIndex = nextIdx;
-        ensureSelectedTileVisible(nextIdx);
+        selectedRowIndex = bestIdx;
+        ensureSelectedTileVisible(bestIdx);
     }
 
     onSearchModelChanged: {
+        alphaJumpOpen = false;
         selectedRowIndex = searchModel.bestIndex;
         if (appGridFlick) {
             if (selectedRowIndex <= 0) appGridFlick.contentY = 0;
@@ -736,7 +949,9 @@ Rectangle {
         }
         if (event.key === Qt.Key_Escape) {
             event.accepted = true;
-            if (ThemeState.searchOpen) {
+            if (root.alphaJumpOpen) {
+                root.alphaJumpOpen = false;
+            } else if (ThemeState.searchOpen) {
                 closeSearchBox();
             } else if (ThemeState.overlayOpen) {
                 ThemeState.closeStart();
@@ -1899,7 +2114,7 @@ Rectangle {
                         }
                     }
 
-                    // Full-Page Big Metro App Tiles Grouped A–Z with Signature Accent Letter Boxes
+                    // Full-Page Continuous Packed Metro Mosaic (interlocking 1x1 / 2x2 / 4x2 / 4x4 + inline A-Z letter tiles)
                     Item {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
@@ -1907,15 +2122,13 @@ Rectangle {
 
                         Flickable {
                             id: appGridFlick
-                            readonly property int cols: Math.max(4, Math.floor((width - 24) / 184))
-                            readonly property int tileW: Math.floor((width - 24 - (cols - 1) * 12) / cols)
                             anchors.fill: parent
                             clip: true
                             flickableDirection: Flickable.VerticalFlick
                             contentWidth: width
-                            contentHeight: Math.max(groupsCol.height, groupsCol.implicitHeight) + 28
+                            contentHeight: Math.max(root.mosaicLayout.contentH + 24, height)
                             boundsBehavior: Flickable.StopAtBounds
-                            visible: root.searchModel.groups.length > 0
+                            visible: root.mosaicLayout.tiles.length > 0 && !root.alphaJumpOpen
 
                             WheelHandler {
                                 acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
@@ -1923,7 +2136,7 @@ Rectangle {
                                     const maxY = Math.max(0, appGridFlick.contentHeight - appGridFlick.height);
                                     if (maxY <= 0) return;
                                     let dy = ev.pixelDelta.y;
-                                    if (dy === 0) dy = (ev.angleDelta.y / 120.0) * 110.0;
+                                    if (dy === 0) dy = (ev.angleDelta.y / 120.0) * 115.0;
                                     appGridFlick.contentY = Math.max(0, Math.min(maxY, appGridFlick.contentY - dy));
                                     ev.accepted = true;
                                 }
@@ -1938,129 +2151,194 @@ Rectangle {
                                 }
                             }
 
-                            Column {
-                                id: groupsCol
+                            Item {
+                                id: mosaicCanvas
                                 x: 6
                                 y: 6
                                 width: appGridFlick.width - 24
-                                spacing: 22
+                                height: root.mosaicLayout.contentH
 
                                 Repeater {
-                                    model: root.searchModel.groups
+                                    model: root.mosaicLayout.tiles
 
-                                    Column {
-                                        id: grpCol
+                                    Rectangle {
+                                        id: mTile
                                         required property var modelData
-                                        width: groupsCol.width
-                                        spacing: 10
+                                        readonly property bool isLetter: modelData.kind === "letter"
+                                        readonly property bool isSmall: !isLetter && modelData.gw === 1 && modelData.gh === 1
+                                        readonly property bool isMiniWide: !isLetter && modelData.gw === 2 && modelData.gh === 1
+                                        readonly property bool isLarge: !isLetter && modelData.gw >= 4 && modelData.gh >= 4
+                                        readonly property bool isSelected: !isLetter && modelData.flatIndex === root.selectedRowIndex
+                                        readonly property bool isActive: isSelected || mTileM.containsMouse
 
-                                        // Signature Windows Phone / Metro Accent Letter Box
+                                        x: modelData.x
+                                        y: modelData.y
+                                        width: modelData.w
+                                        height: modelData.h
+                                        radius: 0
+                                        z: isActive ? 10 : 0
+                                        color: isLetter
+                                            ? ThemeState.hiAccent
+                                            : (ThemeState.monochromeMode
+                                                ? (isActive ? ThemeState.hiAccent : ThemeState.surface)
+                                                : modelData.tileColor)
+                                        border.width: isActive
+                                            ? 2
+                                            : (ThemeState.monochromeMode ? 1 : 0)
+                                        border.color: isActive
+                                            ? (ThemeState.monochromeMode ? ThemeState.hiAccent : "#ffffff")
+                                            : (ThemeState.darkTheme ? "#2c2c2c" : "#d0d0d0")
+                                        scale: mTileM.pressed ? 0.97 : (isActive ? 1.03 : 1.0)
+
+                                        Behavior on scale {
+                                            NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
+                                        }
+
+                                        // --- INLINE A-Z LETTER TILE (tap to open Windows Phone A-Z Jump Grid!) ---
+                                        Text {
+                                            visible: mTile.isLetter
+                                            anchors.left: parent.left
+                                            anchors.bottom: parent.bottom
+                                            anchors.leftMargin: 14
+                                            anchors.bottomMargin: 8
+                                            text: mTile.modelData.letter || ""
+                                            color: ThemeState.hiAccentText
+                                            font.family: ThemeState.fontLight
+                                            font.pixelSize: Math.min(54, Math.max(30, Math.round(mTile.height * 0.38)))
+                                            font.weight: Font.Light
+                                        }
+
+                                        // --- APP TILE CONTENT ---
                                         Rectangle {
-                                            width: 36
-                                            height: 36
+                                            visible: !mTile.isLetter && mTile.modelData.entry && ThemeState.isPinned(mTile.modelData.entry.id || mTile.modelData.entry.name)
+                                            anchors.top: parent.top
+                                            anchors.right: parent.right
+                                            anchors.topMargin: mTile.isSmall ? 6 : 10
+                                            anchors.rightMargin: mTile.isSmall ? 6 : 10
+                                            width: mTile.isSmall ? 5 : 6
+                                            height: mTile.isSmall ? 5 : 6
                                             radius: 0
-                                            color: ThemeState.hiAccent
+                                            color: ThemeState.monochromeMode
+                                                ? (mTile.isActive ? ThemeState.hiAccentText : ThemeState.hiAccent)
+                                                : "#ffffff"
+                                        }
+
+                                        // --- MINI-WIDE 2x1 COMPACT HORIZONTAL LAYOUT ---
+                                        RowLayout {
+                                            visible: mTile.isMiniWide && mTile.modelData.entry !== null
+                                            anchors.fill: parent
+                                            anchors.leftMargin: 10
+                                            anchors.rightMargin: 10
+                                            spacing: 10
+
+                                            MetroAppIcon {
+                                                iconName: mTile.modelData.entry ? (mTile.modelData.entry.icon || "") : ""
+                                                appName: mTile.modelData.entry ? (mTile.modelData.entry.name || "") : ""
+                                                iconSize: 32
+                                                iconColor: ThemeState.monochromeMode
+                                                    ? (mTile.isActive ? ThemeState.hiAccentText : ThemeState.text)
+                                                    : "#ffffff"
+                                            }
 
                                             Text {
-                                                anchors.left: parent.left
-                                                anchors.bottom: parent.bottom
-                                                anchors.leftMargin: 7
-                                                anchors.bottomMargin: 3
-                                                text: grpCol.modelData.letter
-                                                color: ThemeState.hiAccentText
+                                                Layout.fillWidth: true
+                                                text: mTile.modelData.entry ? (mTile.modelData.entry.name || "") : ""
+                                                textFormat: Text.PlainText
+                                                color: ThemeState.monochromeMode
+                                                    ? (mTile.isActive ? ThemeState.hiAccentText : ThemeState.text)
+                                                    : "#ffffff"
                                                 font.family: ThemeState.fontFamily
-                                                font.pixelSize: 20
+                                                font.pixelSize: 12
+                                                font.weight: mTile.isActive ? Font.DemiBold : Font.Normal
+                                                maximumLineCount: 2
+                                                wrapMode: Text.Wrap
+                                                elide: Text.ElideRight
                                             }
                                         }
 
-                                        Grid {
-                                            width: grpCol.width
-                                            columns: appGridFlick.cols
-                                            columnSpacing: 12
-                                            rowSpacing: 12
+                                        MetroAppIcon {
+                                            visible: !mTile.isLetter && !mTile.isMiniWide && mTile.modelData.entry !== null
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            anchors.verticalCenterOffset: mTile.isSmall ? 0 : -12
+                                            iconName: mTile.modelData.entry ? (mTile.modelData.entry.icon || "") : ""
+                                            appName: mTile.modelData.entry ? (mTile.modelData.entry.name || "") : ""
+                                            iconSize: mTile.isSmall ? 34 : (mTile.isLarge ? 72 : 48)
+                                            iconColor: ThemeState.monochromeMode
+                                                ? (mTile.isActive ? ThemeState.hiAccentText : ThemeState.text)
+                                                : "#ffffff"
+                                        }
 
-                                            Repeater {
-                                                model: grpCol.modelData.items
+                                        Text {
+                                            visible: !mTile.isLetter && !mTile.isSmall && !mTile.isMiniWide && mTile.modelData.entry !== null
+                                            anchors.left: parent.left
+                                            anchors.right: parent.right
+                                            anchors.bottom: parent.bottom
+                                            anchors.leftMargin: 12
+                                            anchors.rightMargin: 12
+                                            anchors.bottomMargin: 10
+                                            text: mTile.modelData.entry ? (mTile.modelData.entry.name || "") : ""
+                                            textFormat: Text.PlainText
+                                            color: ThemeState.monochromeMode
+                                                ? (mTile.isActive ? ThemeState.hiAccentText : ThemeState.text)
+                                                : "#ffffff"
+                                            font.family: ThemeState.fontFamily
+                                            font.pixelSize: mTile.isLarge ? 15 : 13
+                                            font.weight: mTile.isActive ? Font.DemiBold : Font.Normal
+                                            elide: Text.ElideRight
+                                        }
 
-                                                Rectangle {
-                                                    id: appTileCard
-                                                    required property var modelData
-                                                    readonly property bool isSelected: modelData.flatIndex === root.selectedRowIndex
-                                                    readonly property bool isActive: isSelected || tileM.containsMouse
-                                                    width: appGridFlick.tileW
-                                                    height: 124
-                                                    radius: 0
-                                                    z: isActive ? 2 : 0
-                                                    color: isActive ? ThemeState.hiAccent : ThemeState.surface
-                                                    border.width: ThemeState.monochromeMode && !isActive ? 1 : 0
-                                                    border.color: "#2c2c2c"
-                                                    scale: tileM.pressed ? 0.97 : (isActive ? 1.05 : 1.0)
+                                        // Subtle bottom label overlay when hovering/selecting a 1x1 Small tile
+                                        Rectangle {
+                                            visible: mTile.isSmall && mTile.isActive && mTile.modelData.entry !== null
+                                            anchors.left: parent.left
+                                            anchors.right: parent.right
+                                            anchors.bottom: parent.bottom
+                                            height: 20
+                                            radius: 0
+                                            color: Qt.rgba(0, 0, 0, 0.72)
 
-                                                    Behavior on scale {
-                                                        NumberAnimation { duration: 130; easing.type: Easing.OutCubic }
-                                                    }
+                                            Text {
+                                                anchors.fill: parent
+                                                anchors.leftMargin: 4
+                                                anchors.rightMargin: 4
+                                                verticalAlignment: Text.AlignVCenter
+                                                horizontalAlignment: Text.AlignHCenter
+                                                text: mTile.modelData.entry ? (mTile.modelData.entry.name || "") : ""
+                                                textFormat: Text.PlainText
+                                                color: "#ffffff"
+                                                font.family: ThemeState.fontFamily
+                                                font.pixelSize: 10
+                                                elide: Text.ElideRight
+                                            }
+                                        }
 
-                                                    // Pinned subtle corner indicator
-                                                    Rectangle {
-                                                        visible: ThemeState.isPinned(appTileCard.modelData.entry.id || appTileCard.modelData.entry.name)
-                                                        anchors.top: parent.top
-                                                        anchors.right: parent.right
-                                                        anchors.topMargin: 10
-                                                        anchors.rightMargin: 10
-                                                        width: 6
-                                                        height: 6
-                                                        radius: 0
-                                                        color: appTileCard.isActive ? ThemeState.hiAccentText : ThemeState.hiAccent
-                                                    }
-
-                                                    MetroAppIcon {
-                                                        anchors.horizontalCenter: parent.horizontalCenter
-                                                        anchors.verticalCenter: parent.verticalCenter
-                                                        anchors.verticalCenterOffset: -12
-                                                        iconName: appTileCard.modelData.entry.icon || ""
-                                                        appName: appTileCard.modelData.entry.name || ""
-                                                        iconSize: 44
-                                                        iconColor: appTileCard.isActive ? ThemeState.hiAccentText : ThemeState.text
-                                                    }
-
-                                                    Text {
-                                                        anchors.left: parent.left
-                                                        anchors.right: parent.right
-                                                        anchors.bottom: parent.bottom
-                                                        anchors.leftMargin: 14
-                                                        anchors.rightMargin: 14
-                                                        anchors.bottomMargin: 12
-                                                        text: appTileCard.modelData.entry.name || ""
-                                                        textFormat: Text.PlainText
-                                                        color: appTileCard.isActive ? ThemeState.hiAccentText : ThemeState.text
-                                                        font.family: ThemeState.fontFamily
-                                                        font.pixelSize: 13
-                                                        font.weight: appTileCard.isActive ? Font.DemiBold : Font.Normal
-                                                        elide: Text.ElideRight
-                                                    }
-
-                                                    MouseArea {
-                                                        id: tileM
-                                                        anchors.fill: parent
-                                                        hoverEnabled: true
-                                                        acceptedButtons: Qt.LeftButton | Qt.RightButton
-                                                        propagateComposedEvents: true
-                                                        cursorShape: Qt.PointingHandCursor
-                                                        onEntered: root.selectedRowIndex = appTileCard.modelData.flatIndex
-                                                        onClicked: function(mouse) {
-                                                            const e = appTileCard.modelData.entry;
-                                                            if (mouse.button === Qt.RightButton) {
-                                                                ThemeState.togglePin(
-                                                                    e.id || e.name,
-                                                                    e.name,
-                                                                    e.icon || "",
-                                                                    (e.command && e.command.length > 0) ? e.command : [e.id || e.name]
-                                                                );
-                                                            } else {
-                                                                ThemeState.launchEntry(e);
-                                                            }
-                                                        }
-                                                    }
+                                        MouseArea {
+                                            id: mTileM
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                            propagateComposedEvents: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onEntered: {
+                                                if (!mTile.isLetter) root.selectedRowIndex = mTile.modelData.flatIndex;
+                                            }
+                                            onClicked: function(mouse) {
+                                                if (mTile.isLetter) {
+                                                    root.alphaJumpOpen = true;
+                                                    return;
+                                                }
+                                                const e = mTile.modelData.entry;
+                                                if (!e) return;
+                                                if (mouse.button === Qt.RightButton) {
+                                                    ThemeState.togglePin(
+                                                        e.id || e.name,
+                                                        e.name,
+                                                        e.icon || "",
+                                                        (e.command && e.command.length > 0) ? e.command : [e.id || e.name]
+                                                    );
+                                                } else {
+                                                    ThemeState.launchEntry(e);
                                                 }
                                             }
                                         }
@@ -2069,8 +2347,64 @@ Rectangle {
                             }
                         }
 
+                        // Windows Phone A–Z Jump Overlay (opened by clicking any Letter Tile!)
+                        Item {
+                            visible: root.alphaJumpOpen
+                            anchors.fill: parent
+
+                            MouseArea {
+                                anchors.fill: parent
+                                onClicked: root.alphaJumpOpen = false
+                            }
+
+                            Grid {
+                                anchors.centerIn: parent
+                                columns: 7
+                                spacing: 10
+
+                                Repeater {
+                                    model: ["★", "#", "A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z"]
+
+                                    Rectangle {
+                                        required property string modelData
+                                        readonly property bool hasGroup: root.mosaicLayout.letterY[modelData] !== undefined
+                                        width: 68
+                                        height: 68
+                                        radius: 0
+                                        color: hasGroup
+                                            ? (jmpM.containsMouse ? Qt.lighter(ThemeState.hiAccent, 1.15) : ThemeState.hiAccent)
+                                            : ThemeState.surface
+                                        opacity: hasGroup ? 1.0 : 0.28
+                                        border.width: !hasGroup ? 1 : 0
+                                        border.color: ThemeState.border
+
+                                        Text {
+                                            anchors.left: parent.left
+                                            anchors.bottom: parent.bottom
+                                            anchors.leftMargin: 10
+                                            anchors.bottomMargin: 6
+                                            text: modelData
+                                            color: hasGroup ? ThemeState.hiAccentText : ThemeState.textMuted
+                                            font.family: ThemeState.fontLight
+                                            font.pixelSize: 28
+                                            font.weight: Font.Light
+                                        }
+
+                                        MouseArea {
+                                            id: jmpM
+                                            anchors.fill: parent
+                                            enabled: parent.hasGroup
+                                            hoverEnabled: true
+                                            cursorShape: parent.hasGroup ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                            onClicked: root.jumpToLetter(modelData)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
                         Text {
-                            visible: root.searchModel.count === 0 && root.calcResult === null && root.trQuerySpec === null
+                            visible: !root.alphaJumpOpen && root.searchModel.count === 0 && root.calcResult === null && root.trQuerySpec === null
                             anchors.centerIn: parent
                             text: "No matching apps"
                             color: ThemeState.textMuted

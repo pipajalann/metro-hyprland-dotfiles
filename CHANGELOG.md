@@ -3,7 +3,24 @@
 All notable changes to **Desktop Metro UI** are documented in this file.  
 Versioning follows [Semantic Versioning](https://semver.org/) (`vMAJOR.MINOR.PATCH`).
 
-## [v1.4.0] — 2026-12-29
+## [v0.5.1] — 2026-12-30
+
+### Changed
+- **Continuous Metro Mosaic Search / All Apps (`StartScreenView.qml`)**:
+  - Replaced the uniform search grid with a strict A–Z reading-order, zero-hole Metro Mosaic featuring interlocking `1×1` Small quads/trios, `2×1` Mini-Wide horizontal tiles, `2×2` Medium, `4×2` Wide, and edge-anchored `4×4` Large tiles.
+  - Embedded `★`, `A`–`Z`, `#` directly inside the mosaic as `2×2` accent Letter Tiles; clicking any Letter Tile opens a Windows Phone-style A–Z Jump Overlay.
+  - Added spatial keyboard navigation, Monochrome Mode adaptation, and hover label pills on `1×1` Small tiles.
+- **Docs & Visual Previews**: Updated `metro-companion-preview.svg` with the full-width Remote Touchpad banner and refreshed `README.md`.
+
+### Fixed
+- **Color-Accurate Screen Recording (`screenrecord.sh`)**: Encodes `libx264` with explicit `yuv420p` and BT.709 color tags (+ even-dimension crop) to eliminate washed-out recordings.
+- **Fingerprint Sleep Hook (`system/systemd/system-sleep/metro-fprintd-sleep`, `MetroLockscreen.qml`)**: Resets `fprintd` across suspend/resume and guards against `already claimed` sensor locks.
+- **Mouse Back/Forward Without Blocking Touch (`FlyoutMouseNav.qml`)**: Switched from `TapHandler` to `MouseArea` (`Qt.BackButton | Qt.ForwardButton`, `hoverEnabled: false`) so mouse side buttons and touchscreen taps both work reliably across all 11 flyouts.
+- **Startup Sound, Companion Autostart & Weather Tile (`ThemeState.qml`, `remote-control.sh`, `StartScreenView.qml`)**: Fixed `playStartupSound` `pkill -f` self-kill (`^ffplay -nodisp -autoexit`), added a 30s Wi-Fi + `tailscale0` wait-loop for `companion autostart` on boot, and removed a stale `cityInput` focus call on Weather tile right-click.
+
+---
+
+## [v0.5.0] — 2026-12-29
 
 ### Added
 - **Metro Live Lyrics & Shazam Audio Recognition (`metro-core lyrics` + `MetroLyrics.qml`)** (replaces Party Mode):
@@ -26,7 +43,7 @@ Versioning follows [Semantic Versioning](https://semver.org/) (`vMAJOR.MINOR.PAT
 
 ---
 
-## [v1.3.0] — 2026-12-29
+## [v0.4.0] — 2026-12-29
 
 ### Added
 - **Wireless Keyboard & Presentation Controls in Phone Remote Touchpad**:
@@ -38,7 +55,7 @@ Versioning follows [Semantic Versioning](https://semver.org/) (`vMAJOR.MINOR.PAT
 
 ---
 
-## [v1.2.0] — 2026-12-29
+## [v0.3.0] — 2026-12-29
 
 ### Added
 - **Zero-Idle Metro Virtual Keyboard (`metro-core osk-kbd` + `MetroOsk.qml`)**:
@@ -55,7 +72,7 @@ Versioning follows [Semantic Versioning](https://semver.org/) (`vMAJOR.MINOR.PAT
 
 ---
 
-## [v1.1.0] — 2026-12-29
+## [v0.2.0] — 2026-12-29
 
 ### Added
 - **Full Left / Right Taskbar & Flyout Mirroring** (`Settings → Shell → taskbar side`): mirrors the `52px` taskbar, auto-hide edge hotspot, hover window switcher, system tray, tooltips, margins, all 11 Quick Panel flyouts, and flips toasts/notifications to the opposite top corner.
@@ -64,7 +81,7 @@ Versioning follows [Semantic Versioning](https://semver.org/) (`vMAJOR.MINOR.PAT
 
 ---
 
-## [v1.0.0] — 2026-12-29
+## [v0.1.0] — 2026-12-29
 
 ### Added
 - Initial stable release of **Desktop Metro UI** on **Hyprland 0.57+ Lua**, **Quickshell (Qt 6 / QML)**, **100% verbatim IBM Carbon Icons**, and the single-binary zero-crate Rust engine **`metro-core`**.

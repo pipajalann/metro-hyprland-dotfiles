@@ -20,9 +20,9 @@
 - **`hypridle.conf`** — 5m dim → 10m lock (`remote-control.sh lock`) → 11m DPMS off → 30m suspend.
 - **`hyprlock.conf`** — Metro-styled fallback lockscreen if Quickshell's `WlSessionLock` is unavailable.
 
-## 3. Native Rust Engine (`metro-core/` → `~/.local/bin/metro-core`, v1.3.0)
+## 3. Native Rust Engine (`metro-core/` → `~/.local/bin/metro-core`, v0.5.1)
 
-Single LTO-stripped multi-call binary (**`1.4 MB`**, **26 subcommands**, **zero external crates**, **zero static OpenSSL linkage**, **0 `.py` files and 0 Python runtime calls** across the entire desktop shell):
+Single LTO-stripped multi-call binary (**`1.4 MB`**, **27 subcommands**, **zero external crates**, **zero static OpenSSL linkage**, **0 `.py` files and 0 Python runtime calls** across the entire desktop shell):
 
 - **Daemons & Realtime**:
   - `touch_gestures.rs` — Raw Linux `input_event` MT Protocol B frames from `/dev/input/event*` (ELAN touchscreen), edge & anti-pinch 2-finger swipes, auto-suppressed during Stealth Lock, guarded by `PR_SET_PDEATHSIG(SIGTERM)`.

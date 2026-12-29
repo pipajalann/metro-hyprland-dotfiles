@@ -204,7 +204,7 @@ sudo pacman -S brightnessctl wireplumber pipewire-pulse playerctl networkmanager
 ├── install.sh                    # Hardware-aware installer & Rust builder
 ├── sync.sh                       # Pull sanitized live ~/.config into repo
 ├── .github/workflows/ci.yml      # GitHub Actions CI (cargo test/build + bash -n)
-├── metro-core/                   # Zero-crate Rust engine v1.4.0 (27 subcommands)
+├── metro-core/                   # Zero-crate Rust engine v0.5.1 (27 subcommands)
 │   ├── Cargo.toml
 │   └── src/                      # Daemons, helpers, streaming servers & web UIs
 ├── scripts/
@@ -245,7 +245,7 @@ sudo pacman -S brightnessctl wireplumber pipewire-pulse playerctl networkmanager
 
 ## Documentation
 
-- [**Changelog**](CHANGELOG.md) — Version history across `v1.0.0`, `v1.1.0`, `v1.2.0`, `v1.3.0`, and `v1.4.0`.
+- [**Changelog**](CHANGELOG.md) — Version history from `v0.1.0` through `v0.5.1`.
 - [**Customization & Swappable Apps Guide**](docs/CUSTOMIZATION.md) — Swap Terminal/File Manager/Browser, `~/.config/hypr/user.lua`, live Phone PWA HTML editing, and tiered package list.
 - [**Keybinds & Gestures Reference**](docs/KEYBINDS.md) — Shortcuts, directional workspaces, touchpad & touchscreen gestures.
 - [**Architecture Overview**](docs/ARCHITECTURE.md) — Boot pipeline, Hyprland Lua, Rust `metro-core`, and Quickshell layers.
