@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Desktop Metro UI — Cleanly release fprintd/Synaptics claim before suspend
+# Prevents ghost devices & "Device was already claimed" after resume.
+case "${1:-}" in
+  pre)
+    pkill -TERM -x fprintd-verify 2>/dev/null || true
+    systemctl stop fprintd.service 2>/dev/null || true
+    ;;
+esac

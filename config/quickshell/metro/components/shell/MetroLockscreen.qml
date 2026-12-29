@@ -118,6 +118,10 @@ Scope {
             root.unlockNow();
         } else if (line.includes("verify-no-match")) {
             root.errorText = "Fingerprint didn't match";
+        } else if (line.includes("already claimed")) {
+            root.fpUnavailable = true;
+            fpRetryTimer.stop();
+            root.errorText = "Fingerprint sensor busy — use password";
         } else if (line.includes("verify-retry-scan") || line.includes("finger-not-centered") || line.includes("swipe-too-short")) {
             root.errorText = "Scan fingerprint again";
         }

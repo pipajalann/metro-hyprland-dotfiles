@@ -31,6 +31,7 @@ hdr "Stage 1: Static & Build Checks"
 sh_err=0
 sh_cnt=0
 for f in install.sh sync.sh get.sh system/bin/metro-hotspot-ctl \
+         system/systemd/system-sleep/* \
          scripts/*.sh \
          config/quickshell/metro/scripts/*.sh \
          config/quickshell/metro/scripts/setup/*.sh; do
