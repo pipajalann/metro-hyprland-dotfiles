@@ -469,9 +469,44 @@ local function evaluateAutoGameMode(closingWin)
     applyGameModeState(false)
 end
 
+-- Cap empty workspaces to at most ONE empty Desktop Home beyond the last occupied workspace
+local function getWorkspaceCapInfo()
+    local active = hl.get_active_workspace()
+    local activeId = (active ~= nil and active.id ~= nil) and active.id or 1
+    local maxOccupied = 0
+    local activeNonPinned = 0
+    local allWins = hl.get_windows()
+    if allWins ~= nil then
+        for _, w in ipairs(allWins) do
+            if w.mapped and not w.pinned
+               and w.workspace ~= nil and w.workspace.id ~= nil and w.workspace.id > 0 then
+                local wid = w.workspace.id
+                if wid > maxOccupied then maxOccupied = wid end
+                if wid == activeId then activeNonPinned = activeNonPinned + 1 end
+            end
+        end
+    end
+    return activeId, maxOccupied, maxOccupied + 1, activeNonPinned
+end
+
+local _clampingWs = false
+local function clampEmptyWorkspace(ws)
+    if _clampingWs then return end
+    local activeId, _, maxAllowed = getWorkspaceCapInfo()
+    local wid = (ws ~= nil and ws.id ~= nil) and ws.id or activeId
+    if wid > 1 and wid > maxAllowed then
+        _clampingWs = true
+        hl.dispatch(hl.dsp.focus({ workspace = maxAllowed }))
+        _clampingWs = false
+    end
+end
+
 hl.on("window.active", function() evaluateAutoGameMode(nil) end)
 hl.on("window.fullscreen", function() evaluateAutoGameMode(nil) end)
-hl.on("workspace.active", function() evaluateAutoGameMode(nil) end)
+hl.on("workspace.active", function(ws)
+    clampEmptyWorkspace(ws)
+    evaluateAutoGameMode(nil)
+end)
 
 -- Allow Quickshell Action Center badge to exit Game Mode cleanly in sync with Lua state
 _G.metroExitGameMode = function()
@@ -542,6 +577,20 @@ end, { timeout = 350, type = "repeat" })
 wsAnimResetTimer:set_enabled(false)
 
 local function switchWorkspaceAnimated(target, style, moveWin)
+    local activeId, maxOccupied, maxAllowed, activeNonPinned = getWorkspaceCapInfo()
+    if not moveWin then
+        if target == "r+1" and activeId >= maxAllowed then return end
+        if target == "r-1" and activeId <= 1 then return end
+        if type(target) == "number" and target > maxAllowed then target = maxAllowed end
+    else
+        if target == "r-1" and activeId <= 1 then return end
+        if target == "r+1" then
+            if activeId >= maxAllowed then return end
+            if activeId == maxOccupied and activeNonPinned <= 1 then return end
+        end
+        if type(target) == "number" and target > maxAllowed then target = maxAllowed end
+    end
+
     if wsAnimStyle ~= style then
         wsAnimStyle = style
         hl.animation({ leaf = "workspaces", enabled = true, speed = 2.5, bezier = "metro", style = style })

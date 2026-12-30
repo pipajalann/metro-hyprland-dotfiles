@@ -48,7 +48,7 @@ PanelWindow {
 
     Timer {
         id: revealGuardTimer
-        interval: 200
+        interval: 90
         repeat: false
         onTriggered: bar.revealClickGuard = false
     }
@@ -135,7 +135,7 @@ PanelWindow {
 
     Timer {
         id: edgeDwellTimer
-        interval: 150
+        interval: 45
         repeat: false
         onTriggered: {
             if (bar.allowEdgeHover && edgeHoverHandler.hovered) {
@@ -449,23 +449,23 @@ PanelWindow {
         }
     }
 
-    // Wayland pointer input mask: full 52px when shown, 3px edge trigger when hidden, 0px pass-through in fullscreen/flyouts
+    // Wayland pointer input mask: full 52px when shown, 4px edge trigger when hidden, 0px pass-through in fullscreen/flyouts
     Item {
         id: inputMaskRect
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         x: bar.onLeft ? 0 : (parent.width - width)
-        width: bar.shown ? 52 : (bar.allowEdgeHover ? 3 : 0)
+        width: bar.shown ? 52 : (bar.allowEdgeHover ? 4 : 0)
     }
 
-    // 3px edge hover hotspot with 150ms dwell to prevent scrollbar misfires
+    // 4px edge hover hotspot with 45ms dwell for snappy reveal without scrollbar misfires
     Item {
         id: edgeHotspot
         visible: bar.allowEdgeHover
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         x: bar.onLeft ? 0 : (parent.width - width)
-        width: 3
+        width: 4
         z: 20
 
         HoverHandler {
@@ -492,7 +492,7 @@ PanelWindow {
         z: 15
     }
 
-    // Main sliding taskbar surface (150ms OutCubic overlay slide, 0px radius)
+    // Main sliding taskbar surface (110ms OutCubic overlay slide, 0px radius)
     Rectangle {
         id: barContent
         anchors.fill: parent
@@ -501,7 +501,7 @@ PanelWindow {
         radius: 0
         transform: Translate {
             x: bar.shown ? 0 : (bar.onLeft ? -52 : 52)
-            Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+            Behavior on x { NumberAnimation { duration: 110; easing.type: Easing.OutCubic } }
         }
 
         HoverHandler {
