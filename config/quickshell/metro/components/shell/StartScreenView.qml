@@ -1278,7 +1278,8 @@ Rectangle {
                     function tileCompFor(tileId) {
                         switch (tileId) {
                             case "tile_clock":     return compTileClock;
-                            case "tile_monitor":   return compTileMonitor;
+                            case "tile_ram":       return compTileRam;
+                            case "tile_cpu":       return compTileCpu;
                             case "tile_weather":   return compTileWeather;
                             case "tile_music":     return compTileMusic;
                             case "tile_disk":      return compTileDisk;
@@ -1333,175 +1334,189 @@ Rectangle {
                     }
 
                     Component {
-                        id: compTileMonitor
-                        FlipTile {
-                            id: monFlip
-                            property int tileSpan: 2
+                        id: compTileRam
+                        MetroTile {
+                            id: ramTile
+                            property int tileSpan: 1
                             readonly property bool isWide: tileSpan === 2
                             anchors.fill: parent
                             tileColor: ThemeState.tileTeal
-                            phaseDelayMs: 0
                             onClicked: ThemeState.launchTerminal(["btop"], "System Monitor")
 
-                            frontContent: [
-                                ColumnLayout {
-                                    anchors.fill: parent
-                                    spacing: monFlip.isWide ? 10 : 6
+                            ColumnLayout {
+                                anchors.fill: parent
+                                spacing: ramTile.isWide ? 10 : 6
 
-                                    RowLayout {
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Column {
                                         Layout.fillWidth: true
-                                        Column {
-                                            Layout.fillWidth: true
-                                            spacing: 3
-                                            Text {
-                                                text: SystemState.ramUsedGb
-                                                color: "#ffffff"
-                                                font.family: ThemeState.fontLight
-                                                font.pixelSize: monFlip.isWide ? 52 : 34
-                                                font.weight: Font.Light
-                                            }
-                                            Text {
-                                                text: monFlip.isWide
-                                                    ? (SystemState.zramActive ? "RAM used (zram)" : "RAM used")
-                                                    : "RAM used"
-                                                color: "#ffffff"
-                                                opacity: 0.90
-                                                font.family: ThemeState.fontFamily
-                                                font.pixelSize: monFlip.isWide ? 16 : 13
-                                            }
+                                        spacing: 2
+                                        Text {
+                                            text: SystemState.ramUsedGb
+                                            color: ramTile.fgColor
+                                            font.family: ThemeState.fontLight
+                                            font.pixelSize: ramTile.isWide ? 52 : 36
+                                            font.weight: Font.Light
                                         }
-                                        Rectangle {
-                                            visible: monFlip.isWide
-                                            Layout.alignment: Qt.AlignTop
-                                            color: Qt.rgba(0, 0, 0, 0.28)
-                                            implicitWidth: kernTxt.implicitWidth + 18
-                                            implicitHeight: kernTxt.implicitHeight + 8
-                                            Text {
-                                                id: kernTxt
-                                                anchors.centerIn: parent
-                                                text: SystemState.kernelTag
-                                                color: "#ffffff"
-                                                font.family: ThemeState.fontFamily
-                                                font.pixelSize: 13
-                                                font.weight: Font.DemiBold
-                                            }
+                                        Text {
+                                            text: SystemState.zramActive ? "RAM used (zram)" : "RAM used"
+                                            color: ramTile.fgColor
+                                            opacity: 0.90
+                                            font.family: ThemeState.fontFamily
+                                            font.pixelSize: ramTile.isWide ? 16 : 13
+                                            elide: Text.ElideRight
+                                            width: parent.width
                                         }
                                     }
-
                                     Rectangle {
-                                        Layout.fillWidth: true
-                                        Layout.bottomMargin: 24
-                                        height: 7
-                                        color: Qt.rgba(1, 1, 1, 0.25)
-                                        Rectangle {
-                                            width: parent.width * Math.min(1, SystemState.ramPercent / 100.0)
-                                            height: parent.height
+                                        visible: ramTile.isWide
+                                        Layout.alignment: Qt.AlignTop
+                                        color: Qt.rgba(0, 0, 0, 0.28)
+                                        implicitWidth: kernTxt.implicitWidth + 18
+                                        implicitHeight: kernTxt.implicitHeight + 8
+                                        Text {
+                                            id: kernTxt
+                                            anchors.centerIn: parent
+                                            text: SystemState.kernelTag
                                             color: "#ffffff"
+                                            font.family: ThemeState.fontFamily
+                                            font.pixelSize: 13
+                                            font.weight: Font.DemiBold
                                         }
                                     }
-                                },
-                                Text {
-                                    anchors.left: parent.left
-                                    anchors.bottom: parent.bottom
-                                    anchors.leftMargin: -2
-                                    anchors.bottomMargin: -6
-                                    text: monFlip.isWide ? "CachyOS Monitor" : "Monitor"
-                                    color: "#ffffff"
-                                    opacity: 0.95
-                                    font.family: ThemeState.fontFamily
-                                    font.pixelSize: monFlip.isWide ? 16 : 13
-                                },
-                                Text {
-                                    anchors.right: parent.right
-                                    anchors.bottom: parent.bottom
-                                    anchors.rightMargin: -2
-                                    anchors.bottomMargin: -5
-                                    text: "up " + SystemState.uptimeText
-                                    color: "#ffffff"
-                                    opacity: 0.84
-                                    font.family: ThemeState.fontMono
-                                    font.pixelSize: monFlip.isWide ? 13 : 11
                                 }
-                            ]
 
-                            backContent: [
-                                ColumnLayout {
-                                    anchors.fill: parent
-                                    spacing: monFlip.isWide ? 10 : 6
-
-                                    RowLayout {
-                                        Layout.fillWidth: true
-                                        Column {
-                                            Layout.fillWidth: true
-                                            spacing: 3
-                                            Text {
-                                                text: SystemState.cpuPercent + "%"
-                                                color: "#ffffff"
-                                                font.family: ThemeState.fontLight
-                                                font.pixelSize: monFlip.isWide ? 52 : 34
-                                                font.weight: Font.Light
-                                            }
-                                            Text {
-                                                text: (monFlip.isWide ? "CPU load  " : "CPU  ") + SystemState.cpuTempC + "°C"
-                                                color: "#ffffff"
-                                                opacity: 0.90
-                                                font.family: ThemeState.fontFamily
-                                                font.pixelSize: monFlip.isWide ? 16 : 13
-                                            }
-                                        }
-                                        Rectangle {
-                                            visible: monFlip.isWide
-                                            Layout.alignment: Qt.AlignTop
-                                            color: Qt.rgba(0, 0, 0, 0.28)
-                                            implicitWidth: schedTxt.implicitWidth + 18
-                                            implicitHeight: schedTxt.implicitHeight + 8
-                                            Text {
-                                                id: schedTxt
-                                                anchors.centerIn: parent
-                                                text: SystemState.schedBadge
-                                                color: "#ffffff"
-                                                font.family: ThemeState.fontFamily
-                                                font.pixelSize: 13
-                                                font.weight: Font.DemiBold
-                                            }
-                                        }
-                                    }
-
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    Layout.bottomMargin: 24
+                                    height: 6
+                                    color: Qt.rgba(1, 1, 1, 0.25)
                                     Rectangle {
+                                        width: parent.width * Math.min(1, SystemState.ramPercent / 100.0)
+                                        height: parent.height
+                                        color: ramTile.fgColor
+                                    }
+                                }
+                            }
+
+                            Text {
+                                anchors.left: parent.left
+                                anchors.bottom: parent.bottom
+                                anchors.leftMargin: -2
+                                anchors.bottomMargin: -6
+                                text: ramTile.isWide ? "Memory" : "RAM"
+                                color: ramTile.fgColor
+                                opacity: 0.95
+                                font.family: ThemeState.fontFamily
+                                font.pixelSize: ramTile.isWide ? 16 : 15
+                            }
+
+                            Text {
+                                anchors.right: parent.right
+                                anchors.bottom: parent.bottom
+                                anchors.rightMargin: -2
+                                anchors.bottomMargin: -5
+                                text: SystemState.ramPercent + "%"
+                                color: ramTile.fgColor
+                                opacity: 0.86
+                                font.family: ThemeState.fontMono
+                                font.pixelSize: ramTile.isWide ? 13 : 12
+                            }
+                        }
+                    }
+
+                    Component {
+                        id: compTileCpu
+                        MetroTile {
+                            id: cpuTile
+                            property int tileSpan: 1
+                            readonly property bool isWide: tileSpan === 2
+                            anchors.fill: parent
+                            tileColor: ThemeState.tileEmerald
+                            onClicked: ThemeState.launchTerminal(["btop"], "System Monitor")
+
+                            ColumnLayout {
+                                anchors.fill: parent
+                                spacing: cpuTile.isWide ? 10 : 6
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Column {
                                         Layout.fillWidth: true
-                                        Layout.bottomMargin: 24
-                                        height: 7
-                                        color: Qt.rgba(1, 1, 1, 0.25)
-                                        Rectangle {
-                                            width: parent.width * Math.min(1, SystemState.cpuPercent / 100.0)
-                                            height: parent.height
-                                            color: "#ffffff"
+                                        spacing: 2
+                                        Text {
+                                            text: SystemState.cpuPercent + "%"
+                                            color: cpuTile.fgColor
+                                            font.family: ThemeState.fontLight
+                                            font.pixelSize: cpuTile.isWide ? 52 : 36
+                                            font.weight: Font.Light
+                                        }
+                                        Text {
+                                            text: (cpuTile.isWide ? "CPU load  " : "Temp  ") + SystemState.cpuTempC + "°C"
+                                                + (cpuTile.isWide && SystemState.cpuFanRpm > 0 ? ("  " + SystemState.cpuFanRpm + " rpm") : "")
+                                            color: cpuTile.fgColor
+                                            opacity: 0.90
+                                            font.family: ThemeState.fontFamily
+                                            font.pixelSize: cpuTile.isWide ? 16 : 13
+                                            elide: Text.ElideRight
+                                            width: parent.width
                                         }
                                     }
-                                },
-                                Text {
-                                    anchors.left: parent.left
-                                    anchors.bottom: parent.bottom
-                                    anchors.leftMargin: -2
-                                    anchors.bottomMargin: -6
-                                    text: monFlip.isWide ? "Performance" : "CPU"
-                                    color: "#ffffff"
-                                    opacity: 0.95
-                                    font.family: ThemeState.fontFamily
-                                    font.pixelSize: monFlip.isWide ? 16 : 13
-                                },
-                                Text {
-                                    anchors.right: parent.right
-                                    anchors.bottom: parent.bottom
-                                    anchors.rightMargin: -2
-                                    anchors.bottomMargin: -5
-                                    text: "up " + SystemState.uptimeText
-                                    color: "#ffffff"
-                                    opacity: 0.84
-                                    font.family: ThemeState.fontMono
-                                    font.pixelSize: monFlip.isWide ? 13 : 11
+                                    Rectangle {
+                                        visible: cpuTile.isWide
+                                        Layout.alignment: Qt.AlignTop
+                                        color: Qt.rgba(0, 0, 0, 0.28)
+                                        implicitWidth: schedTxt.implicitWidth + 18
+                                        implicitHeight: schedTxt.implicitHeight + 8
+                                        Text {
+                                            id: schedTxt
+                                            anchors.centerIn: parent
+                                            text: SystemState.schedBadge
+                                            color: "#ffffff"
+                                            font.family: ThemeState.fontFamily
+                                            font.pixelSize: 13
+                                            font.weight: Font.DemiBold
+                                        }
+                                    }
                                 }
-                            ]
+
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    Layout.bottomMargin: 24
+                                    height: 6
+                                    color: Qt.rgba(1, 1, 1, 0.25)
+                                    Rectangle {
+                                        width: parent.width * Math.min(1, SystemState.cpuPercent / 100.0)
+                                        height: parent.height
+                                        color: cpuTile.fgColor
+                                    }
+                                }
+                            }
+
+                            Text {
+                                anchors.left: parent.left
+                                anchors.bottom: parent.bottom
+                                anchors.leftMargin: -2
+                                anchors.bottomMargin: -6
+                                text: cpuTile.isWide ? "CPU Performance" : "CPU"
+                                color: cpuTile.fgColor
+                                opacity: 0.95
+                                font.family: ThemeState.fontFamily
+                                font.pixelSize: cpuTile.isWide ? 16 : 15
+                            }
+
+                            Text {
+                                anchors.right: parent.right
+                                anchors.bottom: parent.bottom
+                                anchors.rightMargin: -2
+                                anchors.bottomMargin: -5
+                                text: "up " + SystemState.uptimeText
+                                color: cpuTile.fgColor
+                                opacity: 0.86
+                                font.family: ThemeState.fontMono
+                                font.pixelSize: cpuTile.isWide ? 13 : 12
+                            }
                         }
                     }
 

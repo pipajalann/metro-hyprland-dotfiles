@@ -1167,7 +1167,8 @@ Singleton {
         return {
             group1: [
                 { id: "tile_clock",     span: 2 },
-                { id: "tile_monitor",   span: 2 },
+                { id: "tile_ram",       span: 1 },
+                { id: "tile_cpu",       span: 1 },
                 { id: "slot_alacritty", span: 1 },
                 { id: "slot_dolphin",   span: 1 },
                 { id: "slot_firefox",   span: 1 },
@@ -1198,7 +1199,14 @@ Singleton {
             if (!Array.isArray(arr)) return;
             for (let i = 0; i < arr.length; i++) {
                 const it = arr[i];
-                if (!it || typeof it.id !== "string" || !known[it.id] || seen[it.id]) continue;
+                if (!it || typeof it.id !== "string") continue;
+                // Migrate legacy combined tile_monitor -> split tile_ram + tile_cpu
+                if (it.id === "tile_monitor") {
+                    if (!seen["tile_ram"]) { seen["tile_ram"] = true; dest.push({ id: "tile_ram", span: 1 }); }
+                    if (!seen["tile_cpu"]) { seen["tile_cpu"] = true; dest.push({ id: "tile_cpu", span: 1 }); }
+                    continue;
+                }
+                if (!known[it.id] || seen[it.id]) continue;
                 seen[it.id] = true;
                 const sp = (it.span === 2) ? 2 : 1;
                 dest.push({ id: it.id, span: sp });
