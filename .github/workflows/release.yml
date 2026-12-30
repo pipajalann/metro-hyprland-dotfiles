@@ -1,0 +1,72 @@
+name: Release Prebuilt metro-core
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag to attach prebuilt binary to (e.g. v0.5.1)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-x86_64:
+    name: Build & Attach metro-core (linux-x86_64)
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Resolve target tag
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "tag=${{ inputs.tag }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.meta.outputs.tag }}
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Run unit tests
+        working-directory: metro-core
+        run: cargo test --locked || cargo test
+
+      - name: Build release binary (glibc 2.35 baseline)
+        working-directory: metro-core
+        run: cargo build --release
+
+      - name: Package binary & SHA256 checksum
+        run: |
+          mkdir -p dist
+          cp metro-core/target/release/metro-core dist/metro-core-linux-x86_64
+          chmod 755 dist/metro-core-linux-x86_64
+          ./dist/metro-core-linux-x86_64 --version
+          (cd dist && sha256sum metro-core-linux-x86_64 > metro-core-linux-x86_64.sha256)
+          cat dist/metro-core-linux-x86_64.sha256
+
+      - name: Upload assets to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" \
+              dist/metro-core-linux-x86_64 \
+              dist/metro-core-linux-x86_64.sha256 \
+              --clobber
+          else
+            gh release create "$TAG" \
+              dist/metro-core-linux-x86_64 \
+              dist/metro-core-linux-x86_64.sha256 \
+              --title "Desktop Metro UI $TAG" \
+              --generate-notes
+          fi

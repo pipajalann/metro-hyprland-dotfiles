@@ -47,6 +47,8 @@ Singleton {
     property bool hotspotBusy: false
     property var pinnedApps: [] // [{ key, name, icon, cmd }]
     property var tileOverrides: ({}) // { [slotId]: { desktopId, name, icon, colorKey } }
+    property var startLayout: null // { group1: [{id, span}], group2: [{id, span}] } or null for default
+    property bool startEditMode: false
     property var appUsage: ({}) // { [appKey]: count }
     property string editingTileSlot: ""
     property string editingTileTitle: ""
@@ -591,6 +593,7 @@ Singleton {
                     if (typeof parsed.hotspotPassword === "string" && parsed.hotspotPassword.length >= 8) root.hotspotPassword = parsed.hotspotPassword;
                     if (Array.isArray(parsed.pinnedApps)) root.pinnedApps = parsed.pinnedApps;
                     if (parsed.tileOverrides && typeof parsed.tileOverrides === "object") root.tileOverrides = parsed.tileOverrides;
+                    if (parsed.startLayout && typeof parsed.startLayout === "object") root.startLayout = parsed.startLayout;
                     if (parsed.appUsage && typeof parsed.appUsage === "object") root.appUsage = parsed.appUsage;
                     root.syncHyprBorder();
                     root.syncHyprTouchscreen();
@@ -648,6 +651,7 @@ Singleton {
             hotspotPassword: root.hotspotPassword,
             pinnedApps: root.pinnedApps,
             tileOverrides: root.tileOverrides,
+            startLayout: root.startLayout,
             appUsage: root.appUsage
         }, null, 2);
         const greeterPayload = JSON.stringify({
@@ -1152,9 +1156,156 @@ Singleton {
     function closeStart() {
         searchQuery = "";
         searchOpen = false;
+        startEditMode = false;
         editingTileSlot = "";
         editingTileTitle = "";
         overlayOpen = false;
+    }
+
+    // === Start Screen Live Tile Layout (Reorder & Resize 1x1 / 2x1) ===
+    function defaultStartLayout() {
+        return {
+            group1: [
+                { id: "tile_clock",     span: 2 },
+                { id: "tile_monitor",   span: 2 },
+                { id: "slot_alacritty", span: 1 },
+                { id: "slot_dolphin",   span: 1 },
+                { id: "slot_firefox",   span: 1 },
+                { id: "slot_cachy",     span: 1 }
+            ],
+            group2: [
+                { id: "tile_weather",   span: 2 },
+                { id: "tile_music",     span: 2 },
+                { id: "tile_disk",      span: 1 },
+                { id: "tile_small4",    span: 1 },
+                { id: "slot_discord",   span: 1 },
+                { id: "slot_octopi",    span: 1 }
+            ]
+        };
+    }
+
+    function _normalizeStartLayout(raw) {
+        const def = defaultStartLayout();
+        if (!raw || typeof raw !== "object") return def;
+        const known = {};
+        for (let i = 0; i < def.group1.length; i++) known[def.group1[i].id] = { grp: "group1", span: def.group1[i].span };
+        for (let i = 0; i < def.group2.length; i++) known[def.group2[i].id] = { grp: "group2", span: def.group2[i].span };
+
+        const seen = {};
+        const g1 = [];
+        const g2 = [];
+        function collect(arr, dest) {
+            if (!Array.isArray(arr)) return;
+            for (let i = 0; i < arr.length; i++) {
+                const it = arr[i];
+                if (!it || typeof it.id !== "string" || !known[it.id] || seen[it.id]) continue;
+                seen[it.id] = true;
+                const sp = (it.span === 2) ? 2 : 1;
+                dest.push({ id: it.id, span: sp });
+            }
+        }
+        collect(raw.group1, g1);
+        collect(raw.group2, g2);
+
+        for (let i = 0; i < def.group1.length; i++) {
+            const d = def.group1[i];
+            if (!seen[d.id]) { seen[d.id] = true; g1.push({ id: d.id, span: d.span }); }
+        }
+        for (let i = 0; i < def.group2.length; i++) {
+            const d = def.group2[i];
+            if (!seen[d.id]) { seen[d.id] = true; g2.push({ id: d.id, span: d.span }); }
+        }
+        return { group1: g1, group2: g2 };
+    }
+
+    readonly property var effectiveStartLayout: _normalizeStartLayout(startLayout)
+
+    function getStartTileSpan(tileId) {
+        const lay = effectiveStartLayout;
+        for (let i = 0; i < lay.group1.length; i++) {
+            if (lay.group1[i].id === tileId) return lay.group1[i].span;
+        }
+        for (let i = 0; i < lay.group2.length; i++) {
+            if (lay.group2[i].id === tileId) return lay.group2[i].span;
+        }
+        return 1;
+    }
+
+    function _cloneStartLayout() {
+        const lay = effectiveStartLayout;
+        return {
+            group1: lay.group1.map(function(x) { return { id: x.id, span: x.span }; }),
+            group2: lay.group2.map(function(x) { return { id: x.id, span: x.span }; })
+        };
+    }
+
+    function moveStartTile(tileId, delta) {
+        if (!tileId || !delta) return;
+        const next = _cloneStartLayout();
+        const lists = [next.group1, next.group2];
+        for (let li = 0; li < lists.length; li++) {
+            const arr = lists[li];
+            for (let i = 0; i < arr.length; i++) {
+                if (arr[i].id === tileId) {
+                    const target = i + delta;
+                    if (target < 0 || target >= arr.length) return;
+                    const tmp = arr[i];
+                    arr[i] = arr[target];
+                    arr[target] = tmp;
+                    startLayout = next;
+                    saveState();
+                    return;
+                }
+            }
+        }
+    }
+
+    function swapStartTileGroup(tileId) {
+        if (!tileId) return;
+        const next = _cloneStartLayout();
+        for (let i = 0; i < next.group1.length; i++) {
+            if (next.group1[i].id === tileId) {
+                const item = next.group1.splice(i, 1)[0];
+                next.group2.push(item);
+                startLayout = next;
+                saveState();
+                return;
+            }
+        }
+        for (let i = 0; i < next.group2.length; i++) {
+            if (next.group2[i].id === tileId) {
+                const item = next.group2.splice(i, 1)[0];
+                next.group1.push(item);
+                startLayout = next;
+                saveState();
+                return;
+            }
+        }
+    }
+
+    function setStartTileSpan(tileId, span) {
+        if (!tileId) return;
+        const s = (span === 2) ? 2 : 1;
+        const next = _cloneStartLayout();
+        const lists = [next.group1, next.group2];
+        for (let li = 0; li < lists.length; li++) {
+            const arr = lists[li];
+            for (let i = 0; i < arr.length; i++) {
+                if (arr[i].id === tileId) {
+                    if (arr[i].span === s) return;
+                    arr[i].span = s;
+                    startLayout = next;
+                    saveState();
+                    return;
+                }
+            }
+        }
+    }
+
+    function resetStartLayout() {
+        startLayout = null;
+        saveState();
+        showToast("Start layout reset");
     }
 
     function openTileEditor(slotId, currentTitle) {
@@ -1986,6 +2137,7 @@ Singleton {
         avatarCropOpen = false;
         oskOpen = false;
         altTabOpen = false;
+        startEditMode = false;
         screenLocked = true;
     }
 

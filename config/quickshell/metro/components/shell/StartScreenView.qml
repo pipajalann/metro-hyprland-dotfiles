@@ -951,6 +951,8 @@ Rectangle {
             event.accepted = true;
             if (root.alphaJumpOpen) {
                 root.alphaJumpOpen = false;
+            } else if (ThemeState.startEditMode) {
+                ThemeState.startEditMode = false;
             } else if (ThemeState.searchOpen) {
                 closeSearchBox();
             } else if (ThemeState.overlayOpen) {
@@ -1039,6 +1041,89 @@ Rectangle {
             }
 
             Item { Layout.fillWidth: true }
+
+            // Edit Layout Controls (Hybrid Metro chromeless icon -> live DONE / RESET bar)
+            Row {
+                visible: ThemeState.activeTab === "start" && !ThemeState.searchOpen
+                spacing: 8
+                Layout.alignment: Qt.AlignVCenter
+
+                Rectangle {
+                    visible: ThemeState.startEditMode && ThemeState.startLayout !== null
+                    width: resetLayLbl.implicitWidth + 22
+                    height: 34
+                    radius: 0
+                    color: resetLayMa.containsMouse ? "#e51400" : ThemeState.surface2
+
+                    Text {
+                        id: resetLayLbl
+                        anchors.centerIn: parent
+                        text: "RESET LAYOUT"
+                        color: resetLayMa.containsMouse ? "#ffffff" : ThemeState.text
+                        font.family: ThemeState.fontFamily
+                        font.pixelSize: 11
+                        font.weight: Font.DemiBold
+                        font.letterSpacing: 0.8
+                    }
+
+                    MouseArea {
+                        id: resetLayMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: ThemeState.resetStartLayout()
+                    }
+                }
+
+                Rectangle {
+                    visible: ThemeState.startEditMode
+                    width: doneLayLbl.implicitWidth + 26
+                    height: 34
+                    radius: 0
+                    color: ThemeState.hiAccent
+
+                    Text {
+                        id: doneLayLbl
+                        anchors.centerIn: parent
+                        text: "DONE"
+                        color: ThemeState.hiAccentText
+                        font.family: ThemeState.fontFamily
+                        font.pixelSize: 11
+                        font.weight: Font.DemiBold
+                        font.letterSpacing: 1.0
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: ThemeState.startEditMode = false
+                    }
+                }
+
+                Item {
+                    visible: !ThemeState.startEditMode
+                    width: 36
+                    height: 36
+
+                    Image {
+                        anchors.centerIn: parent
+                        width: 20
+                        height: 20
+                        sourceSize: Qt.size(40, 40)
+                        opacity: editLayMa.containsMouse ? 1.0 : 0.72
+                        source: MetroIcons.glyph("application", editLayMa.containsMouse ? ThemeState.hiAccent : ThemeState.text)
+                    }
+
+                    MouseArea {
+                        id: editLayMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: ThemeState.startEditMode = true
+                    }
+                }
+            }
 
             // Profil User (Kanan Atas)
             Row {
@@ -1132,10 +1217,927 @@ Rectangle {
 
                 // LEFT: 2 GRUP LIVE TILES BERDAMPINGAN (disembunyikan penuh saat Search terbuka)
                 RowLayout {
+                    id: startGroupsRow
                     visible: !ThemeState.searchOpen
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     spacing: 32
+
+                    function packGroup(items, availW, availH) {
+                        const gap = 12;
+                        if (!items || items.length === 0 || availW < 40 || availH < 40) {
+                            return { tiles: [], contentH: availH };
+                        }
+                        let r = 0;
+                        let c = 0;
+                        const placed = [];
+                        for (let i = 0; i < items.length; i++) {
+                            const it = items[i];
+                            const sp = (it.span === 2) ? 2 : 1;
+                            if (sp === 2 && c > 0) {
+                                r++;
+                                c = 0;
+                            }
+                            placed.push({
+                                id: it.id,
+                                span: sp,
+                                row: r,
+                                col: c,
+                                idx: i,
+                                count: items.length
+                            });
+                            c += sp;
+                            if (c >= 2) {
+                                r++;
+                                c = 0;
+                            }
+                        }
+                        const totalRows = Math.max(1, c > 0 ? (r + 1) : r);
+                        const visibleRows = 4;
+                        const rowH = Math.max(110, Math.floor((availH - (visibleRows - 1) * gap) / visibleRows));
+                        const colW = (availW - gap) / 2.0;
+
+                        const out = [];
+                        for (let i = 0; i < placed.length; i++) {
+                            const p = placed[i];
+                            out.push({
+                                id: p.id,
+                                span: p.span,
+                                idx: p.idx,
+                                count: p.count,
+                                x: Math.round(p.col * (colW + gap)),
+                                y: Math.round(p.row * (rowH + gap)),
+                                w: Math.round(p.span === 2 ? availW : colW),
+                                h: rowH
+                            });
+                        }
+                        const contentH = totalRows * rowH + (totalRows - 1) * gap;
+                        return { tiles: out, contentH: Math.max(availH, contentH) };
+                    }
+
+                    function tileCompFor(tileId) {
+                        switch (tileId) {
+                            case "tile_clock":     return compTileClock;
+                            case "tile_monitor":   return compTileMonitor;
+                            case "tile_weather":   return compTileWeather;
+                            case "tile_music":     return compTileMusic;
+                            case "tile_disk":      return compTileDisk;
+                            case "tile_small4":    return compTileSmall4;
+                            case "slot_alacritty": return compSlotAlacritty;
+                            case "slot_dolphin":   return compSlotDolphin;
+                            case "slot_firefox":   return compSlotFirefox;
+                            case "slot_cachy":     return compSlotCachy;
+                            case "slot_discord":   return compSlotDiscord;
+                            case "slot_octopi":    return compSlotOctopi;
+                            default:               return null;
+                        }
+                    }
+
+                    // === 12 REUSABLE START SCREEN TILE COMPONENTS ===
+                    Component {
+                        id: compTileClock
+                        MetroTile {
+                            id: clockTile
+                            property int tileSpan: 2
+                            readonly property bool isWide: tileSpan === 2
+                            anchors.fill: parent
+                            tileColor: ThemeState.hiAccent
+                            label: "Calendar"
+                            onClicked: ThemeState.showToast(SystemState.dateStr)
+
+                            Column {
+                                anchors.verticalCenter: parent.verticalCenter
+                                anchors.verticalCenterOffset: -10
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                spacing: clockTile.isWide ? 6 : 4
+
+                                Text {
+                                    text: SystemState.timeStr
+                                    color: ThemeState.hiAccentText
+                                    font.family: ThemeState.fontLight
+                                    font.pixelSize: clockTile.isWide ? 72 : 46
+                                    font.weight: Font.ExtraLight
+                                }
+
+                                Text {
+                                    text: SystemState.dateStr
+                                    color: ThemeState.hiAccentSubText
+                                    font.family: ThemeState.fontFamily
+                                    font.pixelSize: clockTile.isWide ? 20 : 13
+                                    elide: Text.ElideRight
+                                    width: parent.width
+                                }
+                            }
+                        }
+                    }
+
+                    Component {
+                        id: compTileMonitor
+                        FlipTile {
+                            id: monFlip
+                            property int tileSpan: 2
+                            readonly property bool isWide: tileSpan === 2
+                            anchors.fill: parent
+                            tileColor: ThemeState.tileTeal
+                            phaseDelayMs: 0
+                            onClicked: ThemeState.launchTerminal(["btop"], "System Monitor")
+
+                            frontContent: [
+                                ColumnLayout {
+                                    anchors.fill: parent
+                                    spacing: monFlip.isWide ? 10 : 6
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        Column {
+                                            Layout.fillWidth: true
+                                            spacing: 3
+                                            Text {
+                                                text: SystemState.ramUsedGb
+                                                color: "#ffffff"
+                                                font.family: ThemeState.fontLight
+                                                font.pixelSize: monFlip.isWide ? 52 : 34
+                                                font.weight: Font.Light
+                                            }
+                                            Text {
+                                                text: monFlip.isWide
+                                                    ? (SystemState.zramActive ? "RAM used (zram)" : "RAM used")
+                                                    : "RAM used"
+                                                color: "#ffffff"
+                                                opacity: 0.90
+                                                font.family: ThemeState.fontFamily
+                                                font.pixelSize: monFlip.isWide ? 16 : 13
+                                            }
+                                        }
+                                        Rectangle {
+                                            visible: monFlip.isWide
+                                            Layout.alignment: Qt.AlignTop
+                                            color: Qt.rgba(0, 0, 0, 0.28)
+                                            implicitWidth: kernTxt.implicitWidth + 18
+                                            implicitHeight: kernTxt.implicitHeight + 8
+                                            Text {
+                                                id: kernTxt
+                                                anchors.centerIn: parent
+                                                text: SystemState.kernelTag
+                                                color: "#ffffff"
+                                                font.family: ThemeState.fontFamily
+                                                font.pixelSize: 13
+                                                font.weight: Font.DemiBold
+                                            }
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        Layout.bottomMargin: 24
+                                        height: 7
+                                        color: Qt.rgba(1, 1, 1, 0.25)
+                                        Rectangle {
+                                            width: parent.width * Math.min(1, SystemState.ramPercent / 100.0)
+                                            height: parent.height
+                                            color: "#ffffff"
+                                        }
+                                    }
+                                },
+                                Text {
+                                    anchors.left: parent.left
+                                    anchors.bottom: parent.bottom
+                                    anchors.leftMargin: -2
+                                    anchors.bottomMargin: -6
+                                    text: monFlip.isWide ? "CachyOS Monitor" : "Monitor"
+                                    color: "#ffffff"
+                                    opacity: 0.95
+                                    font.family: ThemeState.fontFamily
+                                    font.pixelSize: monFlip.isWide ? 16 : 13
+                                },
+                                Text {
+                                    anchors.right: parent.right
+                                    anchors.bottom: parent.bottom
+                                    anchors.rightMargin: -2
+                                    anchors.bottomMargin: -5
+                                    text: "up " + SystemState.uptimeText
+                                    color: "#ffffff"
+                                    opacity: 0.84
+                                    font.family: ThemeState.fontMono
+                                    font.pixelSize: monFlip.isWide ? 13 : 11
+                                }
+                            ]
+
+                            backContent: [
+                                ColumnLayout {
+                                    anchors.fill: parent
+                                    spacing: monFlip.isWide ? 10 : 6
+
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        Column {
+                                            Layout.fillWidth: true
+                                            spacing: 3
+                                            Text {
+                                                text: SystemState.cpuPercent + "%"
+                                                color: "#ffffff"
+                                                font.family: ThemeState.fontLight
+                                                font.pixelSize: monFlip.isWide ? 52 : 34
+                                                font.weight: Font.Light
+                                            }
+                                            Text {
+                                                text: (monFlip.isWide ? "CPU load  " : "CPU  ") + SystemState.cpuTempC + "°C"
+                                                color: "#ffffff"
+                                                opacity: 0.90
+                                                font.family: ThemeState.fontFamily
+                                                font.pixelSize: monFlip.isWide ? 16 : 13
+                                            }
+                                        }
+                                        Rectangle {
+                                            visible: monFlip.isWide
+                                            Layout.alignment: Qt.AlignTop
+                                            color: Qt.rgba(0, 0, 0, 0.28)
+                                            implicitWidth: schedTxt.implicitWidth + 18
+                                            implicitHeight: schedTxt.implicitHeight + 8
+                                            Text {
+                                                id: schedTxt
+                                                anchors.centerIn: parent
+                                                text: SystemState.schedBadge
+                                                color: "#ffffff"
+                                                font.family: ThemeState.fontFamily
+                                                font.pixelSize: 13
+                                                font.weight: Font.DemiBold
+                                            }
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        Layout.bottomMargin: 24
+                                        height: 7
+                                        color: Qt.rgba(1, 1, 1, 0.25)
+                                        Rectangle {
+                                            width: parent.width * Math.min(1, SystemState.cpuPercent / 100.0)
+                                            height: parent.height
+                                            color: "#ffffff"
+                                        }
+                                    }
+                                },
+                                Text {
+                                    anchors.left: parent.left
+                                    anchors.bottom: parent.bottom
+                                    anchors.leftMargin: -2
+                                    anchors.bottomMargin: -6
+                                    text: monFlip.isWide ? "Performance" : "CPU"
+                                    color: "#ffffff"
+                                    opacity: 0.95
+                                    font.family: ThemeState.fontFamily
+                                    font.pixelSize: monFlip.isWide ? 16 : 13
+                                },
+                                Text {
+                                    anchors.right: parent.right
+                                    anchors.bottom: parent.bottom
+                                    anchors.rightMargin: -2
+                                    anchors.bottomMargin: -5
+                                    text: "up " + SystemState.uptimeText
+                                    color: "#ffffff"
+                                    opacity: 0.84
+                                    font.family: ThemeState.fontMono
+                                    font.pixelSize: monFlip.isWide ? 13 : 11
+                                }
+                            ]
+                        }
+                    }
+
+                    Component {
+                        id: compSlotAlacritty
+                        AppSlotTile {
+                            property int tileSpan: 1
+                            anchors.fill: parent
+                            slotId: "slot_alacritty"
+                            defaultLabel: "Alacritty"
+                            defaultColor: "#2b579a"
+                            defaultShowBorder: false
+                            defaultSvgSource: MetroIcons.alacritty("#ffffff")
+                            onDefaultTriggered: ThemeState.launchTerminal([], "Terminal")
+                        }
+                    }
+
+                    Component {
+                        id: compSlotDolphin
+                        AppSlotTile {
+                            property int tileSpan: 1
+                            anchors.fill: parent
+                            slotId: "slot_dolphin"
+                            defaultLabel: "Dolphin"
+                            defaultColor: ThemeState.hiAccent
+                            defaultSvgSource: MetroIcons.dolphin(ThemeState.hiAccentText)
+                            onDefaultTriggered: ThemeState.launchCommand([ThemeState.defaultFileManager], "Files")
+                        }
+                    }
+
+                    Component {
+                        id: compSlotFirefox
+                        AppSlotTile {
+                            property int tileSpan: 1
+                            anchors.fill: parent
+                            slotId: "slot_firefox"
+                            defaultLabel: "Firefox"
+                            defaultColor: ThemeState.tileCobalt
+                            defaultSvgSource: MetroIcons.firefoxFile()
+                            onDefaultTriggered: ThemeState.launchCommand(["firefox"], "Firefox")
+                        }
+                    }
+
+                    Component {
+                        id: compSlotCachy
+                        AppSlotTile {
+                            property int tileSpan: 1
+                            anchors.fill: parent
+                            slotId: "slot_cachy"
+                            defaultLabel: "CachyOS Hello"
+                            defaultColor: ThemeState.tileIndigo
+                            defaultSvgSource: MetroIcons.cachyos("#ffffff")
+                            onDefaultTriggered: ThemeState.launchCommand(["cachyos-hello"], "CachyOS Hello")
+                        }
+                    }
+
+                    Component {
+                        id: compTileWeather
+                        FlipTile {
+                            id: wFlip
+                            property int tileSpan: 2
+                            readonly property bool isWide: tileSpan === 2
+                            anchors.fill: parent
+                            tileColor: ThemeState.tileCobalt
+                            phaseDelayMs: 4200
+                            onClicked: {
+                                WeatherService.refresh();
+                                ThemeState.showToast("Updating weather...");
+                            }
+                            onRightClicked: {
+                                ThemeState.activeTab = "system";
+                            }
+
+                            frontContent: [
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.bottomMargin: 24
+
+                                    Column {
+                                        Layout.fillWidth: true
+                                        spacing: 4
+                                        Text {
+                                            text: WeatherService.tempText
+                                            color: "#ffffff"
+                                            font.family: ThemeState.fontLight
+                                            font.pixelSize: wFlip.isWide ? 66 : 42
+                                            font.weight: Font.ExtraLight
+                                        }
+                                        Text {
+                                            text: WeatherService.conditionText
+                                            color: "#ffffff"
+                                            opacity: 0.92
+                                            font.family: ThemeState.fontFamily
+                                            font.pixelSize: wFlip.isWide ? 18 : 13
+                                            elide: Text.ElideRight
+                                            width: parent.width
+                                        }
+                                    }
+
+                                    Image {
+                                        width: wFlip.isWide ? 64 : 40
+                                        height: wFlip.isWide ? 64 : 40
+                                        opacity: 0.92
+                                        sourceSize: Qt.size(64, 64)
+                                        source: {
+                                            const c = WeatherService.wmoCode;
+                                            const day = WeatherService.isDay;
+                                            if (c >= 95) {
+                                                return MetroIcons.glyph("weather-thunder", "#ffffff");
+                                            } else if ((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) {
+                                                return MetroIcons.glyph("weather-rain", "#ffffff");
+                                            } else if ((c >= 71 && c <= 77) || c === 85 || c === 86) {
+                                                return MetroIcons.glyph("weather-snow", "#ffffff");
+                                            } else if (c === 45 || c === 48) {
+                                                return MetroIcons.glyph("weather-fog", "#ffffff");
+                                            } else if (c === 3) {
+                                                return MetroIcons.glyph("weather-cloudy", "#ffffff");
+                                            } else if (c === 2) {
+                                                return MetroIcons.glyph(day ? "weather-partly-day" : "weather-partly-night", "#ffffff");
+                                            } else {
+                                                return MetroIcons.glyph(day ? "sun" : "moon", "#ffffff");
+                                            }
+                                        }
+                                    }
+                                },
+                                Text {
+                                    anchors.left: parent.left
+                                    anchors.bottom: parent.bottom
+                                    anchors.leftMargin: -2
+                                    anchors.bottomMargin: -6
+                                    text: WeatherService.cityText
+                                    color: "#ffffff"
+                                    opacity: 0.95
+                                    font.family: ThemeState.fontFamily
+                                    font.pixelSize: wFlip.isWide ? 16 : 14
+                                }
+                            ]
+
+                            backContent: [
+                                RowLayout {
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    anchors.verticalCenterOffset: -10
+                                    spacing: wFlip.isWide ? 12 : 6
+
+                                    Repeater {
+                                        model: WeatherService.forecast
+                                        Column {
+                                            required property var modelData
+                                            Layout.fillWidth: true
+                                            spacing: 4
+                                            Text {
+                                                text: modelData.day
+                                                color: "#ffffff"
+                                                opacity: 0.88
+                                                font.family: ThemeState.fontFamily
+                                                font.pixelSize: wFlip.isWide ? 15 : 12
+                                            }
+                                            Text {
+                                                text: modelData.temp
+                                                color: "#ffffff"
+                                                font.family: ThemeState.fontLight
+                                                font.pixelSize: wFlip.isWide ? 40 : 22
+                                                font.weight: Font.Light
+                                            }
+                                        }
+                                    }
+                                },
+                                Text {
+                                    anchors.left: parent.left
+                                    anchors.bottom: parent.bottom
+                                    anchors.leftMargin: -2
+                                    anchors.bottomMargin: -6
+                                    text: "3-Day Forecast"
+                                    color: "#ffffff"
+                                    opacity: 0.95
+                                    font.family: ThemeState.fontFamily
+                                    font.pixelSize: wFlip.isWide ? 16 : 14
+                                }
+                            ]
+                        }
+                    }
+
+                    Component {
+                        id: compTileMusic
+                        MetroTile {
+                            id: musicTile
+                            property int tileSpan: 2
+                            readonly property bool isWide: tileSpan === 2
+                            anchors.fill: parent
+                            tileColor: ThemeState.tileMagenta
+                            label: "Music"
+                            onClicked: SystemState.toggleMediaPlay()
+                            onRightClicked: ThemeState.openLyrics()
+
+                            backgroundLayer: [
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.topMargin: 12
+                                    anchors.leftMargin: 12
+                                    anchors.rightMargin: 12
+                                    anchors.bottomMargin: 6
+                                    spacing: 3
+
+                                    Repeater {
+                                        model: musicTile.isWide ? 28 : 14
+                                        Item {
+                                            required property int index
+                                            Layout.fillWidth: true
+                                            Layout.fillHeight: true
+
+                                            readonly property int barIdx: musicTile.isWide ? index : (index * 2)
+                                            readonly property real level: (root.spectrumBars && root.spectrumBars.length > barIdx)
+                                                ? (root.spectrumBars[barIdx] / 100.0)
+                                                : 0.0
+
+                                            Rectangle {
+                                                anchors.left: parent.left
+                                                anchors.right: parent.right
+                                                anchors.bottom: parent.bottom
+                                                height: SystemState.isPlaying ? Math.round(parent.height * parent.level) : 0
+                                                opacity: (SystemState.isPlaying && parent.level > 0) ? 1.0 : 0.0
+                                                color: Qt.rgba(1, 1, 1, 0.24)
+                                                radius: 0
+
+                                                Behavior on height {
+                                                    NumberAnimation { duration: 60; easing.type: Easing.OutQuad }
+                                                }
+                                                Behavior on opacity {
+                                                    NumberAnimation { duration: 180; easing.type: Easing.OutQuad }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            ]
+
+                            Column {
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                anchors.verticalCenterOffset: -10
+                                spacing: 4
+
+                                Text {
+                                    text: SystemState.musicStatusText
+                                    color: "#ffffff"
+                                    opacity: 0.88
+                                    font.family: ThemeState.fontFamily
+                                    font.pixelSize: musicTile.isWide ? 12 : 11
+                                    font.letterSpacing: 1.4
+                                    font.weight: Font.DemiBold
+                                }
+                                Text {
+                                    text: SystemState.musicTitle
+                                    color: "#ffffff"
+                                    font.family: ThemeState.fontLight
+                                    font.pixelSize: musicTile.isWide ? 32 : 21
+                                    font.weight: Font.Light
+                                    elide: Text.ElideRight
+                                    width: parent.width
+                                }
+                                Text {
+                                    text: SystemState.musicSub
+                                    color: "#ffffff"
+                                    opacity: 0.90
+                                    font.family: ThemeState.fontFamily
+                                    font.pixelSize: musicTile.isWide ? 15 : 12
+                                    elide: Text.ElideRight
+                                    width: parent.width
+                                }
+                            }
+                        }
+                    }
+
+                    Component {
+                        id: compTileDisk
+                        FlipTile {
+                            property int tileSpan: 1
+                            anchors.fill: parent
+                            tileColor: ThemeState.tileTeal
+                            phaseDelayMs: 5600
+                            onClicked: ThemeState.launchTileAppByName("org.kde.filelight", ["filelight"], "Filelight")
+
+                            frontContent: [
+                                ColumnLayout {
+                                    anchors.fill: parent
+                                    spacing: 6
+
+                                    Column {
+                                        Layout.fillWidth: true
+                                        spacing: 2
+
+                                        Text {
+                                            text: SystemState.diskFreeGb
+                                            color: "#ffffff"
+                                            font.family: ThemeState.fontLight
+                                            font.pixelSize: 40
+                                            font.weight: Font.Light
+                                        }
+
+                                        Text {
+                                            text: SystemState.diskSummary
+                                            color: "#ffffff"
+                                            opacity: 0.90
+                                            font.family: ThemeState.fontFamily
+                                            font.pixelSize: 13
+                                            elide: Text.ElideRight
+                                            width: parent.width
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        Layout.bottomMargin: 24
+                                        height: 6
+                                        color: Qt.rgba(1, 1, 1, 0.25)
+
+                                        Rectangle {
+                                            width: parent.width * Math.min(1, SystemState.diskPercent / 100.0)
+                                            height: parent.height
+                                            color: "#ffffff"
+                                        }
+                                    }
+                                },
+                                Text {
+                                    anchors.left: parent.left
+                                    anchors.bottom: parent.bottom
+                                    anchors.leftMargin: -2
+                                    anchors.bottomMargin: -6
+                                    text: "SSD Storage"
+                                    color: "#ffffff"
+                                    opacity: 0.95
+                                    font.family: ThemeState.fontFamily
+                                    font.pixelSize: 16
+                                }
+                            ]
+
+                            backContent: [
+                                Image {
+                                    anchors.centerIn: parent
+                                    anchors.verticalCenterOffset: -10
+                                    width: 78
+                                    height: 64
+                                    sourceSize: Qt.size(156, 128)
+                                    fillMode: Image.PreserveAspectFit
+                                    smooth: true
+                                    opacity: SystemState.wifiConnected ? 1.0 : 0.65
+                                    source: MetroIcons.glyph(SystemState.wifiConnected ? "wifi" : "wifi-off", "#ffffff")
+                                },
+                                Text {
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.bottom: parent.bottom
+                                    anchors.leftMargin: -2
+                                    anchors.bottomMargin: -6
+                                    text: SystemState.wifiConnected ? SystemState.wifiSsid : "Wi-Fi Off"
+                                    color: "#ffffff"
+                                    opacity: 0.95
+                                    font.family: ThemeState.fontFamily
+                                    font.pixelSize: 16
+                                    elide: Text.ElideRight
+                                }
+                            ]
+                        }
+                    }
+
+                    Component {
+                        id: compTileSmall4
+                        GridLayout {
+                            property int tileSpan: 1
+                            anchors.fill: parent
+                            columns: tileSpan === 2 ? 4 : 2
+                            rows: tileSpan === 2 ? 1 : 2
+                            columnSpacing: 12
+                            rowSpacing: 12
+                            uniformCellWidths: true
+                            uniformCellHeights: true
+
+                            // Small 1: Package Installer
+                            AppSlotTile {
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                isSmall: true
+                                slotId: "small_pkg"
+                                defaultLabel: "Package Installer"
+                                defaultColor: ThemeState.tileAmber
+                                defaultSvgSource: MetroIcons.glyph("package", "#ffffff")
+                                onDefaultTriggered: ThemeState.launchTileAppByName("cachyos-pi", ["/usr/bin/cachyos-pi"], "Package Installer")
+                            }
+
+                            // Small 2: Galeri (Pictures)
+                            AppSlotTile {
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                isSmall: true
+                                slotId: "small_gallery"
+                                defaultLabel: "Gallery"
+                                defaultColor: "#1ba1e2"
+                                defaultSvgSource: MetroIcons.glyph("gallery", "#ffffff")
+                                onDefaultTriggered: ThemeState.openFolder(Quickshell.env("HOME") + "/Pictures", "Gallery")
+                            }
+
+                            // Small 3: Battery Info (Big Centered Metro Battery Icon + Time Remaining)
+                            MetroTile {
+                                id: batteryTile
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                tileColor: !SystemState.onBattery
+                                    ? ThemeState.tileEmerald
+                                    : (SystemState.batteryPercent <= 20
+                                        ? ThemeState.dangerColor
+                                        : (SystemState.batteryPercent <= 35 ? ThemeState.warningColor : ThemeState.tileCobalt))
+                                contentPadding: 8
+                                onClicked: ThemeState.activeTab = "system"
+                                onRightClicked: SystemState.cyclePowerProfile()
+
+                                Image {
+                                    anchors.centerIn: parent
+                                    anchors.verticalCenterOffset: -8
+                                    width: 48
+                                    height: 48
+                                    sourceSize: Qt.size(96, 96)
+                                    fillMode: Image.PreserveAspectFit
+                                    smooth: true
+                                    source: {
+                                        const pct = SystemState.batteryPercent;
+                                        const g = SystemState.isCharging
+                                            ? "battery-charging"
+                                            : (pct <= 5
+                                                ? "battery-empty"
+                                                : (pct <= 20
+                                                    ? "battery-low"
+                                                    : (pct <= 45
+                                                        ? "battery-quarter"
+                                                        : (pct <= 75 ? "battery-half" : "battery-full"))));
+                                        return MetroIcons.glyph(g, batteryTile.fgColor);
+                                    }
+                                }
+
+                                Text {
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.bottom: parent.bottom
+                                    anchors.leftMargin: 0
+                                    anchors.bottomMargin: -1
+                                    text: !SystemState.onBattery
+                                        ? (SystemState.batteryPercent + "%  " + (SystemState.batteryTimeText || "On AC"))
+                                        : (SystemState.batteryPercent + "%  " + (SystemState.batteryTimeText || SystemState.batteryStatusText))
+                                    color: batteryTile.fgColor
+                                    opacity: 0.94
+                                    font.family: ThemeState.fontFamily
+                                    font.pixelSize: 12
+                                    elide: Text.ElideRight
+                                }
+                            }
+
+                            // Small 4: Kunci Layar
+                            AppSlotTile {
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                isSmall: true
+                                slotId: "small_lock"
+                                defaultLabel: "Lock Screen"
+                                defaultColor: ThemeState.tileIndigo
+                                defaultShowBorder: false
+                                defaultSvgSource: MetroIcons.glyph("lock", "#ffffff")
+                                onDefaultTriggered: {
+                                    ThemeState.closeStart();
+                                    Quickshell.execDetached(["qs", "ipc", "-c", "metro", "call", "metro", "lockScreen"]);
+                                }
+                            }
+                        }
+                    }
+
+                    Component {
+                        id: compSlotDiscord
+                        AppSlotTile {
+                            property int tileSpan: 1
+                            anchors.fill: parent
+                            slotId: "slot_discord"
+                            defaultLabel: "Discord"
+                            defaultIconName: "discord"
+                            defaultColor: ThemeState.tileIndigo
+                            defaultSvgSource: MetroIcons.discord("#ffffff")
+                            onDefaultTriggered: ThemeState.launchTileAppByName("discord", ["discord"], "Discord")
+                        }
+                    }
+
+                    Component {
+                        id: compSlotOctopi
+                        AppSlotTile {
+                            property int tileSpan: 1
+                            anchors.fill: parent
+                            slotId: "slot_octopi"
+                            defaultLabel: "Octopi"
+                            defaultColor: ThemeState.tileEmerald
+                            defaultSvgSource: MetroIcons.octopi("#ffffff")
+                            onDefaultTriggered: ThemeState.launchCommand(["octopi"], "Octopi Package Manager")
+                        }
+                    }
+
+                    // === EDIT MODE OVERLAY ON EACH START SCREEN TILE ===
+                    Component {
+                        id: compTileEditOverlay
+                        Rectangle {
+                            id: editOv
+                            property string tileId: ""
+                            property int tileSpan: 1
+                            property int tileIdx: 0
+                            property int tileCount: 1
+                            anchors.fill: parent
+                            z: 30
+                            radius: 0
+                            color: Qt.rgba(0, 0, 0, 0.22)
+                            border.width: 2
+                            border.color: ThemeState.hiAccent
+
+                            MouseArea {
+                                anchors.fill: parent
+                                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                onClicked: function(mouse) { mouse.accepted = true; }
+                            }
+
+                            Rectangle {
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.bottom: parent.bottom
+                                height: 34
+                                radius: 0
+                                color: Qt.rgba(0, 0, 0, 0.84)
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 6
+                                    anchors.rightMargin: 6
+                                    spacing: 4
+
+                                    Rectangle {
+                                        Layout.preferredWidth: 28
+                                        Layout.preferredHeight: 24
+                                        radius: 0
+                                        opacity: editOv.tileIdx > 0 ? 1.0 : 0.30
+                                        color: eLeftMa.containsMouse && editOv.tileIdx > 0 ? ThemeState.hiAccent : "transparent"
+
+                                        Image {
+                                            anchors.centerIn: parent
+                                            width: 14; height: 14; sourceSize: Qt.size(28, 28)
+                                            source: MetroIcons.glyph("chevron-left", eLeftMa.containsMouse && editOv.tileIdx > 0 ? ThemeState.hiAccentText : "#ffffff")
+                                        }
+
+                                        MouseArea {
+                                            id: eLeftMa
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            enabled: editOv.tileIdx > 0
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: ThemeState.moveStartTile(editOv.tileId, -1)
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        Layout.preferredWidth: 28
+                                        Layout.preferredHeight: 24
+                                        radius: 0
+                                        opacity: editOv.tileIdx < editOv.tileCount - 1 ? 1.0 : 0.30
+                                        color: eRightMa.containsMouse && editOv.tileIdx < editOv.tileCount - 1 ? ThemeState.hiAccent : "transparent"
+
+                                        Image {
+                                            anchors.centerIn: parent
+                                            width: 14; height: 14; sourceSize: Qt.size(28, 28)
+                                            source: MetroIcons.glyph("chevron-right", eRightMa.containsMouse && editOv.tileIdx < editOv.tileCount - 1 ? ThemeState.hiAccentText : "#ffffff")
+                                        }
+
+                                        MouseArea {
+                                            id: eRightMa
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            enabled: editOv.tileIdx < editOv.tileCount - 1
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: ThemeState.moveStartTile(editOv.tileId, 1)
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        Layout.preferredWidth: 32
+                                        Layout.preferredHeight: 24
+                                        radius: 0
+                                        color: eSwapMa.containsMouse ? ThemeState.hiAccent : "transparent"
+
+                                        Image {
+                                            anchors.centerIn: parent
+                                            width: 14; height: 14; sourceSize: Qt.size(28, 28)
+                                            source: MetroIcons.glyph("split-screen", eSwapMa.containsMouse ? ThemeState.hiAccentText : "#ffffff")
+                                        }
+
+                                        MouseArea {
+                                            id: eSwapMa
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: ThemeState.swapStartTileGroup(editOv.tileId)
+                                        }
+                                    }
+
+                                    Item { Layout.fillWidth: true }
+
+                                    Rectangle {
+                                        Layout.preferredWidth: szLbl.implicitWidth + 14
+                                        Layout.preferredHeight: 24
+                                        radius: 0
+                                        color: eSzMa.containsMouse ? ThemeState.hiAccent : Qt.rgba(1, 1, 1, 0.16)
+
+                                        Text {
+                                            id: szLbl
+                                            anchors.centerIn: parent
+                                            text: editOv.tileSpan === 2 ? "1×1" : "2×1"
+                                            color: eSzMa.containsMouse ? ThemeState.hiAccentText : "#ffffff"
+                                            font.family: ThemeState.fontMono
+                                            font.pixelSize: 11
+                                            font.weight: Font.Bold
+                                        }
+
+                                        MouseArea {
+                                            id: eSzMa
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: ThemeState.setStartTileSpan(editOv.tileId, editOv.tileSpan === 2 ? 1 : 2)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
 
                     // === GROUP 1: UTAMA & SISTEM (1.15fr) ===
                     ColumnLayout {
@@ -1151,250 +2153,82 @@ Rectangle {
                             font.pixelSize: 17
                         }
 
-                        GridLayout {
+                        Flickable {
+                            id: g1Flick
                             Layout.fillWidth: true
                             Layout.fillHeight: true
-                            columns: 2
-                            rows: 4
-                            columnSpacing: 12
-                            rowSpacing: 12
-                            uniformCellWidths: true
-                            uniformCellHeights: true
+                            clip: true
+                            flickableDirection: Flickable.VerticalFlick
+                            boundsBehavior: Flickable.StopAtBounds
+                            readonly property var packed: startGroupsRow.packGroup(
+                                ThemeState.effectiveStartLayout.group1,
+                                width,
+                                height
+                            )
+                            contentWidth: width
+                            contentHeight: packed.contentH
+                            interactive: packed.contentH > height + 2
 
-                            // Row 0: Jam & Kalender (Wide span-2)
-                            MetroTile {
-                                Layout.columnSpan: 2
-                                Layout.fillWidth: true
-                                Layout.fillHeight: true
-                                tileColor: ThemeState.hiAccent
-                                label: "Calendar"
-                                onClicked: ThemeState.showToast(SystemState.dateStr)
-
-                                Column {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    anchors.verticalCenterOffset: -10
-                                    anchors.left: parent.left
-                                    anchors.right: parent.right
-                                    spacing: 6
-
-                                    Text {
-                                        text: SystemState.timeStr
-                                        color: ThemeState.hiAccentText
-                                        font.family: ThemeState.fontLight
-                                        font.pixelSize: 72
-                                        font.weight: Font.ExtraLight
-                                    }
-
-                                    Text {
-                                        text: SystemState.dateStr
-                                        color: ThemeState.hiAccentSubText
-                                        font.family: ThemeState.fontFamily
-                                        font.pixelSize: 20
-                                        elide: Text.ElideRight
-                                        width: parent.width
-                                    }
+                            WheelHandler {
+                                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                                enabled: g1Flick.contentHeight > g1Flick.height + 2
+                                onWheel: function(ev) {
+                                    const maxY = Math.max(0, g1Flick.contentHeight - g1Flick.height);
+                                    let dy = ev.pixelDelta.y;
+                                    if (dy === 0) dy = (ev.angleDelta.y / 120.0) * 90.0;
+                                    g1Flick.contentY = Math.max(0, Math.min(maxY, g1Flick.contentY - dy));
+                                    ev.accepted = true;
                                 }
                             }
 
-                            // Row 1: CachyOS Monitor (Wide Flip 3D span-2)
-                            FlipTile {
-                                Layout.columnSpan: 2
-                                Layout.fillWidth: true
-                                Layout.fillHeight: true
-                                tileColor: ThemeState.tileTeal
-                                phaseDelayMs: 0
-                                onClicked: ThemeState.launchTerminal(["btop"], "System Monitor")
+                            Item {
+                                width: g1Flick.width
+                                height: g1Flick.packed.contentH
 
-                                frontContent: [
-                                    ColumnLayout {
-                                        anchors.fill: parent
-                                        spacing: 10
+                                Repeater {
+                                    model: g1Flick.packed.tiles
 
-                                        RowLayout {
-                                            Layout.fillWidth: true
-                                            Column {
-                                                Layout.fillWidth: true
-                                                spacing: 3
-                                                Text {
-                                                    text: SystemState.ramUsedGb
-                                                    color: "#ffffff"
-                                                    font.family: ThemeState.fontLight
-                                                    font.pixelSize: 52
-                                                    font.weight: Font.Light
-                                                }
-                                                Text {
-                                                    text: SystemState.zramActive ? "RAM used (zram)" : "RAM used"
-                                                    color: "#ffffff"
-                                                    opacity: 0.90
-                                                    font.family: ThemeState.fontFamily
-                                                    font.pixelSize: 16
-                                                }
+                                    Item {
+                                        id: g1TileWrap
+                                        required property var modelData
+                                        x: modelData.x
+                                        y: modelData.y
+                                        width: modelData.w
+                                        height: modelData.h
+
+                                        Loader {
+                                            id: g1TileLoader
+                                            anchors.fill: parent
+                                            sourceComponent: startGroupsRow.tileCompFor(g1TileWrap.modelData.id)
+                                            onLoaded: {
+                                                if (item && item.hasOwnProperty("tileSpan")) item.tileSpan = g1TileWrap.modelData.span;
                                             }
-                                            Rectangle {
-                                                Layout.alignment: Qt.AlignTop
-                                                color: Qt.rgba(0, 0, 0, 0.28)
-                                                implicitWidth: kernTxt.implicitWidth + 18
-                                                implicitHeight: kernTxt.implicitHeight + 8
-                                                Text {
-                                                    id: kernTxt
-                                                    anchors.centerIn: parent
-                                                    text: SystemState.kernelTag
-                                                    color: "#ffffff"
-                                                    font.family: ThemeState.fontFamily
-                                                    font.pixelSize: 13
-                                                    font.weight: Font.DemiBold
-                                                }
+                                            Binding {
+                                                target: g1TileLoader.item
+                                                property: "tileSpan"
+                                                value: g1TileWrap.modelData.span
+                                                when: g1TileLoader.item !== null && g1TileLoader.item.hasOwnProperty("tileSpan")
                                             }
                                         }
 
-                                        Rectangle {
-                                            Layout.fillWidth: true
-                                            Layout.bottomMargin: 24
-                                            height: 7
-                                            color: Qt.rgba(1, 1, 1, 0.25)
-                                            Rectangle {
-                                                width: parent.width * Math.min(1, SystemState.ramPercent / 100.0)
-                                                height: parent.height
-                                                color: "#ffffff"
+                                        Loader {
+                                            id: g1EditLoader
+                                            anchors.fill: parent
+                                            active: ThemeState.startEditMode
+                                            sourceComponent: compTileEditOverlay
+                                            onLoaded: {
+                                                item.tileId = g1TileWrap.modelData.id;
+                                                item.tileSpan = g1TileWrap.modelData.span;
+                                                item.tileIdx = g1TileWrap.modelData.idx;
+                                                item.tileCount = g1TileWrap.modelData.count;
                                             }
+                                            Binding { target: g1EditLoader.item; property: "tileId";    value: g1TileWrap.modelData.id;    when: g1EditLoader.item !== null }
+                                            Binding { target: g1EditLoader.item; property: "tileSpan";  value: g1TileWrap.modelData.span;  when: g1EditLoader.item !== null }
+                                            Binding { target: g1EditLoader.item; property: "tileIdx";   value: g1TileWrap.modelData.idx;   when: g1EditLoader.item !== null }
+                                            Binding { target: g1EditLoader.item; property: "tileCount"; value: g1TileWrap.modelData.count; when: g1EditLoader.item !== null }
                                         }
-                                    },
-                                    Text {
-                                        anchors.left: parent.left
-                                        anchors.bottom: parent.bottom
-                                        anchors.leftMargin: -2
-                                        anchors.bottomMargin: -6
-                                        text: "CachyOS Monitor"
-                                        color: "#ffffff"
-                                        opacity: 0.95
-                                        font.family: ThemeState.fontFamily
-                                        font.pixelSize: 16
                                     }
-                                ]
-
-                                backContent: [
-                                    ColumnLayout {
-                                        anchors.fill: parent
-                                        spacing: 10
-
-                                        RowLayout {
-                                            Layout.fillWidth: true
-                                            Column {
-                                                Layout.fillWidth: true
-                                                spacing: 3
-                                                Text {
-                                                    text: SystemState.cpuPercent + "%"
-                                                    color: "#ffffff"
-                                                    font.family: ThemeState.fontLight
-                                                    font.pixelSize: 52
-                                                    font.weight: Font.Light
-                                                }
-                                                Text {
-                                                    text: "CPU load  " + SystemState.cpuTempC + "°C"
-                                                    color: "#ffffff"
-                                                    opacity: 0.90
-                                                    font.family: ThemeState.fontFamily
-                                                    font.pixelSize: 16
-                                                }
-                                            }
-                                            Rectangle {
-                                                Layout.alignment: Qt.AlignTop
-                                                color: Qt.rgba(0, 0, 0, 0.28)
-                                                implicitWidth: schedTxt.implicitWidth + 18
-                                                implicitHeight: schedTxt.implicitHeight + 8
-                                                Text {
-                                                    id: schedTxt
-                                                    anchors.centerIn: parent
-                                                    text: SystemState.schedBadge
-                                                    color: "#ffffff"
-                                                    font.family: ThemeState.fontFamily
-                                                    font.pixelSize: 13
-                                                    font.weight: Font.DemiBold
-                                                }
-                                            }
-                                        }
-
-                                        Rectangle {
-                                            Layout.fillWidth: true
-                                            Layout.bottomMargin: 24
-                                            height: 7
-                                            color: Qt.rgba(1, 1, 1, 0.25)
-                                            Rectangle {
-                                                width: parent.width * Math.min(1, SystemState.cpuPercent / 100.0)
-                                                height: parent.height
-                                                color: "#ffffff"
-                                            }
-                                        }
-                                    },
-                                    Text {
-                                        anchors.left: parent.left
-                                        anchors.bottom: parent.bottom
-                                        anchors.leftMargin: -2
-                                        anchors.bottomMargin: -6
-                                        text: "Performance"
-                                        color: "#ffffff"
-                                        opacity: 0.95
-                                        font.family: ThemeState.fontFamily
-                                        font.pixelSize: 16
-                                    }
-                                ]
-                            }
-
-                            // Row 2 Left: Terminal (Alacritty SVG — Klik Kanan untuk ganti aplikasi/warna)
-                            AppSlotTile {
-                                Layout.columnSpan: 1
-                                Layout.fillWidth: true
-                                Layout.fillHeight: true
-                                Layout.preferredWidth: 0
-                                Layout.preferredHeight: 0
-                                slotId: "slot_alacritty"
-                                defaultLabel: "Alacritty"
-                                defaultColor: "#2b579a"
-                                defaultShowBorder: false
-                                defaultSvgSource: MetroIcons.alacritty("#ffffff")
-                                onDefaultTriggered: ThemeState.launchTerminal([], "Terminal")
-                            }
-
-                            // Row 2 Right: File Manager (Dolphin SVG — Klik Kanan untuk ganti aplikasi/warna)
-                            AppSlotTile {
-                                Layout.columnSpan: 1
-                                Layout.preferredWidth: 0
-                                Layout.preferredHeight: 0
-                                Layout.fillWidth: true
-                                Layout.fillHeight: true
-                                slotId: "slot_dolphin"
-                                defaultLabel: "Dolphin"
-                                defaultColor: ThemeState.hiAccent
-                                defaultSvgSource: MetroIcons.dolphin(ThemeState.hiAccentText)
-                                onDefaultTriggered: ThemeState.launchCommand([ThemeState.defaultFileManager], "Files")
-                            }
-
-                            // Row 3 Left: Firefox (File SVG Resmi Lokal — Klik Kanan untuk ganti aplikasi/warna)
-                            AppSlotTile {
-                                Layout.columnSpan: 1
-                                Layout.fillWidth: true
-                                Layout.fillHeight: true
-                                Layout.preferredWidth: 0
-                                Layout.preferredHeight: 0
-                                slotId: "slot_firefox"
-                                defaultLabel: "Firefox"
-                                defaultColor: ThemeState.tileCobalt
-                                defaultSvgSource: MetroIcons.firefoxFile()
-                                onDefaultTriggered: ThemeState.launchCommand(["firefox"], "Firefox")
-                            }
-
-                            // Row 3 Right: CachyOS Hello (Official CachyOS SVG — Klik Kanan untuk ganti aplikasi/warna)
-                            AppSlotTile {
-                                Layout.columnSpan: 1
-                                Layout.preferredWidth: 0
-                                Layout.preferredHeight: 0
-                                Layout.fillWidth: true
-                                Layout.fillHeight: true
-                                slotId: "slot_cachy"
-                                defaultLabel: "CachyOS Hello"
-                                defaultColor: ThemeState.tileIndigo
-                                defaultSvgSource: MetroIcons.cachyos("#ffffff")
-                                onDefaultTriggered: ThemeState.launchCommand(["cachyos-hello"], "CachyOS Hello")
+                                }
                             }
                         }
                     }
@@ -1413,462 +2247,82 @@ Rectangle {
                             font.pixelSize: 17
                         }
 
-                        GridLayout {
+                        Flickable {
+                            id: g2Flick
                             Layout.fillWidth: true
                             Layout.fillHeight: true
-                            columns: 2
-                            rows: 4
-                            columnSpacing: 12
-                            rowSpacing: 12
-                            uniformCellWidths: true
-                            uniformCellHeights: true
+                            clip: true
+                            flickableDirection: Flickable.VerticalFlick
+                            boundsBehavior: Flickable.StopAtBounds
+                            readonly property var packed: startGroupsRow.packGroup(
+                                ThemeState.effectiveStartLayout.group2,
+                                width,
+                                height
+                            )
+                            contentWidth: width
+                            contentHeight: packed.contentH
+                            interactive: packed.contentH > height + 2
 
-                            // Row 0: Cuaca (Wide Flip 3D span-2)
-                            FlipTile {
-                                Layout.columnSpan: 2
-                                Layout.fillWidth: true
-                                Layout.fillHeight: true
-                                tileColor: ThemeState.tileCobalt
-                                phaseDelayMs: 4200
-                                onClicked: {
-                                    WeatherService.refresh();
-                                    ThemeState.showToast("Updating weather...");
-                                }
-                                onRightClicked: {
-                                    ThemeState.activeTab = "system";
-                                }
-
-                                frontContent: [
-                                    RowLayout {
-                                        anchors.fill: parent
-                                        anchors.bottomMargin: 24
-
-                                        Column {
-                                            Layout.fillWidth: true
-                                            spacing: 4
-                                            Text {
-                                                text: WeatherService.tempText
-                                                color: "#ffffff"
-                                                font.family: ThemeState.fontLight
-                                                font.pixelSize: 66
-                                                font.weight: Font.ExtraLight
-                                            }
-                                            Text {
-                                                text: WeatherService.conditionText
-                                                color: "#ffffff"
-                                                opacity: 0.92
-                                                font.family: ThemeState.fontFamily
-                                                font.pixelSize: 18
-                                                elide: Text.ElideRight
-                                                width: parent.width
-                                            }
-                                        }
-
-                                        Image {
-                                            width: 64
-                                            height: 64
-                                            opacity: 0.92
-                                            sourceSize: Qt.size(64, 64)
-                                            source: {
-                                                const c = WeatherService.wmoCode;
-                                                const day = WeatherService.isDay;
-                                                if (c >= 95) {
-                                                    return MetroIcons.glyph("weather-thunder", "#ffffff");
-                                                } else if ((c >= 51 && c <= 67) || (c >= 80 && c <= 82)) {
-                                                    return MetroIcons.glyph("weather-rain", "#ffffff");
-                                                } else if ((c >= 71 && c <= 77) || c === 85 || c === 86) {
-                                                    return MetroIcons.glyph("weather-snow", "#ffffff");
-                                                } else if (c === 45 || c === 48) {
-                                                    return MetroIcons.glyph("weather-fog", "#ffffff");
-                                                } else if (c === 3) {
-                                                    return MetroIcons.glyph("weather-cloudy", "#ffffff");
-                                                } else if (c === 2) {
-                                                    return MetroIcons.glyph(day ? "weather-partly-day" : "weather-partly-night", "#ffffff");
-                                                } else {
-                                                    return MetroIcons.glyph(day ? "sun" : "moon", "#ffffff");
-                                                }
-                                            }
-                                        }
-                                    },
-                                    Text {
-                                        anchors.left: parent.left
-                                        anchors.bottom: parent.bottom
-                                        anchors.leftMargin: -2
-                                        anchors.bottomMargin: -6
-                                        text: WeatherService.cityText
-                                        color: "#ffffff"
-                                        opacity: 0.95
-                                        font.family: ThemeState.fontFamily
-                                        font.pixelSize: 16
-                                    }
-                                ]
-
-                                backContent: [
-                                    RowLayout {
-                                        anchors.left: parent.left
-                                        anchors.right: parent.right
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        anchors.verticalCenterOffset: -10
-                                        spacing: 12
-
-                                        Repeater {
-                                            model: WeatherService.forecast
-                                            Column {
-                                                required property var modelData
-                                                Layout.fillWidth: true
-                                                spacing: 4
-                                                Text {
-                                                    text: modelData.day
-                                                    color: "#ffffff"
-                                                    opacity: 0.88
-                                                    font.family: ThemeState.fontFamily
-                                                    font.pixelSize: 15
-                                                }
-                                                Text {
-                                                    text: modelData.temp
-                                                    color: "#ffffff"
-                                                    font.family: ThemeState.fontLight
-                                                    font.pixelSize: 40
-                                                    font.weight: Font.Light
-                                                }
-                                            }
-                                        }
-                                    },
-                                    Text {
-                                        anchors.left: parent.left
-                                        anchors.bottom: parent.bottom
-                                        anchors.leftMargin: -2
-                                        anchors.bottomMargin: -6
-                                        text: "3-Day Forecast"
-                                        color: "#ffffff"
-                                        opacity: 0.95
-                                        font.family: ThemeState.fontFamily
-                                        font.pixelSize: 16
-                                    }
-                                ]
-                            }
-
-                            // Row 1: Music Player (FULL-BLEED AUDIO-REACTIVE SPECTRUM; Klik Kanan -> Live Lyrics!)
-                            MetroTile {
-                                id: musicTile
-                                Layout.columnSpan: 2
-                                Layout.fillWidth: true
-                                Layout.fillHeight: true
-                                tileColor: ThemeState.tileMagenta
-                                label: "Music"
-                                onClicked: SystemState.toggleMediaPlay()
-                                onRightClicked: ThemeState.openLyrics()
-
-                                // Full-bleed 28-bar real-time PipeWire visualizer menyatu di dalam tile dengan margin rapi
-                                backgroundLayer: [
-                                    RowLayout {
-                                        anchors.fill: parent
-                                        anchors.topMargin: 12
-                                        anchors.leftMargin: 12
-                                        anchors.rightMargin: 12
-                                        anchors.bottomMargin: 6
-                                        spacing: 3
-
-                                        Repeater {
-                                            model: 28
-                                            Item {
-                                                required property int index
-                                                Layout.fillWidth: true
-                                                Layout.fillHeight: true
-
-                                                readonly property real level: (root.spectrumBars && root.spectrumBars.length > index)
-                                                    ? (root.spectrumBars[index] / 100.0)
-                                                    : 0.0
-
-                                                Rectangle {
-                                                    anchors.left: parent.left
-                                                    anchors.right: parent.right
-                                                    anchors.bottom: parent.bottom
-                                                    height: SystemState.isPlaying ? Math.round(parent.height * parent.level) : 0
-                                                    opacity: (SystemState.isPlaying && parent.level > 0) ? 1.0 : 0.0
-                                                    color: Qt.rgba(1, 1, 1, 0.24)
-                                                    radius: 0
-
-                                                    Behavior on height {
-                                                        NumberAnimation { duration: 60; easing.type: Easing.OutQuad }
-                                                    }
-                                                    Behavior on opacity {
-                                                        NumberAnimation { duration: 180; easing.type: Easing.OutQuad }
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                ]
-
-                                Column {
-                                    anchors.left: parent.left
-                                    anchors.right: parent.right
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    anchors.verticalCenterOffset: -10
-                                    spacing: 4
-
-                                    Text {
-                                        text: SystemState.musicStatusText
-                                        color: "#ffffff"
-                                        opacity: 0.88
-                                        font.family: ThemeState.fontFamily
-                                        font.pixelSize: 12
-                                        font.letterSpacing: 1.4
-                                        font.weight: Font.DemiBold
-                                    }
-                                    Text {
-                                        text: SystemState.musicTitle
-                                        color: "#ffffff"
-                                        font.family: ThemeState.fontLight
-                                        font.pixelSize: 32
-                                        font.weight: Font.Light
-                                        elide: Text.ElideRight
-                                        width: parent.width
-                                    }
-                                    Text {
-                                        text: SystemState.musicSub
-                                        color: "#ffffff"
-                                        opacity: 0.90
-                                        font.family: ThemeState.fontFamily
-                                        font.pixelSize: 15
-                                        elide: Text.ElideRight
-                                        width: parent.width
-                                    }
+                            WheelHandler {
+                                acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+                                enabled: g2Flick.contentHeight > g2Flick.height + 2
+                                onWheel: function(ev) {
+                                    const maxY = Math.max(0, g2Flick.contentHeight - g2Flick.height);
+                                    let dy = ev.pixelDelta.y;
+                                    if (dy === 0) dy = (ev.angleDelta.y / 120.0) * 90.0;
+                                    g2Flick.contentY = Math.max(0, Math.min(maxY, g2Flick.contentY - dy));
+                                    ev.accepted = true;
                                 }
                             }
 
-                            // Row 2 Left: Live Tile SSD & Daya/Jaringan (Klik Kiri buka Filelight)
-                            FlipTile {
-                                Layout.columnSpan: 1
-                                Layout.fillWidth: true
-                                Layout.fillHeight: true
-                                Layout.preferredWidth: 0
-                                Layout.preferredHeight: 0
-                                tileColor: ThemeState.tileTeal
-                                phaseDelayMs: 5600
-                                onClicked: ThemeState.launchTileAppByName("org.kde.filelight", ["filelight"], "Filelight")
+                            Item {
+                                width: g2Flick.width
+                                height: g2Flick.packed.contentH
 
-                                frontContent: [
-                                    ColumnLayout {
-                                        anchors.fill: parent
-                                        spacing: 6
+                                Repeater {
+                                    model: g2Flick.packed.tiles
 
-                                        Column {
-                                            Layout.fillWidth: true
-                                            spacing: 2
+                                    Item {
+                                        id: g2TileWrap
+                                        required property var modelData
+                                        x: modelData.x
+                                        y: modelData.y
+                                        width: modelData.w
+                                        height: modelData.h
 
-                                            Text {
-                                                text: SystemState.diskFreeGb
-                                                color: "#ffffff"
-                                                font.family: ThemeState.fontLight
-                                                font.pixelSize: 40
-                                                font.weight: Font.Light
+                                        Loader {
+                                            id: g2TileLoader
+                                            anchors.fill: parent
+                                            sourceComponent: startGroupsRow.tileCompFor(g2TileWrap.modelData.id)
+                                            onLoaded: {
+                                                if (item && item.hasOwnProperty("tileSpan")) item.tileSpan = g2TileWrap.modelData.span;
                                             }
-
-                                            Text {
-                                                text: SystemState.diskSummary
-                                                color: "#ffffff"
-                                                opacity: 0.90
-                                                font.family: ThemeState.fontFamily
-                                                font.pixelSize: 13
-                                                elide: Text.ElideRight
-                                                width: parent.width
+                                            Binding {
+                                                target: g2TileLoader.item
+                                                property: "tileSpan"
+                                                value: g2TileWrap.modelData.span
+                                                when: g2TileLoader.item !== null && g2TileLoader.item.hasOwnProperty("tileSpan")
                                             }
                                         }
 
-                                        Rectangle {
-                                            Layout.fillWidth: true
-                                            Layout.bottomMargin: 24
-                                            height: 6
-                                            color: Qt.rgba(1, 1, 1, 0.25)
-
-                                            Rectangle {
-                                                width: parent.width * Math.min(1, SystemState.diskPercent / 100.0)
-                                                height: parent.height
-                                                color: "#ffffff"
+                                        Loader {
+                                            id: g2EditLoader
+                                            anchors.fill: parent
+                                            active: ThemeState.startEditMode
+                                            sourceComponent: compTileEditOverlay
+                                            onLoaded: {
+                                                item.tileId = g2TileWrap.modelData.id;
+                                                item.tileSpan = g2TileWrap.modelData.span;
+                                                item.tileIdx = g2TileWrap.modelData.idx;
+                                                item.tileCount = g2TileWrap.modelData.count;
                                             }
-                                        }
-                                    },
-                                    Text {
-                                        anchors.left: parent.left
-                                        anchors.bottom: parent.bottom
-                                        anchors.leftMargin: -2
-                                        anchors.bottomMargin: -6
-                                        text: "SSD Storage"
-                                        color: "#ffffff"
-                                        opacity: 0.95
-                                        font.family: ThemeState.fontFamily
-                                        font.pixelSize: 16
-                                    }
-                                ]
-
-                                backContent: [
-                                    Image {
-                                        anchors.centerIn: parent
-                                        anchors.verticalCenterOffset: -10
-                                        width: 78
-                                        height: 64
-                                        sourceSize: Qt.size(156, 128)
-                                        fillMode: Image.PreserveAspectFit
-                                        smooth: true
-                                        opacity: SystemState.wifiConnected ? 1.0 : 0.65
-                                        source: MetroIcons.glyph(SystemState.wifiConnected ? "wifi" : "wifi-off", "#ffffff")
-                                    },
-                                    Text {
-                                        anchors.left: parent.left
-                                        anchors.right: parent.right
-                                        anchors.bottom: parent.bottom
-                                        anchors.leftMargin: -2
-                                        anchors.bottomMargin: -6
-                                        text: SystemState.wifiConnected ? SystemState.wifiSsid : "Wi-Fi Off"
-                                        color: "#ffffff"
-                                        opacity: 0.95
-                                        font.family: ThemeState.fontFamily
-                                        font.pixelSize: 16
-                                        elide: Text.ElideRight
-                                    }
-                                ]
-                            }
-
-                            // Row 2 Right: 4 Small Tiles Cluster (Klik Kanan untuk ganti aplikasi/warna)
-                            GridLayout {
-                                Layout.columnSpan: 1
-                                Layout.fillWidth: true
-                                Layout.fillHeight: true
-                                Layout.preferredWidth: 0
-                                Layout.preferredHeight: 0
-                                columns: 2
-                                rows: 2
-                                columnSpacing: 12
-                                rowSpacing: 12
-                                uniformCellWidths: true
-                                uniformCellHeights: true
-
-                                // Small 1: Package Installer
-                                AppSlotTile {
-                                    Layout.fillWidth: true
-                                    Layout.fillHeight: true
-                                    isSmall: true
-                                    slotId: "small_pkg"
-                                    defaultLabel: "Package Installer"
-                                    defaultColor: ThemeState.tileAmber
-                                    defaultSvgSource: MetroIcons.glyph("package", "#ffffff")
-                                    onDefaultTriggered: ThemeState.launchTileAppByName("cachyos-pi", ["/usr/bin/cachyos-pi"], "Package Installer")
-                                }
-
-                                // Small 2: Galeri (Pictures)
-                                AppSlotTile {
-                                    Layout.fillWidth: true
-                                    Layout.fillHeight: true
-                                    isSmall: true
-                                    slotId: "small_gallery"
-                                    defaultLabel: "Gallery"
-                                    defaultColor: "#1ba1e2"
-                                    defaultSvgSource: MetroIcons.glyph("gallery", "#ffffff")
-                                    onDefaultTriggered: ThemeState.openFolder(Quickshell.env("HOME") + "/Pictures", "Gallery")
-                                }
-
-                                // Small 3: Battery Info (Big Centered Metro Battery Icon + Time Remaining)
-                                MetroTile {
-                                    id: batteryTile
-                                    Layout.fillWidth: true
-                                    Layout.fillHeight: true
-                                    tileColor: !SystemState.onBattery
-                                        ? ThemeState.tileEmerald
-                                        : (SystemState.batteryPercent <= 20
-                                            ? ThemeState.dangerColor
-                                            : (SystemState.batteryPercent <= 35 ? ThemeState.warningColor : ThemeState.tileCobalt))
-                                    contentPadding: 8
-                                    onClicked: ThemeState.activeTab = "system"
-                                    onRightClicked: SystemState.cyclePowerProfile()
-
-                                    // Centered IBM Carbon battery glyph (matches Taskbar & Lockscreen)
-                                    Image {
-                                        anchors.centerIn: parent
-                                        anchors.verticalCenterOffset: -8
-                                        width: 48
-                                        height: 48
-                                        sourceSize: Qt.size(96, 96)
-                                        fillMode: Image.PreserveAspectFit
-                                        smooth: true
-                                        source: {
-                                            const pct = SystemState.batteryPercent;
-                                            const g = SystemState.isCharging
-                                                ? "battery-charging"
-                                                : (pct <= 5
-                                                    ? "battery-empty"
-                                                    : (pct <= 20
-                                                        ? "battery-low"
-                                                        : (pct <= 45
-                                                            ? "battery-quarter"
-                                                            : (pct <= 75 ? "battery-half" : "battery-full"))));
-                                            return MetroIcons.glyph(g, batteryTile.fgColor);
+                                            Binding { target: g2EditLoader.item; property: "tileId";    value: g2TileWrap.modelData.id;    when: g2EditLoader.item !== null }
+                                            Binding { target: g2EditLoader.item; property: "tileSpan";  value: g2TileWrap.modelData.span;  when: g2EditLoader.item !== null }
+                                            Binding { target: g2EditLoader.item; property: "tileIdx";   value: g2TileWrap.modelData.idx;   when: g2EditLoader.item !== null }
+                                            Binding { target: g2EditLoader.item; property: "tileCount"; value: g2TileWrap.modelData.count; when: g2EditLoader.item !== null }
                                         }
                                     }
-
-                                    // Bottom-left percentage + status / runtime
-                                    Text {
-                                        anchors.left: parent.left
-                                        anchors.right: parent.right
-                                        anchors.bottom: parent.bottom
-                                        anchors.leftMargin: 0
-                                        anchors.bottomMargin: -1
-                                        text: !SystemState.onBattery
-                                            ? (SystemState.batteryPercent + "%  " + (SystemState.batteryTimeText || "On AC"))
-                                            : (SystemState.batteryPercent + "%  " + (SystemState.batteryTimeText || SystemState.batteryStatusText))
-                                        color: batteryTile.fgColor
-                                        opacity: 0.94
-                                        font.family: ThemeState.fontFamily
-                                        font.pixelSize: 12
-                                        elide: Text.ElideRight
-                                    }
                                 }
-
-                                // Small 4: Kunci Layar
-                                AppSlotTile {
-                                    Layout.fillWidth: true
-                                    Layout.fillHeight: true
-                                    isSmall: true
-                                    slotId: "small_lock"
-                                    defaultLabel: "Lock Screen"
-                                    defaultColor: ThemeState.tileIndigo
-                                    defaultShowBorder: false
-                                    defaultSvgSource: MetroIcons.glyph("lock", "#ffffff")
-                                    onDefaultTriggered: {
-                                        ThemeState.closeStart();
-                                        Quickshell.execDetached(["qs", "ipc", "-c", "metro", "call", "metro", "lockScreen"]);
-                                    }
-                                }
-                            }
-
-                            // Row 3 Left: Discord (Default Discord monokrom, Klik Kanan untuk ganti aplikasi/warna)
-                            AppSlotTile {
-                                Layout.columnSpan: 1
-                                Layout.fillWidth: true
-                                Layout.fillHeight: true
-                                Layout.preferredWidth: 0
-                                Layout.preferredHeight: 0
-                                slotId: "slot_discord"
-                                defaultLabel: "Discord"
-                                defaultIconName: "discord"
-                                defaultColor: ThemeState.tileIndigo
-                                defaultSvgSource: MetroIcons.discord("#ffffff")
-                                onDefaultTriggered: ThemeState.launchTileAppByName("discord", ["discord"], "Discord")
-                            }
-
-                            // Row 3 Right: Octopi Package Manager (Klik Kanan untuk ganti aplikasi/warna)
-                            AppSlotTile {
-                                Layout.columnSpan: 1
-                                Layout.fillWidth: true
-                                Layout.fillHeight: true
-                                Layout.preferredWidth: 0
-                                Layout.preferredHeight: 0
-                                slotId: "slot_octopi"
-                                defaultLabel: "Octopi"
-                                defaultColor: ThemeState.tileEmerald
-                                defaultSvgSource: MetroIcons.octopi("#ffffff")
-                                onDefaultTriggered: ThemeState.launchCommand(["octopi"], "Octopi Package Manager")
                             }
                         }
                     }

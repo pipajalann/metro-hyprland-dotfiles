@@ -115,7 +115,7 @@ It links only against `libc`, `libm`, and `libgcc_s`, loading OpenSSL dynamicall
 - **Arch-based distro** — Arch Linux, CachyOS, or EndeavourOS (`pacman`).
 - **Hyprland 0.57+ (Lua)** — Config is written in native `hyprland.lua`; older `.conf`-only versions cannot load it.
 - **Quickshell (Qt 6)** — Powers the taskbar, Start Screen, Action Center, Settings, lockscreen, and greeter.
-- **Rust (`cargo`)** — Compiles the single zero-crate `metro-core` binary (`~/.local/bin/metro-core`).
+- **Rust (`cargo`)** *(optional on `x86_64`)* — `install.sh` automatically downloads the SHA256-verified prebuilt `metro-core` binary from GitHub Releases; Rust is only needed for `--build-local`, unreleased `main` builds, or non-`x86_64`.
 - **Fonts** — `Selawik` / `Selawik Light` (UI) and `Hack` (Monospace).
 - **Normal user with `sudo`** — Run `./install.sh` as your regular user, not `root`.
 
@@ -126,7 +126,7 @@ It links only against `libc`, `libm`, and `libgcc_s`, loading OpenSSL dynamicall
 
 ## Installation
 
-Works on any **Arch / CachyOS** laptop or desktop. `install.sh` backs up existing configs to `~/.config-backup-<timestamp>`, adapts `$HOME` paths, **auto-detects your primary monitor, GPU (Intel / AMD / NVIDIA), chassis (ThinkPad / Laptop / Desktop), Wi-Fi interface, and default apps**, and builds `metro-core` to `~/.local/bin/metro-core`.
+Works on any **Arch / CachyOS** laptop or desktop. `install.sh` backs up existing configs to `~/.config-backup-<timestamp>`, adapts `$HOME` paths, **auto-detects your primary monitor, GPU (Intel / AMD / NVIDIA), chassis (ThinkPad / Laptop / Desktop), Wi-Fi interface, and default apps**, and installs `metro-core` to `~/.local/bin/metro-core` (using the SHA256-verified prebuilt `x86_64` release binary first, with automatic local Cargo build fallback).
 
 ### One-Line Install
 

@@ -54,11 +54,14 @@ Rectangle {
         onClicked: ThemeState.closeTileEditor()
     }
 
+    readonly property bool isMainStartSlot: isOpen && !ThemeState.editingTileSlot.startsWith("small_")
+    readonly property int currentTileSpan: isMainStartSlot ? ThemeState.getStartTileSpan(ThemeState.editingTileSlot) : 1
+
     Rectangle {
         id: dialogBox
         anchors.centerIn: parent
         width: 520
-        height: 560
+        height: modalRoot.isMainStartSlot ? 630 : 560
         color: ThemeState.surface
         border.width: 1
         border.color: ThemeState.accentColor
@@ -155,6 +158,159 @@ Rectangle {
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: ThemeState.closeTileEditor()
+                    }
+                }
+            }
+
+            // === POSISI & UKURAN TILE (Start Screen main slots) ===
+            Column {
+                visible: modalRoot.isMainStartSlot
+                Layout.fillWidth: true
+                spacing: 8
+
+                Text {
+                    text: "POSITION & SIZE"
+                    color: ThemeState.textMuted
+                    font.family: ThemeState.fontFamily
+                    font.pixelSize: 11
+                    font.letterSpacing: 1.2
+                    font.weight: Font.DemiBold
+                }
+
+                RowLayout {
+                    width: parent.width
+                    spacing: 8
+
+                    Rectangle {
+                        Layout.preferredWidth: 44
+                        Layout.preferredHeight: 34
+                        radius: 0
+                        color: mvLeftMa.containsMouse ? ThemeState.hiAccent : ThemeState.surface2
+                        border.width: 1
+                        border.color: mvLeftMa.containsMouse ? ThemeState.hiAccent : ThemeState.border
+
+                        Image {
+                            anchors.centerIn: parent
+                            width: 16; height: 16; sourceSize: Qt.size(32, 32)
+                            source: MetroIcons.glyph("chevron-left", mvLeftMa.containsMouse ? ThemeState.hiAccentText : ThemeState.text)
+                        }
+
+                        MouseArea {
+                            id: mvLeftMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: ThemeState.moveStartTile(ThemeState.editingTileSlot, -1)
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.preferredWidth: 44
+                        Layout.preferredHeight: 34
+                        radius: 0
+                        color: mvRightMa.containsMouse ? ThemeState.hiAccent : ThemeState.surface2
+                        border.width: 1
+                        border.color: mvRightMa.containsMouse ? ThemeState.hiAccent : ThemeState.border
+
+                        Image {
+                            anchors.centerIn: parent
+                            width: 16; height: 16; sourceSize: Qt.size(32, 32)
+                            source: MetroIcons.glyph("chevron-right", mvRightMa.containsMouse ? ThemeState.hiAccentText : ThemeState.text)
+                        }
+
+                        MouseArea {
+                            id: mvRightMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: ThemeState.moveStartTile(ThemeState.editingTileSlot, 1)
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.preferredWidth: swapGrpLbl.implicitWidth + 20
+                        Layout.preferredHeight: 34
+                        radius: 0
+                        color: swapGrpMa.containsMouse ? ThemeState.hiAccent : ThemeState.surface2
+                        border.width: 1
+                        border.color: swapGrpMa.containsMouse ? ThemeState.hiAccent : ThemeState.border
+
+                        Text {
+                            id: swapGrpLbl
+                            anchors.centerIn: parent
+                            text: "SWAP GROUP"
+                            color: swapGrpMa.containsMouse ? ThemeState.hiAccentText : ThemeState.text
+                            font.family: ThemeState.fontFamily
+                            font.pixelSize: 11
+                            font.weight: Font.DemiBold
+                            font.letterSpacing: 0.6
+                        }
+
+                        MouseArea {
+                            id: swapGrpMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: ThemeState.swapStartTileGroup(ThemeState.editingTileSlot)
+                        }
+                    }
+
+                    Item { Layout.fillWidth: true }
+
+                    Rectangle {
+                        readonly property bool active: modalRoot.currentTileSpan === 1
+                        Layout.preferredWidth: 82
+                        Layout.preferredHeight: 34
+                        radius: 0
+                        color: active ? ThemeState.hiAccent : (szMedMa.containsMouse ? ThemeState.surface2 : ThemeState.bg)
+                        border.width: 1
+                        border.color: active ? ThemeState.hiAccent : ThemeState.border
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "MEDIUM"
+                            color: parent.active ? ThemeState.hiAccentText : ThemeState.text
+                            font.family: ThemeState.fontFamily
+                            font.pixelSize: 11
+                            font.weight: Font.DemiBold
+                            font.letterSpacing: 0.6
+                        }
+
+                        MouseArea {
+                            id: szMedMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: ThemeState.setStartTileSpan(ThemeState.editingTileSlot, 1)
+                        }
+                    }
+
+                    Rectangle {
+                        readonly property bool active: modalRoot.currentTileSpan === 2
+                        Layout.preferredWidth: 74
+                        Layout.preferredHeight: 34
+                        radius: 0
+                        color: active ? ThemeState.hiAccent : (szWideMa.containsMouse ? ThemeState.surface2 : ThemeState.bg)
+                        border.width: 1
+                        border.color: active ? ThemeState.hiAccent : ThemeState.border
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: "WIDE"
+                            color: parent.active ? ThemeState.hiAccentText : ThemeState.text
+                            font.family: ThemeState.fontFamily
+                            font.pixelSize: 11
+                            font.weight: Font.DemiBold
+                            font.letterSpacing: 0.6
+                        }
+
+                        MouseArea {
+                            id: szWideMa
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: ThemeState.setStartTileSpan(ThemeState.editingTileSlot, 2)
+                        }
                     }
                 }
             }

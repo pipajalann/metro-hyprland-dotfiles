@@ -7,6 +7,7 @@ CHECK_ONLY=0
 RESTORE_MODE=0
 INSTALL_DEPS=0
 INSTALL_SYSTEM=0
+BUILD_LOCAL=0
 NEED_RELOGIN=0
 THIRD_PARTY_ISSUES=()
 
@@ -17,14 +18,16 @@ for arg in "$@"; do
         --restore) RESTORE_MODE=1 ;;
         --deps) INSTALL_DEPS=1 ;;
         --full) INSTALL_DEPS=1; INSTALL_SYSTEM=1 ;;
+        --build-local) BUILD_LOCAL=1 ;;
         --help|-h)
-            echo "Usage: ./install.sh [--deps | --full] [--dry-run | --check | --restore]"
+            echo "Usage: ./install.sh [--deps | --full] [--build-local] [--dry-run | --check | --restore]"
             echo "Installs Desktop Metro UI (Hyprland 0.57+ Lua + Quickshell Metro + Rust metro-core)."
-            echo "  --deps     Auto-install Arch/CachyOS packages (pacman + AUR via paru/yay)."
-            echo "  --full     Run --deps + one-time system setup (input/uinput, hotspot, fprintd hook, services)."
-            echo "  --dry-run  Preview detected hardware/apps and planned changes (no files modified)."
-            echo "  --check    Read-only health check for required & optional dependencies, permissions, and Tailscale."
-            echo "  --restore  Restore the latest ~/.config-backup-* snapshot."
+            echo "  --deps         Auto-install Arch/CachyOS packages (pacman + AUR via paru/yay)."
+            echo "  --full         Run --deps + one-time system setup (input/uinput, hotspot, fprintd hook, services)."
+            echo "  --build-local  Always compile metro-core locally via Cargo instead of downloading prebuilt x86_64 binary."
+            echo "  --dry-run      Preview detected hardware/apps and planned changes (no files modified)."
+            echo "  --check        Read-only health check for required & optional dependencies, permissions, and Tailscale."
+            echo "  --restore      Restore the latest ~/.config-backup-* snapshot."
             exit 0
             ;;
         *)
@@ -306,9 +309,11 @@ install_dependencies() {
     for pkg in "${OFFICIAL_PKGS[@]}"; do
         pacman -Qi "$pkg" >/dev/null 2>&1 || PACMAN_QUEUE+=("$pkg")
     done
-    # Only queue 'rust' if neither system cargo nor rustup is already present (avoids rust/rustup conflict)
-    if ! command -v cargo >/dev/null 2>&1 && [ ! -x "$HOME/.cargo/bin/cargo" ]; then
-        PACMAN_QUEUE+=("rust")
+    # Only queue 'rust' if local compilation is needed (non-x86_64 or --build-local) and cargo is missing
+    if [ "$BUILD_LOCAL" -eq 1 ] || [ "$(uname -m)" != "x86_64" ]; then
+        if ! command -v cargo >/dev/null 2>&1 && [ ! -x "$HOME/.cargo/bin/cargo" ]; then
+            PACMAN_QUEUE+=("rust")
+        fi
     fi
     for pkg in "${EXTRA_CANDIDATES[@]}"; do
         # Skip if already satisfied by -git package or manual font/binary install
@@ -508,7 +513,11 @@ if [ "$DRY_RUN" -eq 1 ]; then
     if [ "$GPU_NVIDIA" -eq 1 ]; then
         log "[dry-run] Would append NVIDIA Wayland env vars to hyprland.lua"
     fi
-    log "[dry-run] Would compile & install metro-core -> $HOME/.local/bin/metro-core"
+    if [ "$BUILD_LOCAL" -eq 0 ] && [ "$(uname -m)" = "x86_64" ] && command -v curl >/dev/null 2>&1; then
+        log "[dry-run] Would download SHA256-verified prebuilt metro-core (linux-x86_64) -> $HOME/.local/bin/metro-core (fallback: cargo build --release)"
+    else
+        log "[dry-run] Would compile & install metro-core locally via Cargo -> $HOME/.local/bin/metro-core"
+    fi
 else
     [ -n "$TMP_STATE" ] && mv -f "$TMP_STATE" "$HOME/.config/quickshell/metro/state.json"
     [ -n "$TMP_CAM" ] && mv -f "$TMP_CAM" "$HOME/.config/quickshell/metro/cam-auth.json"
@@ -563,19 +572,54 @@ else
         "$HOME/.config/quickshell/metro/scripts/"*.sh \
         "$HOME/.config/quickshell/metro/scripts/setup/"*.sh 2>/dev/null || true
 
-    # Build and install native Rust metro-core engine if Cargo is available
-    CARGO_BIN="$(command -v cargo 2>/dev/null || true)"
-    [ -z "$CARGO_BIN" ] && [ -x "$HOME/.cargo/bin/cargo" ] && CARGO_BIN="$HOME/.cargo/bin/cargo"
-    if [ -n "$CARGO_BIN" ] && [ -f "$REPO_DIR/metro-core/Cargo.toml" ]; then
-        log "Building native Rust engine (metro-core)..."
-        if (cd "$REPO_DIR/metro-core" && "$CARGO_BIN" build --release); then
-            install -Dm755 "$REPO_DIR/metro-core/target/release/metro-core" "$HOME/.local/bin/metro-core"
-            log "Installed $HOME/.local/bin/metro-core"
+    # Install native Rust metro-core engine:
+    # 1) Try SHA256-verified prebuilt linux-x86_64 release binary (no Rust toolchain needed!)
+    # 2) Fall back seamlessly to local 'cargo build --release' if offline, non-x86_64, --build-local, or repo is ahead of release.
+    METRO_INSTALLED=0
+    EXPECTED_VER="$(awk -F'"' '/^version[[:space:]]*=/{print $2; exit}' "$REPO_DIR/metro-core/Cargo.toml" 2>/dev/null || true)"
+    RELEASE_BASE="${METRO_RELEASE_URL:-https://github.com/pipajalann/metro-hyprland-dotfiles/releases/latest/download}"
+
+    if [ "$BUILD_LOCAL" -eq 0 ] && [ "$(uname -m)" = "x86_64" ] && command -v curl >/dev/null 2>&1 && command -v sha256sum >/dev/null 2>&1; then
+        TMP_DL="$(mktemp -d)"
+        log "Checking prebuilt metro-core binary (linux-x86_64)..."
+        if curl -fsSL --connect-timeout 8 --max-time 30 "$RELEASE_BASE/metro-core-linux-x86_64" -o "$TMP_DL/metro-core-linux-x86_64" \
+            && curl -fsSL --connect-timeout 8 --max-time 15 "$RELEASE_BASE/metro-core-linux-x86_64.sha256" -o "$TMP_DL/metro-core-linux-x86_64.sha256"; then
+            if (cd "$TMP_DL" && sha256sum -c metro-core-linux-x86_64.sha256 >/dev/null 2>&1); then
+                chmod 755 "$TMP_DL/metro-core-linux-x86_64"
+                DL_VER="$("$TMP_DL/metro-core-linux-x86_64" --version 2>/dev/null | awk '{print $2}' || true)"
+                if [ -n "$DL_VER" ] && { [ -z "$EXPECTED_VER" ] || [ "$DL_VER" = "$EXPECTED_VER" ]; }; then
+                    install -Dm755 "$TMP_DL/metro-core-linux-x86_64" "$HOME/.local/bin/metro-core"
+                    log "Installed verified prebuilt metro-core v$DL_VER -> $HOME/.local/bin/metro-core"
+                    METRO_INSTALLED=1
+                else
+                    log "Prebuilt release ($DL_VER) differs from local repo ($EXPECTED_VER) — falling back to local build."
+                fi
+            else
+                log "Warning: prebuilt metro-core SHA256 checksum failed — falling back to local build."
+            fi
         else
-            log "Warning: metro-core build failed; check Rust toolchain."
+            log "Prebuilt metro-core unavailable offline/upstream — falling back to local build."
         fi
-    else
-        log "Warning: cargo not found — install Rust (sudo pacman -S rust) then rebuild metro-core."
+        rm -rf "$TMP_DL"
+    fi
+
+    if [ "$METRO_INSTALLED" -eq 0 ]; then
+        CARGO_BIN="$(command -v cargo 2>/dev/null || true)"
+        [ -z "$CARGO_BIN" ] && [ -x "$HOME/.cargo/bin/cargo" ] && CARGO_BIN="$HOME/.cargo/bin/cargo"
+        if [ -n "$CARGO_BIN" ] && [ -f "$REPO_DIR/metro-core/Cargo.toml" ]; then
+            log "Building native Rust engine (metro-core) locally..."
+            if (cd "$REPO_DIR/metro-core" && "$CARGO_BIN" build --release); then
+                install -Dm755 "$REPO_DIR/metro-core/target/release/metro-core" "$HOME/.local/bin/metro-core"
+                log "Installed $HOME/.local/bin/metro-core"
+                METRO_INSTALLED=1
+            else
+                log "Warning: metro-core build failed; check Rust toolchain."
+                THIRD_PARTY_ISSUES+=("metro-core local build failed — check Rust toolchain or retry './install.sh'")
+            fi
+        else
+            log "Warning: cargo not found — install Rust (sudo pacman -S rust) then run './install.sh --build-local'."
+            THIRD_PARTY_ISSUES+=("metro-core not installed: install Rust (sudo pacman -S rust) and run './install.sh --build-local'")
+        fi
     fi
 fi
 

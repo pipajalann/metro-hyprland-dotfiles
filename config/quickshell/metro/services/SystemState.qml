@@ -487,6 +487,7 @@ Singleton {
     property int cpuPercent: 0
     property int cpuTempC: 42
     property int cpuFanRpm: 0
+    property string uptimeText: "0m"
     property string kernelTag: "cachyos"
     property string schedBadge: "BORE/EEVDF"
     property bool wifiConnected: false
@@ -606,7 +607,8 @@ Singleton {
             "ENOW=$([ -n \"$B\" ] && cat \"$B/energy_now\" 2>/dev/null || echo 0); " +
             "EFULL=$([ -n \"$B\" ] && cat \"$B/energy_full\" 2>/dev/null || echo 0); " +
             "BST=$([ -n \"$B\" ] && cat \"$B/status\" 2>/dev/null || echo ''); " +
-            "printf '%s|%s|%s|%s|%s|%s %s %s %s|%s\n' \"$MEM\" \"$CPU\" \"$TEMP\" \"$SCHED\" \"$DISK\" \"$PWR\" \"$ENOW\" \"$EFULL\" \"$BST\" \"$FAN\""
+            "UP=$(awk '{print int($1)}' /proc/uptime 2>/dev/null || echo 0); " +
+            "printf '%s|%s|%s|%s|%s|%s %s %s %s|%s|%s\n' \"$MEM\" \"$CPU\" \"$TEMP\" \"$SCHED\" \"$DISK\" \"$PWR\" \"$ENOW\" \"$EFULL\" \"$BST\" \"$FAN\" \"$UP\""
         ]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -694,6 +696,24 @@ Singleton {
                 if (parts.length >= 7) {
                     const rpm = parseInt(parts[6].trim(), 10);
                     root.cpuFanRpm = (!isNaN(rpm) && rpm > 0) ? rpm : 0;
+                }
+
+                // System Uptime (field 8, seconds from /proc/uptime)
+                if (parts.length >= 8) {
+                    const secs = parseInt(parts[7].trim(), 10);
+                    if (!isNaN(secs) && secs >= 0) {
+                        const totalMin = Math.floor(secs / 60);
+                        const days = Math.floor(totalMin / 1440);
+                        const hrs = Math.floor((totalMin % 1440) / 60);
+                        const mins = totalMin % 60;
+                        if (days > 0) {
+                            root.uptimeText = days + "d " + hrs + "h";
+                        } else if (hrs > 0) {
+                            root.uptimeText = hrs + "h " + mins + "m";
+                        } else {
+                            root.uptimeText = Math.max(1, mins) + "m";
+                        }
+                    }
                 }
             }
         }
