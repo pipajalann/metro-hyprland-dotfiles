@@ -68,4 +68,4 @@ Single LTO-stripped multi-call binary (**`1.4 MB`**, **27 subcommands**, **zero 
 ### Shell Wrapper Scripts (`scripts/`)
 All runtime QML flyouts, services, and modals call `metro-core` directly (**zero `.py` scripts, zero Python runtime calls**). Thin Bash wrappers handle systemd/Hyprland/CLI glue:
 - **Daily Runtime (`scripts/`)**: `remote-control.sh` (systemd user units `metro-screen` / `metro-cam` with `ExecStopPost=`, Tailscale HTTPS cert setup & monthly auto-renew timer), `hotspot.sh`, `mirror-phone.sh`, `gpu-gamemode.sh`, `keep-awake.sh`, `step-level.sh`, `ensure-empty-ws.sh`, `screenshot.sh`, `screenrecord.sh`, `ocr-screen.sh`, `color-picker.sh`.
-- **One-Time System Setup (`scripts/setup/`)**: Optional root provisioning & tuning scripts (`setup-silent-boot.sh`, `setup-greeter-fp.sh`, `setup-i915-gaming.sh`, `setup-daily-essentials.sh`, `fix-system-polish.sh`, `fix-silent-handoff.sh`, `fix-touchpad.sh`).
+- **One-Time System Setup (`scripts/setup/`)**: Optional root provisioning & tuning scripts (`setup-silent-boot.sh`, `setup-greeter-fp.sh`, `setup-i915-gaming.sh`, `setup-daily-essentials.sh`, `fix-system-polish.sh`, `fix-touchpad.sh`).

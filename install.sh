@@ -56,6 +56,7 @@ if [ "$RESTORE_MODE" -eq 1 ]; then
     [ -f "$LATEST_BK/btop.conf" ] && cp -a "$LATEST_BK/btop.conf" "$HOME/.config/btop/"
     [ -f "$LATEST_BK/config.jsonc" ] && cp -a "$LATEST_BK/config.jsonc" "$HOME/.config/fastfetch/"
     [ -f "$LATEST_BK/config.fish" ] && cp -a "$LATEST_BK/config.fish" "$HOME/.config/fish/"
+    [ -f "$LATEST_BK/hyprland-portals.conf" ] && mkdir -p "$HOME/.config/xdg-desktop-portal" && cp -a "$LATEST_BK/hyprland-portals.conf" "$HOME/.config/xdg-desktop-portal/"
     log "Restore complete. Reload Hyprland with 'hyprctl reload'."
     exit 0
 fi
@@ -469,6 +470,7 @@ backup_if_exists "$HOME/.config/btop/btop.conf"
 backup_if_exists "$HOME/.config/fastfetch/config.jsonc"
 backup_if_exists "$HOME/.config/fish/config.fish"
 backup_if_exists "$HOME/.config/pipewire/pipewire-pulse.conf.d/50-metro-mic-guard.conf"
+backup_if_exists "$HOME/.config/xdg-desktop-portal/hyprland-portals.conf"
 
 # 2. Preserve existing runtime state.json / cam-auth.json / hypr user.lua if present
 TMP_STATE=""
@@ -488,6 +490,7 @@ install_tree "$REPO_DIR/config/btop/btop.conf" "$HOME/.config/btop/btop.conf"
 install_tree "$REPO_DIR/config/fastfetch/config.jsonc" "$HOME/.config/fastfetch/config.jsonc"
 install_tree "$REPO_DIR/config/fish/config.fish" "$HOME/.config/fish/config.fish"
 install_tree "$REPO_DIR/config/pipewire/pipewire-pulse.conf.d/50-metro-mic-guard.conf" "$HOME/.config/pipewire/pipewire-pulse.conf.d/50-metro-mic-guard.conf"
+install_tree "$REPO_DIR/config/xdg-desktop-portal/hyprland-portals.conf" "$HOME/.config/xdg-desktop-portal/hyprland-portals.conf"
 if [ -f "$REPO_DIR/config/kio/servicemenus/metro-wallpaper.desktop" ]; then
     install_tree "$REPO_DIR/config/kio/servicemenus/metro-wallpaper.desktop" "$HOME/.local/share/kio/servicemenus/metro-wallpaper.desktop"
     [ "$DRY_RUN" -eq 0 ] && chmod +x "$HOME/.local/share/kio/servicemenus/metro-wallpaper.desktop"

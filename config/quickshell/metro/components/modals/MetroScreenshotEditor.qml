@@ -67,8 +67,20 @@ PanelWindow {
 
     function copyOnly() {
         if (saving || !ThemeState.screenshotEditorPath) return;
-        saving = true;
         const srcPath = ThemeState.screenshotEditorPath;
+        if (strokes.length === 0 && !activeStroke) {
+            Quickshell.execDetached([
+                "sh", "-c",
+                "wl-copy --type image/png < \"$1\" && " +
+                "\"$HOME/.local/bin/metro-core\" clip-store store-image \"$1\" >/dev/null 2>&1; " +
+                "case \"$1\" in /tmp/metro-edit-*) rm -f \"$1\" ;; esac",
+                "sh", srcPath
+            ]);
+            ThemeState.closeScreenshotEditor(true);
+            ThemeState.showToast("Screenshot copied to clipboard");
+            return;
+        }
+        saving = true;
         const tmpOut = "/tmp/metro-annot-" + Date.now() + ".png";
         const targetSz = Qt.size(Math.max(1, Math.round(canvasWrapper.imgW)), Math.max(1, Math.round(canvasWrapper.imgH)));
         const ok = stageItem.grabToImage(function(result) {
@@ -97,9 +109,31 @@ PanelWindow {
 
     function saveAndCopy() {
         if (saving || !ThemeState.screenshotEditorPath) return;
-        saving = true;
         const srcPath = ThemeState.screenshotEditorPath;
         const isTemp = srcPath.indexOf("/tmp/metro-edit-") === 0;
+        if (strokes.length === 0 && !activeStroke) {
+            if (isTemp) {
+                Quickshell.execDetached([
+                    "sh", "-c",
+                    "OUT=\"$HOME/Pictures/Screenshots/screenshot-$(date +%Y%m%d-%H%M%S).png\"; " +
+                    "mkdir -p \"$HOME/Pictures/Screenshots\" && " +
+                    "mv \"$1\" \"$OUT\" && " +
+                    "wl-copy --type image/png < \"$OUT\" && " +
+                    "\"$HOME/.local/bin/metro-core\" clip-store store-image \"$OUT\" >/dev/null 2>&1",
+                    "sh", srcPath
+                ]);
+            } else {
+                Quickshell.execDetached([
+                    "sh", "-c",
+                    "wl-copy --type image/png < \"$1\" && \"$HOME/.local/bin/metro-core\" clip-store store-image \"$1\" >/dev/null 2>&1",
+                    "sh", srcPath
+                ]);
+            }
+            ThemeState.closeScreenshotEditor(true);
+            ThemeState.showToast("Screenshot saved & copied");
+            return;
+        }
+        saving = true;
         const tmpOut = isTemp ? ("/tmp/metro-save-" + Date.now() + ".png") : srcPath;
         const targetSz = Qt.size(Math.max(1, Math.round(canvasWrapper.imgW)), Math.max(1, Math.round(canvasWrapper.imgH)));
         const ok = stageItem.grabToImage(function(result) {

@@ -8,6 +8,12 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  // Always go straight to network so live status, streams, and auth stay fresh
-  event.respondWith(fetch(event.request));
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const path = new URL(req.url).pathname;
+  // Bypass Service Worker for live video/audio streams & API endpoints (prevents SW idle cutoffs & IPC overhead)
+  if (path.startsWith('/screen/') || path.startsWith('/cam/') || path.startsWith('/api/')) {
+    return;
+  }
+  event.respondWith(fetch(req));
 });

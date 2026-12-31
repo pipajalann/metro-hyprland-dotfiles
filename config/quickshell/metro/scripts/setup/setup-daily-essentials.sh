@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if [ "${EUID:-$(id -u)}" -ne 0 ]; then
-    echo "Run with sudo: sudo /home/pipa/.config/quickshell/metro/scripts/setup/setup-daily-essentials.sh"
+    echo "Run with sudo: sudo $0" >&2
     exit 1
 fi
 

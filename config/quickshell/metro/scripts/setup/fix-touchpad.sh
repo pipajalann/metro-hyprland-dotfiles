@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if [ "${EUID:-$(id -u)}" -ne 0 ]; then
-    echo "Jalankan dengan sudo: sudo /home/pipa/.config/quickshell/metro/scripts/setup/fix-touchpad.sh"
+    echo "Jalankan dengan sudo: sudo $0" >&2
     exit 1
 fi
 

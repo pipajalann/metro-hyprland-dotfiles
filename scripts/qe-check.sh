@@ -115,7 +115,17 @@ if [ "$STATIC_ONLY" -eq 0 ]; then
     fi
   fi
 
-  # 2.3 Repo <-> /usr/local/bin/metro-hotspot-ctl drift
+  # 2.3 Repo <-> System helpers & portal routing drift
+  if [ -f "$HOME/.config/xdg-desktop-portal/hyprland-portals.conf" ]; then
+    if diff -q "$REPO_ROOT/config/xdg-desktop-portal/hyprland-portals.conf" "$HOME/.config/xdg-desktop-portal/hyprland-portals.conf" >/dev/null 2>&1; then
+      ok "hyprland-portals.conf in sync with repo"
+    else
+      warn "hyprland-portals.conf differs from ~/.config/xdg-desktop-portal/hyprland-portals.conf"
+    fi
+  else
+    warn "~/.config/xdg-desktop-portal/hyprland-portals.conf not installed"
+  fi
+
   if [ -f /usr/local/bin/metro-hotspot-ctl ]; then
     if diff -q "$REPO_ROOT/system/bin/metro-hotspot-ctl" /usr/local/bin/metro-hotspot-ctl >/dev/null 2>&1; then
       ok "/usr/local/bin/metro-hotspot-ctl in sync with repo"
@@ -124,6 +134,22 @@ if [ "$STATIC_ONLY" -eq 0 ]; then
     fi
   else
     warn "/usr/local/bin/metro-hotspot-ctl not installed"
+  fi
+
+  if [ -f /etc/systemd/system-sleep/metro-fprintd-sleep ]; then
+    if diff -q "$REPO_ROOT/system/systemd/system-sleep/metro-fprintd-sleep" /etc/systemd/system-sleep/metro-fprintd-sleep >/dev/null 2>&1; then
+      ok "/etc/systemd/system-sleep/metro-fprintd-sleep in sync with repo"
+    else
+      warn "/etc/systemd/system-sleep/metro-fprintd-sleep out of sync"
+    fi
+  fi
+
+  if [ -r /etc/greetd/metro-greeter/shell.qml ]; then
+    if diff -q "$REPO_ROOT/system/greetd/metro-greeter/shell.qml" /etc/greetd/metro-greeter/shell.qml >/dev/null 2>&1; then
+      ok "/etc/greetd/metro-greeter/shell.qml in sync with repo"
+    else
+      warn "/etc/greetd/metro-greeter/shell.qml differs from repo"
+    fi
   fi
 
   # 2.4 Repo release binary <-> ~/.local/bin/metro-core freshness

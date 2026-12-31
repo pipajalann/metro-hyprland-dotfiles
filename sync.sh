@@ -13,6 +13,7 @@ mkdir -p \
     "$REPO_DIR/config/fastfetch" \
     "$REPO_DIR/config/fish" \
     "$REPO_DIR/config/pipewire/pipewire-pulse.conf.d" \
+    "$REPO_DIR/config/xdg-desktop-portal" \
     "$REPO_DIR/system/greetd/metro-greeter"
 
 # Hyprland
@@ -47,16 +48,21 @@ find "$REPO_DIR" \( -name "*.pyc" -o -name "*.bak" -o -name "*.tmp" -o -name "*.
 [ -f "$HOME/.config/fastfetch/config.jsonc" ] && cp -a "$HOME/.config/fastfetch/config.jsonc" "$REPO_DIR/config/fastfetch/"
 [ -f "$HOME/.config/fish/config.fish" ] && cp -a "$HOME/.config/fish/config.fish" "$REPO_DIR/config/fish/"
 [ -f "$HOME/.config/pipewire/pipewire-pulse.conf.d/50-metro-mic-guard.conf" ] && cp -a "$HOME/.config/pipewire/pipewire-pulse.conf.d/50-metro-mic-guard.conf" "$REPO_DIR/config/pipewire/pipewire-pulse.conf.d/"
+[ -f "$HOME/.config/xdg-desktop-portal/hyprland-portals.conf" ] && cp -a "$HOME/.config/xdg-desktop-portal/hyprland-portals.conf" "$REPO_DIR/config/xdg-desktop-portal/"
 if [ -f "$HOME/.local/share/kio/servicemenus/metro-wallpaper.desktop" ]; then
     mkdir -p "$REPO_DIR/config/kio/servicemenus"
     cp -a "$HOME/.local/share/kio/servicemenus/metro-wallpaper.desktop" "$REPO_DIR/config/kio/servicemenus/"
 fi
 
-# Optional greetd Metro Greeter & Hotspot controller
+# Optional greetd Metro Greeter, Hotspot controller & fprintd sleep hook
 [ -r /etc/greetd/metro-greeter/shell.qml ] && cp -a /etc/greetd/metro-greeter/shell.qml "$REPO_DIR/system/greetd/metro-greeter/" || true
 if [ -r /usr/local/bin/metro-hotspot-ctl ]; then
     mkdir -p "$REPO_DIR/system/bin"
     cp -a /usr/local/bin/metro-hotspot-ctl "$REPO_DIR/system/bin/"
+fi
+if [ -r /etc/systemd/system-sleep/metro-fprintd-sleep ]; then
+    mkdir -p "$REPO_DIR/system/systemd/system-sleep"
+    cp -a /etc/systemd/system-sleep/metro-fprintd-sleep "$REPO_DIR/system/systemd/system-sleep/"
 fi
 
 echo "[metro-sync] Done. Current git status:"

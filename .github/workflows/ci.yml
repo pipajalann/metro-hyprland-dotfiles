@@ -20,20 +20,10 @@ jobs:
         working-directory: metro-core
         run: cargo build --release
 
-  shell-syntax:
-    name: Shell scripts syntax check
+  static-qe:
+    name: Static QE (Bash syntax & QML hygiene)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Validate Bash syntax across all scripts
-        run: |
-          set -euo pipefail
-          for f in install.sh sync.sh get.sh system/bin/metro-hotspot-ctl \
-                   system/systemd/system-sleep/* \
-                   scripts/*.sh \
-                   config/quickshell/metro/scripts/*.sh \
-                   config/quickshell/metro/scripts/setup/*.sh; do
-            [ -f "$f" ] || continue
-            echo "Checking $f"
-            bash -n "$f"
-          done
+      - name: Run static QE checks
+        run: ./scripts/qe-check.sh --static
