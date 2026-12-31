@@ -499,7 +499,20 @@ fn sanitize_filename(raw: &str) -> String {
 }
 
 fn save_uploaded_file(raw_name: &str, data: &[u8]) -> Result<(String, String), String> {
-    let dl_dir = sys::home_dir().join("Downloads");
+    save_uploaded_file_in(raw_name, data, None)
+}
+
+fn save_uploaded_file_in(
+    raw_name: &str,
+    data: &[u8],
+    subdir: Option<&str>,
+) -> Result<(String, String), String> {
+    let mut dl_dir = sys::home_dir().join("Downloads");
+    let mut toast_dest = "Downloads";
+    if matches!(subdir, Some("scans")) {
+        dl_dir = dl_dir.join("Scans");
+        toast_dest = "Downloads/Scans";
+    }
     fs::create_dir_all(&dl_dir).map_err(|e| e.to_string())?;
     let clean = sanitize_filename(raw_name);
     let mut candidate = dl_dir.join(&clean);
@@ -524,8 +537,54 @@ fn save_uploaded_file(raw_name: &str, data: &[u8]) -> Result<(String, String), S
     let mut f = File::create(&candidate).map_err(|e| e.to_string())?;
     f.write_all(data).map_err(|e| e.to_string())?;
     let path_str = candidate.to_string_lossy().to_string();
-    metro_toast(&format!("Saved {} to Downloads", final_name));
+    metro_toast(&format!("Saved {} to {}", final_name, toast_dest));
     Ok((final_name, path_str))
+}
+
+fn is_supported_ocr_image(data: &[u8]) -> bool {
+    if data.len() < 32 {
+        return false;
+    }
+    let is_jpeg = data[0] == 0xFF && data[1] == 0xD8 && data[2] == 0xFF;
+    let is_png = &data[..8] == b"\x89PNG\r\n\x1a\n";
+    is_jpeg || is_png
+}
+
+fn run_doc_ocr(data: &[u8]) -> Result<String, String> {
+    if !is_supported_ocr_image(data) {
+        return Err("Unsupported image format (expected JPEG or PNG)".into());
+    }
+    let mut res = sys::run_cmd(
+        "tesseract",
+        &["stdin", "stdout", "-l", "ind+eng", "--psm", "3"],
+        Some(data),
+        15000,
+    );
+    if res.code != 0 {
+        let fallback = sys::run_cmd(
+            "tesseract",
+            &["stdin", "stdout", "-l", "eng", "--psm", "3"],
+            Some(data),
+            15000,
+        );
+        if fallback.code == 0 {
+            res = fallback;
+        } else {
+            let err_msg = res.stderr.trim();
+            if err_msg.is_empty() {
+                return Err("tesseract is not installed or failed".into());
+            }
+            return Err(format!("OCR failed: {}", err_msg.lines().next().unwrap_or(err_msg)));
+        }
+    }
+    let text = res.stdout.trim().to_string();
+    if !text.is_empty() {
+        let copy_res = sys::run_cmd("wl-copy", &[], Some(text.as_bytes()), 2000);
+        if copy_res.code == 0 {
+            metro_toast("Doc Scan OCR copied to clipboard");
+        }
+    }
+    Ok(text)
 }
 
 fn is_safe_web_url(raw: &str) -> bool {
@@ -1168,6 +1227,8 @@ fn handle_client(
         let req = match http_tls::read_http_request_with_limit(&mut stream, &mut read_buf, |p| {
             if p == "/api/upload" || p == "/share-target" || p == "/screen/upload" {
                 MAX_UPLOAD_BYTES
+            } else if p == "/api/doc-ocr" {
+                16 * 1024 * 1024
             } else if p == "/cam/talk-chunk" {
                 131072
             } else {
@@ -1630,34 +1691,84 @@ fn handle_client(
             }
             ("POST", "/api/upload") => {
                 let raw_name = req.query_param("name").unwrap_or_default();
-                let (status, reason, body) = match save_uploaded_file(&raw_name, &req.body) {
-                    Ok((fname, path)) => (
-                        200,
-                        "OK",
-                        Json::obj(vec![
-                            ("ok", Json::Bool(true)),
-                            ("filename", Json::Str(fname)),
-                            ("size", Json::Int(req.body.len() as i64)),
-                            ("path", Json::Str(path)),
-                        ])
-                        .to_string_compact(),
-                    ),
-                    Err(e) => (
-                        500,
-                        "Internal Server Error",
-                        Json::obj(vec![
-                            ("ok", Json::Bool(false)),
-                            ("error", Json::Str(e)),
-                        ])
-                        .to_string_compact(),
-                    ),
+                let folder = req.query_param("folder").unwrap_or_default();
+                let subdir = if folder.eq_ignore_ascii_case("scans") {
+                    Some("scans")
+                } else {
+                    None
                 };
+                let (status, reason, body) =
+                    match save_uploaded_file_in(&raw_name, &req.body, subdir) {
+                        Ok((fname, path)) => (
+                            200,
+                            "OK",
+                            Json::obj(vec![
+                                ("ok", Json::Bool(true)),
+                                ("filename", Json::Str(fname)),
+                                ("size", Json::Int(req.body.len() as i64)),
+                                ("path", Json::Str(path)),
+                            ])
+                            .to_string_compact(),
+                        ),
+                        Err(e) => (
+                            500,
+                            "Internal Server Error",
+                            Json::obj(vec![
+                                ("ok", Json::Bool(false)),
+                                ("error", Json::Str(e)),
+                            ])
+                            .to_string_compact(),
+                        ),
+                    };
                 if http_tls::write_response(
                     &mut stream,
                     status,
                     reason,
                     Some("application/json"),
                     &[],
+                    body.as_bytes(),
+                    close,
+                )
+                .is_err()
+                {
+                    break;
+                }
+            }
+            ("POST", "/api/doc-ocr") => {
+                let (status, reason, body) = match run_doc_ocr(&req.body) {
+                    Ok(text) => {
+                        let chars = text.chars().count() as i64;
+                        (
+                            200,
+                            "OK",
+                            Json::obj(vec![
+                                ("ok", Json::Bool(true)),
+                                ("text", Json::Str(text)),
+                                ("chars", Json::Int(chars)),
+                            ])
+                            .to_string_compact(),
+                        )
+                    }
+                    Err(e) => {
+                        let code = if e.starts_with("Unsupported") { 400 } else { 500 };
+                        let rsn = if code == 400 { "Bad Request" } else { "Internal Server Error" };
+                        (
+                            code,
+                            rsn,
+                            Json::obj(vec![
+                                ("ok", Json::Bool(false)),
+                                ("error", Json::Str(e)),
+                            ])
+                            .to_string_compact(),
+                        )
+                    }
+                };
+                if http_tls::write_response(
+                    &mut stream,
+                    status,
+                    reason,
+                    Some("application/json"),
+                    &[("Cache-Control", "no-store")],
                     body.as_bytes(),
                     close,
                 )
@@ -2117,5 +2228,19 @@ Hello Metro\r\n\
     fn test_uinput_struct_sizes() {
         assert_eq!(std::mem::size_of::<UinputSetup>(), 92);
         assert_eq!(std::mem::size_of::<InputEvent>(), 24);
+    }
+
+    #[test]
+    fn test_doc_ocr_image_magic_validation() {
+        let mut fake_jpg = vec![0xFF, 0xD8, 0xFF, 0xE0];
+        fake_jpg.resize(64, 0);
+        assert!(is_supported_ocr_image(&fake_jpg));
+
+        let mut fake_png = b"\x89PNG\r\n\x1a\n".to_vec();
+        fake_png.resize(64, 0);
+        assert!(is_supported_ocr_image(&fake_png));
+
+        assert!(!is_supported_ocr_image(b"not an image at all, just text bytes!!"));
+        assert!(!is_supported_ocr_image(&[0xFF, 0xD8, 0xFF]));
     }
 }

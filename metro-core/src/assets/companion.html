@@ -461,6 +461,201 @@
     cursor: pointer; border-radius: 0;
   }
   .pad-btn:active { background: var(--accent); color: #ffffff; }
+
+  /* Fullscreen AMOLED Document Scanner Modal */
+  #docModal {
+    position: fixed; inset: 0; z-index: 65;
+    background: #000000;
+    display: none; flex-direction: column;
+  }
+  #docModal.open { display: flex; }
+  .doc-stage {
+    flex: 1;
+    min-height: 0;
+    display: none;
+    flex-direction: column;
+    position: relative;
+    background: #050505;
+  }
+  .doc-stage.active { display: flex; }
+  .doc-viewport {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #000000;
+  }
+  #docVideo {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  #docLiveOv {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  #docCropCanvas {
+    max-width: 100%;
+    max-height: 100%;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    display: block;
+  }
+  #docReviewImg {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    display: block;
+  }
+  .doc-status-pill {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0, 0, 0, 0.76);
+    border: 1px solid var(--border);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.4px;
+    padding: 5px 10px;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  .doc-status-pill.locked { border-color: var(--accent); color: #ffffff; background: rgba(229, 0, 125, 0.85); }
+  .doc-cam-bar {
+    display: flex;
+    align-items: stretch;
+    gap: 8px;
+    padding: 12px 14px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+  .doc-shutter {
+    flex: 1;
+    height: 58px;
+    background: var(--accent);
+    border: none;
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 1.4px;
+    border-radius: 0;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .doc-shutter:active { transform: scale(0.98); filter: brightness(0.92); }
+  .doc-side-btn {
+    height: 58px;
+    padding: 0 18px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    border-radius: 0;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .doc-side-btn:active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .doc-ctrl-row {
+    display: flex;
+    gap: 6px;
+    padding: 10px 12px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+  }
+  .doc-btn {
+    flex: 1;
+    height: 40px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    border-radius: 0;
+    cursor: pointer;
+    padding: 0 8px;
+  }
+  .doc-btn.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+  .doc-btn.primary { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+  .doc-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .doc-strip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: #0c0c0c;
+    border-top: 1px solid var(--border);
+    overflow-x: auto;
+  }
+  .doc-thumb-wrap {
+    position: relative;
+    width: 48px;
+    height: 62px;
+    flex-shrink: 0;
+    border: 2px solid var(--border);
+    background: #141414;
+    cursor: pointer;
+  }
+  .doc-thumb-wrap.sel { border-color: var(--accent); }
+  .doc-thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .doc-thumb-num {
+    position: absolute; left: 0; bottom: 0;
+    background: rgba(0, 0, 0, 0.8);
+    color: #fff; font-family: ui-monospace, monospace; font-size: 9px; padding: 1px 4px;
+  }
+  .doc-thumb-del {
+    position: absolute; top: 0; right: 0;
+    width: 18px; height: 18px;
+    background: rgba(229, 20, 0, 0.92); color: #fff;
+    border: none; font-size: 11px; line-height: 18px; padding: 0; cursor: pointer;
+  }
+  .doc-add-thumb {
+    width: 48px;
+    height: 62px;
+    flex-shrink: 0;
+    background: var(--surface2);
+    border: 1px dashed var(--muted);
+    color: var(--text);
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    border-radius: 0;
+  }
+  #docOcrDrawer {
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 12px;
+    background: #101010;
+    border-top: 1px solid var(--accent);
+    max-height: 36vh;
+  }
+  #docOcrDrawer.open { display: flex; }
+  #docOcrText {
+    width: 100%;
+    min-height: 78px;
+    max-height: 150px;
+    background: #060606;
+    color: #ffffff;
+    border: 1px solid var(--border);
+    padding: 8px;
+    font-size: 13px;
+    font-family: inherit;
+    resize: none;
+  }
 </style>
 </head>
 <body>
@@ -600,7 +795,21 @@
     </button>
   </section>
 
+  <section class="grid" style="margin-top:8px">
+    <button type="button" class="tile" id="docScanTile" style="grid-column:1 / -1;min-height:66px;flex-direction:row;align-items:center;justify-content:space-between">
+      <div style="display:flex;align-items:center;gap:12px">
+        <svg class="ic" viewBox="0 0 32 32"><path d="M4 10H2V2h8v2H4v6zm26 0h-2V4h-6V2h8v8zM10 30H2v-8h2v6h6v2zm20 0h-8v-2h6v-6h2v8z"/><path d="M22 8H10a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2zm0 14H10V10h12v12z"/><path d="M12 13h8v2h-8zm0 4h6v2h-6z"/></svg>
+        <div>
+          <div class="tile-title">Document Scanner</div>
+          <div class="tile-sub">Scan paper to PDF/JPG &amp; OCR &rarr; ~/Downloads/Scans</div>
+        </div>
+      </div>
+      <svg class="ic-sm" viewBox="0 0 32 32" style="color:var(--muted)"><path d="M22 16 12 26 10.6 24.6 19.2 16 10.6 7.4 12 6z"/></svg>
+    </button>
+  </section>
+
   <input type="file" id="fileInput" multiple style="display:none">
+  <input type="file" id="docFileInput" accept="image/*" capture="environment" style="display:none">
 
   <div class="drawer" id="clipDrawer">
     <div class="drawer-row">
@@ -695,6 +904,73 @@
       <button type="button" class="pad-btn" id="padLeftBtn">LEFT CLICK</button>
       <button type="button" class="pad-btn" id="padMidBtn">MID</button>
       <button type="button" class="pad-btn" id="padRightBtn">RIGHT CLICK</button>
+    </div>
+  </div>
+
+  <div id="docModal">
+    <div class="pad-hdr">
+      <span class="pad-hdr-title">DOC SCANNER <span id="docCountPill" style="color:var(--accent);margin-left:6px"></span></span>
+      <div class="pad-hdr-btns">
+        <button type="button" class="pad-small-btn" id="docTorchBtn" style="display:none">FLASH</button>
+        <button type="button" class="pad-small-btn close" id="docCloseBtn">CLOSE</button>
+      </div>
+    </div>
+
+    <!-- Stage 1: Live Rear Camera + Real-Time Paper Quad Overlay -->
+    <div class="doc-stage active" id="docCamStage">
+      <div class="doc-viewport">
+        <video id="docVideo" autoplay playsinline muted></video>
+        <canvas id="docLiveOv"></canvas>
+        <div class="doc-status-pill" id="docCamStatus">Starting camera...</div>
+      </div>
+      <div class="doc-cam-bar">
+        <button type="button" class="doc-shutter" id="docShutterBtn">SCAN</button>
+        <button type="button" class="doc-side-btn" id="docGoReviewBtn" style="display:none">PAGES (0)</button>
+      </div>
+    </div>
+
+    <!-- Stage 2: Precision 4-Corner Draggable Crop + 2.2x Loupe -->
+    <div class="doc-stage" id="docCropStage">
+      <div class="doc-viewport">
+        <canvas id="docCropCanvas"></canvas>
+        <div class="doc-status-pill">Drag corners to fit paper</div>
+      </div>
+      <div class="doc-ctrl-row">
+        <button type="button" class="doc-btn" id="docRetakeBtn">RETAKE</button>
+        <button type="button" class="doc-btn" id="docAutoBtn">AUTO</button>
+        <button type="button" class="doc-btn" id="docFullBtn">FULL</button>
+        <button type="button" class="doc-btn primary" id="docApplyBtn">APPLY &rarr;</button>
+      </div>
+    </div>
+
+    <!-- Stage 3: Perspective-Corrected Review, Filters, Multi-Page & Export -->
+    <div class="doc-stage" id="docReviewStage">
+      <div class="doc-viewport" style="padding:10px">
+        <img id="docReviewImg" alt="Scanned document preview">
+      </div>
+      <div id="docOcrDrawer">
+        <div style="display:flex;align-items:center;justify-content:space-between">
+          <span style="font-size:11px;font-weight:700;letter-spacing:0.6px;color:var(--accent)">OCR TEXT (COPIED TO LAPTOP)</span>
+          <div style="display:flex;gap:6px">
+            <button type="button" class="pad-small-btn" id="docOcrCopyBtn">COPY PHONE</button>
+            <button type="button" class="pad-small-btn" id="docOcrHideBtn">HIDE</button>
+          </div>
+        </div>
+        <textarea id="docOcrText" readonly></textarea>
+      </div>
+      <div class="doc-strip" id="docPageStrip"></div>
+      <div class="doc-ctrl-row">
+        <button type="button" class="doc-btn" data-doc-filter="color">COLOR</button>
+        <button type="button" class="doc-btn active" data-doc-filter="magic">MAGIC</button>
+        <button type="button" class="doc-btn" data-doc-filter="bw">B&amp;W</button>
+        <button type="button" class="doc-btn" id="docRotateBtn">ROT 90&deg;</button>
+      </div>
+      <div class="doc-ctrl-row" style="border-top:none;padding-top:0">
+        <button type="button" class="doc-btn" id="docOcrBtn">OCR &rarr; CLIP</button>
+        <button type="button" class="doc-btn" id="docSavePhoneBtn">SAVE</button>
+        <button type="button" class="doc-btn" id="docSendJpgBtn">SEND JPG</button>
+        <button type="button" class="doc-btn primary" id="docSendPdfBtn">SEND PDF</button>
+      </div>
     </div>
   </div>
 
@@ -1169,6 +1445,1125 @@
       padScrollAcc = 0;
     }
   }, { passive: false });
+
+  // =========================================================================
+  // DOCUMENT SCANNER (Live Paper Quad Detect + 4-Corner Loupe + Homography + Multi-Page PDF + OCR)
+  // =========================================================================
+  const docModal = $('docModal');
+  const docVideo = $('docVideo');
+  const docLiveOv = $('docLiveOv');
+  const docCamStatus = $('docCamStatus');
+  const docCropCanvas = $('docCropCanvas');
+  const docReviewImg = $('docReviewImg');
+  const docPageStrip = $('docPageStrip');
+  const docTorchBtn = $('docTorchBtn');
+  const docGoReviewBtn = $('docGoReviewBtn');
+  const docCountPill = $('docCountPill');
+
+  let docStream = null;
+  let docTorchOn = false;
+  let docDetectRaf = 0;
+  let docLastDetectTs = 0;
+  let docSmoothQuad = null; // [{x,y} x4] normalized [0..1] in video frame
+  let docMissCount = 0;
+  let docSrcCanvas = null; // Full-res captured photo canvas
+  let docCropBg = null;    // Pre-scaled crop background for 60 FPS corner dragging
+  let docCorners = null;   // [{x,y} x4] normalized [0..1] in docSrcCanvas
+  let docDragIdx = -1;
+  let docDragPtr = null;
+  let docPages = [];       // [{ rawCanvas, filter, dataUrl, jpegBytes, w, h }]
+  let docCurIdx = -1;
+  let docBusy = false;
+
+  const docOff = document.createElement('canvas');
+  const docOffCtx = docOff.getContext('2d', { willReadFrequently: true });
+
+  function docSetStage(stageId) {
+    ['docCamStage', 'docCropStage', 'docReviewStage'].forEach((id) => {
+      $(id).classList.toggle('active', id === stageId);
+    });
+    if (stageId === 'docCamStage') {
+      startDocDetectLoop();
+    } else {
+      stopDocDetectLoop();
+    }
+    updateDocHeader();
+  }
+
+  function updateDocHeader() {
+    const n = docPages.length;
+    docCountPill.textContent = n > 0 ? (n + (n === 1 ? ' PAGE' : ' PAGES')) : '';
+    docGoReviewBtn.textContent = 'PAGES (' + n + ')';
+    docGoReviewBtn.style.display = n > 0 ? 'inline-block' : 'none';
+  }
+
+  function stopDocDetectLoop() {
+    if (docDetectRaf) {
+      cancelAnimationFrame(docDetectRaf);
+      docDetectRaf = 0;
+    }
+  }
+
+  function stopDocCamera() {
+    stopDocDetectLoop();
+    docTorchOn = false;
+    docTorchBtn.classList.remove('active');
+    docTorchBtn.style.display = 'none';
+    if (docStream) {
+      docStream.getTracks().forEach((t) => { try { t.stop(); } catch (_) {} });
+      docStream = null;
+    }
+    docVideo.srcObject = null;
+  }
+
+  async function startDocCamera() {
+    stopDocCamera();
+    docSmoothQuad = null;
+    docMissCount = 0;
+    docCamStatus.textContent = 'Starting camera...';
+    docCamStatus.classList.remove('locked');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      docCamStatus.textContent = 'Camera requires HTTPS — tap SCAN to pick photo';
+      return;
+    }
+    try {
+      docStream = await navigator.mediaDevices.getUserMedia({
+        video: {
+          facingMode: { ideal: 'environment' },
+          width: { ideal: 1920 },
+          height: { ideal: 1080 }
+        },
+        audio: false
+      });
+      docVideo.srcObject = docStream;
+      await docVideo.play().catch(() => {});
+      const track = docStream.getVideoTracks()[0];
+      if (track && typeof track.getCapabilities === 'function') {
+        const caps = track.getCapabilities() || {};
+        if (caps.torch) docTorchBtn.style.display = 'inline-block';
+      }
+      docCamStatus.textContent = 'Align paper on contrasting surface';
+      startDocDetectLoop();
+    } catch (e) {
+      docCamStatus.textContent = 'Camera unavailable — tap SCAN to pick photo';
+      toast('Camera denied/unavailable', true);
+    }
+  }
+
+  function defaultInsetQuad() {
+    return [
+      { x: 0.10, y: 0.10 },
+      { x: 0.90, y: 0.10 },
+      { x: 0.90, y: 0.90 },
+      { x: 0.10, y: 0.90 }
+    ];
+  }
+
+  function quadArea(q) {
+    let s = 0;
+    for (let i = 0; i < 4; i++) {
+      const a = q[i], b = q[(i + 1) % 4];
+      s += a.x * b.y - b.x * a.y;
+    }
+    return Math.abs(s) * 0.5;
+  }
+
+  function isQuadConvex(q) {
+    let sign = 0;
+    for (let i = 0; i < 4; i++) {
+      const a = q[i], b = q[(i + 1) % 4], c = q[(i + 2) % 4];
+      const cross = (b.x - a.x) * (c.y - b.y) - (b.y - a.y) * (c.x - b.x);
+      if (Math.abs(cross) < 1e-5) return false;
+      const s = cross > 0 ? 1 : -1;
+      if (sign === 0) sign = s;
+      else if (sign !== s) return false;
+    }
+    return true;
+  }
+
+  // Fast bright-sheet paper quad detector (128px Otsu + largest connected component -> 4 extreme corners)
+  function detectPaperQuad(srcEl, srcW, srcH) {
+    if (!srcW || !srcH) return null;
+    const maxDim = 128;
+    const scale = Math.min(maxDim / srcW, maxDim / srcH, 1);
+    const w = Math.max(32, Math.round(srcW * scale));
+    const h = Math.max(32, Math.round(srcH * scale));
+    docOff.width = w;
+    docOff.height = h;
+    docOffCtx.drawImage(srcEl, 0, 0, w, h);
+    const img = docOffCtx.getImageData(0, 0, w, h).data;
+    const n = w * h;
+    const gray = new Uint8Array(n);
+    const hist = new Uint32Array(256);
+
+    for (let i = 0, p = 0; i < n; i++, p += 4) {
+      const lum = (img[p] * 77 + img[p + 1] * 150 + img[p + 2] * 29) >> 8;
+      gray[i] = lum;
+      hist[lum]++;
+    }
+
+    // 3x3 box blur to suppress text lines inside the paper
+    const blur = new Uint8Array(n);
+    for (let y = 1; y < h - 1; y++) {
+      const row = y * w;
+      for (let x = 1; x < w - 1; x++) {
+        const idx = row + x;
+        blur[idx] = (
+          gray[idx - w - 1] + gray[idx - w] + gray[idx - w + 1] +
+          gray[idx - 1]     + gray[idx]     + gray[idx + 1] +
+          gray[idx + w - 1] + gray[idx + w] + gray[idx + w + 1]
+        ) / 9;
+      }
+    }
+
+    // Otsu threshold separating bright paper from darker desk
+    let sum = 0;
+    for (let t = 0; t < 256; t++) sum += t * hist[t];
+    let sumB = 0, wB = 0, bestVar = -1, thresh = 140;
+    for (let t = 0; t < 256; t++) {
+      wB += hist[t];
+      if (wB === 0) continue;
+      const wF = n - wB;
+      if (wF === 0) break;
+      sumB += t * hist[t];
+      const mB = sumB / wB;
+      const mF = (sum - sumB) / wF;
+      const diff = mB - mF;
+      const between = wB * wF * diff * diff;
+      if (between > bestVar) {
+        bestVar = between;
+        thresh = t;
+      }
+    }
+    // Require meaningful contrast separation between paper and background
+    const meanLum = sum / n;
+    const minPaperLum = Math.max(95, Math.min(220, Math.round(thresh * 0.96 + 4)));
+    if (meanLum > 225 || bestVar < 120 * n * n * 0.001) return null;
+
+    const mask = new Uint8Array(n);
+    for (let y = 2; y < h - 2; y++) {
+      const row = y * w;
+      for (let x = 2; x < w - 2; x++) {
+        if (blur[row + x] >= minPaperLum) mask[row + x] = 1;
+      }
+    }
+
+    // Largest 4-connected bright component via BFS
+    const visited = new Uint8Array(n);
+    const queue = new Int32Array(n);
+    let bestCount = 0;
+    let bestPts = null;
+
+    for (let y = 2; y < h - 2; y += 2) {
+      for (let x = 2; x < w - 2; x += 2) {
+        const start = y * w + x;
+        if (!mask[start] || visited[start]) continue;
+        let qh = 0, qt = 0;
+        queue[qt++] = start;
+        visited[start] = 1;
+        let minSum = 1e9, maxSum = -1e9, minDiff = 1e9, maxDiff = -1e9;
+        let tlX = 0, tlY = 0, trX = 0, trY = 0, brX = 0, brY = 0, blX = 0, blY = 0;
+
+        while (qh < qt) {
+          const cur = queue[qh++];
+          const cx = cur % w;
+          const cy = (cur / w) | 0;
+          const s = cx + cy;
+          const d = cx - cy;
+          if (s < minSum) { minSum = s; tlX = cx; tlY = cy; }
+          if (s > maxSum) { maxSum = s; brX = cx; brY = cy; }
+          if (d > maxDiff) { maxDiff = d; trX = cx; trY = cy; }
+          if (d < minDiff) { minDiff = d; blX = cx; blY = cy; }
+
+          const nb = [cur - 1, cur + 1, cur - w, cur + w];
+          for (let k = 0; k < 4; k++) {
+            const ni = nb[k];
+            if (ni >= 0 && ni < n && mask[ni] && !visited[ni]) {
+              visited[ni] = 1;
+              queue[qt++] = ni;
+            }
+          }
+        }
+
+        if (qt > bestCount) {
+          bestCount = qt;
+          bestPts = [
+            { x: tlX / w, y: tlY / h },
+            { x: trX / w, y: trY / h },
+            { x: brX / w, y: brY / h },
+            { x: blX / w, y: blY / h }
+          ];
+        }
+      }
+    }
+
+    if (!bestPts || bestCount < n * 0.10 || bestCount > n * 0.92) return null;
+    if (!isQuadConvex(bestPts)) return null;
+    const area = quadArea(bestPts);
+    if (area < 0.10 || area > 0.94) return null;
+    // Reject overly filled/sliver quads
+    const fillRatio = (bestCount / n) / area;
+    if (fillRatio < 0.55) return null;
+    return bestPts;
+  }
+
+  function mapVideoToOverlay(nx, ny, vw, vh, ow, oh) {
+    // Accounts for object-fit: cover on #docVideo
+    const vRatio = vw / vh;
+    const oRatio = ow / oh;
+    let drawW, drawH, offX, offY;
+    if (vRatio > oRatio) {
+      drawH = oh;
+      drawW = oh * vRatio;
+      offX = (ow - drawW) * 0.5;
+      offY = 0;
+    } else {
+      drawW = ow;
+      drawH = ow / vRatio;
+      offX = 0;
+      offY = (oh - drawH) * 0.5;
+    }
+    return { x: offX + nx * drawW, y: offY + ny * drawH };
+  }
+
+  function drawLiveOverlay() {
+    const rect = docLiveOv.getBoundingClientRect();
+    const ow = Math.max(1, Math.round(rect.width));
+    const oh = Math.max(1, Math.round(rect.height));
+    if (docLiveOv.width !== ow || docLiveOv.height !== oh) {
+      docLiveOv.width = ow;
+      docLiveOv.height = oh;
+    }
+    const ctx = docLiveOv.getContext('2d');
+    ctx.clearRect(0, 0, ow, oh);
+    const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#e5007d';
+
+    if (docSmoothQuad && docVideo.videoWidth > 0) {
+      const pts = docSmoothQuad.map((p) => mapVideoToOverlay(p.x, p.y, docVideo.videoWidth, docVideo.videoHeight, ow, oh));
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < 4; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(229, 0, 125, 0.14)';
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = accent;
+      ctx.stroke();
+      for (let i = 0; i < 4; i++) {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(pts[i].x - 5, pts[i].y - 5, 10, 10);
+      }
+      docCamStatus.textContent = 'Paper detected — tap SCAN';
+      docCamStatus.classList.add('locked');
+    } else {
+      // Subtle A4 framing guide when searching for paper
+      const gw = ow * 0.78;
+      const gh = Math.min(oh * 0.78, gw * 1.414);
+      const gx = (ow - gw) * 0.5;
+      const gy = (oh - gh) * 0.5;
+      ctx.save();
+      ctx.setLineDash([8, 6]);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.34)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(gx, gy, gw, gh);
+      ctx.restore();
+      if (docStream) {
+        docCamStatus.textContent = 'Align paper on contrasting surface';
+        docCamStatus.classList.remove('locked');
+      }
+    }
+  }
+
+  function startDocDetectLoop() {
+    stopDocDetectLoop();
+    docLastDetectTs = 0;
+    function tick(ts) {
+      if (!docModal.classList.contains('open') || !$('docCamStage').classList.contains('active')) {
+        docDetectRaf = 0;
+        return;
+      }
+      if (ts - docLastDetectTs >= 45 && docVideo.readyState >= 2 && docVideo.videoWidth > 0) {
+        docLastDetectTs = ts;
+        const q = detectPaperQuad(docVideo, docVideo.videoWidth, docVideo.videoHeight);
+        if (q) {
+          docMissCount = 0;
+          if (!docSmoothQuad) {
+            docSmoothQuad = q;
+          } else {
+            let maxMove = 0;
+            for (let i = 0; i < 4; i++) {
+              const d = Math.abs(q[i].x - docSmoothQuad[i].x) + Math.abs(q[i].y - docSmoothQuad[i].y);
+              if (d > maxMove) maxMove = d;
+            }
+            // Adaptive smoothing: snappy when moving fast, rock-steady when holding still
+            const a = maxMove > 0.06 ? 0.68 : 0.42;
+            docSmoothQuad = docSmoothQuad.map((p, i) => ({
+              x: p.x * (1 - a) + q[i].x * a,
+              y: p.y * (1 - a) + q[i].y * a
+            }));
+          }
+        } else {
+          docMissCount++;
+          if (docMissCount >= 3) docSmoothQuad = null;
+        }
+        drawLiveOverlay();
+      }
+      docDetectRaf = requestAnimationFrame(tick);
+    }
+    docDetectRaf = requestAnimationFrame(tick);
+  }
+
+  function enterCropStage(srcCanvas, initialQuad) {
+    docSrcCanvas = srcCanvas;
+    docCropBg = null;
+    docCorners = initialQuad ? initialQuad.map((p) => ({ x: p.x, y: p.y })) : (detectPaperQuad(srcCanvas, srcCanvas.width, srcCanvas.height) || defaultInsetQuad());
+    docDragIdx = -1;
+    docSetStage('docCropStage');
+    requestAnimationFrame(renderCropCanvas);
+  }
+
+  function renderCropCanvas() {
+    if (!docSrcCanvas || !docCorners) return;
+    const vp = $('docCropStage').querySelector('.doc-viewport');
+    const maxW = Math.max(240, vp.clientWidth - 16);
+    const maxH = Math.max(240, vp.clientHeight - 16);
+    const scale = Math.min(maxW / docSrcCanvas.width, maxH / docSrcCanvas.height);
+    const cw = Math.max(1, Math.round(docSrcCanvas.width * scale));
+    const ch = Math.max(1, Math.round(docSrcCanvas.height * scale));
+    if (!docCropBg || docCropBg.width !== cw || docCropBg.height !== ch) {
+      docCropBg = document.createElement('canvas');
+      docCropBg.width = cw;
+      docCropBg.height = ch;
+      docCropBg.getContext('2d').drawImage(docSrcCanvas, 0, 0, cw, ch);
+    }
+    if (docCropCanvas.width !== cw || docCropCanvas.height !== ch) {
+      docCropCanvas.width = cw;
+      docCropCanvas.height = ch;
+    }
+
+    const ctx = docCropCanvas.getContext('2d');
+    ctx.drawImage(docCropBg, 0, 0);
+
+    const pts = docCorners.map((p) => ({ x: p.x * cw, y: p.y * ch }));
+    const accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#e5007d';
+
+    // Darken exterior outside quad using even-odd clip
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, cw, ch);
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < 4; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.52)';
+    ctx.fill('evenodd');
+    ctx.restore();
+
+    // Quad outline
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < 4; i++) ctx.lineTo(pts[i].x, pts[i].y);
+    ctx.closePath();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = accent;
+    ctx.stroke();
+
+    // 4 square Metro corner handles
+    for (let i = 0; i < 4; i++) {
+      const active = i === docDragIdx;
+      const hs = active ? 22 : 18;
+      ctx.fillStyle = active ? accent : '#ffffff';
+      ctx.fillRect(pts[i].x - hs / 2, pts[i].y - hs / 2, hs, hs);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = active ? '#ffffff' : accent;
+      ctx.strokeRect(pts[i].x - hs / 2, pts[i].y - hs / 2, hs, hs);
+    }
+
+    // Precision 2.2x square zoom loupe while dragging a corner
+    if (docDragIdx >= 0) {
+      const p = docCorners[docDragIdx];
+      const lSize = 104;
+      const lx = (p.x < 0.5) ? (cw - lSize - 10) : 10;
+      const ly = 10;
+      const srcSide = Math.min(docSrcCanvas.width, docSrcCanvas.height) * 0.22;
+      const sx = p.x * docSrcCanvas.width - srcSide * 0.5;
+      const sy = p.y * docSrcCanvas.height - srcSide * 0.5;
+      ctx.save();
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(lx, ly, lSize, lSize);
+      ctx.drawImage(docSrcCanvas, sx, sy, srcSide, srcSide, lx, ly, lSize, lSize);
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(lx, ly, lSize, lSize);
+      // Crosshair
+      const cx = lx + lSize * 0.5, cy = ly + lSize * 0.5;
+      ctx.beginPath();
+      ctx.moveTo(cx - 12, cy); ctx.lineTo(cx + 12, cy);
+      ctx.moveTo(cx, cy - 12); ctx.lineTo(cx, cy + 12);
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = accent;
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function cropPointerPos(e) {
+    const rect = docCropCanvas.getBoundingClientRect();
+    const t = (e.touches && e.touches[0]) ? e.touches[0] : e;
+    return {
+      x: Math.max(0, Math.min(1, (t.clientX - rect.left) / Math.max(1, rect.width))),
+      y: Math.max(0, Math.min(1, (t.clientY - rect.top) / Math.max(1, rect.height))),
+      px: t.clientX - rect.left,
+      py: t.clientY - rect.top,
+      w: rect.width,
+      h: rect.height
+    };
+  }
+
+  function onCropDown(e) {
+    if (!docCorners) return;
+    e.preventDefault();
+    const pos = cropPointerPos(e);
+    let best = -1, bestDist = 48;
+    for (let i = 0; i < 4; i++) {
+      const dx = docCorners[i].x * pos.w - pos.px;
+      const dy = docCorners[i].y * pos.h - pos.py;
+      const d = Math.hypot(dx, dy);
+      if (d < bestDist) { bestDist = d; best = i; }
+    }
+    docDragIdx = best;
+    if (best >= 0) renderCropCanvas();
+  }
+
+  function onCropMove(e) {
+    if (docDragIdx < 0 || !docCorners) return;
+    e.preventDefault();
+    const pos = cropPointerPos(e);
+    docCorners[docDragIdx] = { x: pos.x, y: pos.y };
+    renderCropCanvas();
+  }
+
+  function onCropUp(e) {
+    if (docDragIdx >= 0) {
+      e.preventDefault();
+      docDragIdx = -1;
+      renderCropCanvas();
+    }
+  }
+
+  docCropCanvas.addEventListener('touchstart', onCropDown, { passive: false });
+  docCropCanvas.addEventListener('touchmove', onCropMove, { passive: false });
+  docCropCanvas.addEventListener('touchend', onCropUp, { passive: false });
+  docCropCanvas.addEventListener('mousedown', onCropDown);
+  window.addEventListener('mousemove', onCropMove);
+  window.addEventListener('mouseup', onCropUp);
+
+  // Solve 3x3 Homography mapping dstPts (output rect) -> srcPts (paper corners)
+  function solveHomography(dstPts, srcPts) {
+    const A = [];
+    const b = [];
+    for (let i = 0; i < 4; i++) {
+      const x = dstPts[i].x, y = dstPts[i].y;
+      const u = srcPts[i].x, v = srcPts[i].y;
+      A.push([x, y, 1, 0, 0, 0, -u * x, -u * y]);
+      b.push(u);
+      A.push([0, 0, 0, x, y, 1, -v * x, -v * y]);
+      b.push(v);
+    }
+    // Gaussian elimination with partial pivoting
+    const n = 8;
+    for (let i = 0; i < n; i++) {
+      let maxRow = i;
+      for (let k = i + 1; k < n; k++) {
+        if (Math.abs(A[k][i]) > Math.abs(A[maxRow][i])) maxRow = k;
+      }
+      const tmpA = A[i]; A[i] = A[maxRow]; A[maxRow] = tmpA;
+      const tmpB = b[i]; b[i] = b[maxRow]; b[maxRow] = tmpB;
+      const piv = A[i][i] || 1e-12;
+      for (let k = i + 1; k < n; k++) {
+        const f = A[k][i] / piv;
+        b[k] -= f * b[i];
+        for (let j = i; j < n; j++) A[k][j] -= f * A[i][j];
+      }
+    }
+    const h = new Float64Array(9);
+    for (let i = n - 1; i >= 0; i--) {
+      let s = b[i];
+      for (let j = i + 1; j < n; j++) s -= A[i][j] * h[j];
+      h[i] = s / (A[i][i] || 1e-12);
+    }
+    h[8] = 1;
+    return h;
+  }
+
+  function warpPerspective(srcCanvas, normCorners) {
+    const sw = srcCanvas.width, sh = srcCanvas.height;
+    const sc = normCorners.map((p) => ({ x: p.x * sw, y: p.y * sh }));
+    const wTop = Math.hypot(sc[1].x - sc[0].x, sc[1].y - sc[0].y);
+    const wBot = Math.hypot(sc[2].x - sc[3].x, sc[2].y - sc[3].y);
+    const hLft = Math.hypot(sc[3].x - sc[0].x, sc[3].y - sc[0].y);
+    const hRgt = Math.hypot(sc[2].x - sc[1].x, sc[2].y - sc[1].y);
+    let outW = Math.max(200, Math.round(Math.max(wTop, wBot)));
+    let outH = Math.max(200, Math.round(Math.max(hLft, hRgt)));
+    const maxEdge = 1400;
+    if (Math.max(outW, outH) > maxEdge) {
+      const s = maxEdge / Math.max(outW, outH);
+      outW = Math.round(outW * s);
+      outH = Math.round(outH * s);
+    }
+
+    const dstPts = [
+      { x: 0, y: 0 }, { x: outW - 1, y: 0 },
+      { x: outW - 1, y: outH - 1 }, { x: 0, y: outH - 1 }
+    ];
+    const H = solveHomography(dstPts, sc);
+    const sCtx = srcCanvas.getContext('2d', { willReadFrequently: true });
+    const srcData = sCtx.getImageData(0, 0, sw, sh).data;
+
+    const outCanvas = document.createElement('canvas');
+    outCanvas.width = outW;
+    outCanvas.height = outH;
+    const oCtx = outCanvas.getContext('2d');
+    const outImg = oCtx.createImageData(outW, outH);
+    const dst = outImg.data;
+
+    const h0 = H[0], h1 = H[1], h2 = H[2], h3 = H[3], h4 = H[4], h5 = H[5], h6 = H[6], h7 = H[7];
+    const sw1 = sw - 1, sh1 = sh - 1, sw4 = sw << 2;
+    let di = 0;
+
+    for (let y = 0; y < outH; y++) {
+      let numX = h1 * y + h2;
+      let numY = h4 * y + h5;
+      let denom = h7 * y + 1;
+      for (let x = 0; x < outW; x++) {
+        const invD = 1.0 / denom;
+        const sx = numX * invD;
+        const sy = numY * invD;
+        numX += h0;
+        numY += h3;
+        denom += h6;
+        if (sx >= 0 && sx < sw1 && sy >= 0 && sy < sh1) {
+          const x0 = sx | 0, y0 = sy | 0;
+          const fx = sx - x0, fy = sy - y0;
+          const fx1 = 1 - fx, fy1 = 1 - fy;
+          const w00 = fx1 * fy1, w10 = fx * fy1, w01 = fx1 * fy, w11 = fx * fy;
+          const i00 = (y0 * sw + x0) << 2;
+          const i10 = i00 + 4;
+          const i01 = i00 + sw4;
+          const i11 = i01 + 4;
+          dst[di]     = (srcData[i00]     * w00 + srcData[i10]     * w10 + srcData[i01]     * w01 + srcData[i11]     * w11) | 0;
+          dst[di + 1] = (srcData[i00 + 1] * w00 + srcData[i10 + 1] * w10 + srcData[i01 + 1] * w01 + srcData[i11 + 1] * w11) | 0;
+          dst[di + 2] = (srcData[i00 + 2] * w00 + srcData[i10 + 2] * w10 + srcData[i01 + 2] * w01 + srcData[i11 + 2] * w11) | 0;
+          dst[di + 3] = 255;
+        } else {
+          dst[di] = dst[di + 1] = dst[di + 2] = 255;
+          dst[di + 3] = 255;
+        }
+        di += 4;
+      }
+    }
+    oCtx.putImageData(outImg, 0, 0);
+    return outCanvas;
+  }
+
+  // Ultra-fast O(1) sliding-window illumination normalization (removes shadows in <50ms)
+  function applyDocFilter(rawCanvas, mode) {
+    const w = rawCanvas.width, h = rawCanvas.height;
+    const out = document.createElement('canvas');
+    out.width = w;
+    out.height = h;
+    const ctx = out.getContext('2d');
+    if (mode === 'color') {
+      ctx.drawImage(rawCanvas, 0, 0);
+      return out;
+    }
+
+    const bw = Math.max(24, w >> 3);
+    const bh = Math.max(24, h >> 3);
+    const bgC = document.createElement('canvas');
+    bgC.width = bw;
+    bgC.height = bh;
+    const bgCtx = bgC.getContext('2d', { willReadFrequently: true });
+    bgCtx.drawImage(rawCanvas, 0, 0, bw, bh);
+    const bgData = bgCtx.getImageData(0, 0, bw, bh).data;
+    const bgLum = new Float32Array(bw * bh);
+    for (let i = 0, p = 0; i < bw * bh; i++, p += 4) {
+      const r = bgData[p], g = bgData[p + 1], b = bgData[p + 2];
+      bgLum[i] = r > g ? (r > b ? r : b) : (g > b ? g : b);
+    }
+    // 2-pass O(1) sliding-window separable box blur (radius 6 at 1/8 scale)
+    const rad = 6;
+    const tmp = new Float32Array(bw * bh);
+    for (let pass = 0; pass < 2; pass++) {
+      for (let y = 0; y < bh; y++) {
+        const row = y * bw;
+        let acc = 0, cnt = 0;
+        const initEnd = Math.min(bw - 1, rad);
+        for (let k = 0; k <= initEnd; k++) { acc += bgLum[row + k]; cnt++; }
+        for (let x = 0; x < bw; x++) {
+          tmp[row + x] = acc / cnt;
+          const addIdx = x + rad + 1;
+          const remIdx = x - rad;
+          if (addIdx < bw) { acc += bgLum[row + addIdx]; cnt++; }
+          if (remIdx >= 0) { acc -= bgLum[row + remIdx]; cnt--; }
+        }
+      }
+      for (let x = 0; x < bw; x++) {
+        let acc = 0, cnt = 0;
+        const initEnd = Math.min(bh - 1, rad);
+        for (let k = 0; k <= initEnd; k++) { acc += tmp[k * bw + x]; cnt++; }
+        for (let y = 0; y < bh; y++) {
+          const val = acc / cnt;
+          bgLum[y * bw + x] = val > 40 ? val : 40;
+          const addIdx = y + rad + 1;
+          const remIdx = y - rad;
+          if (addIdx < bh) { acc += tmp[addIdx * bw + x]; cnt++; }
+          if (remIdx >= 0) { acc -= tmp[remIdx * bw + x]; cnt--; }
+        }
+      }
+    }
+
+    const rCtx = rawCanvas.getContext('2d', { willReadFrequently: true });
+    const sd = rCtx.getImageData(0, 0, w, h).data;
+    const dstImg = ctx.createImageData(w, h);
+    const dd = dstImg.data;
+    const bxLut = new Int32Array(w);
+    const sxScale = (bw - 1) / Math.max(1, w - 1);
+    const syScale = (bh - 1) / Math.max(1, h - 1);
+    for (let x = 0; x < w; x++) bxLut[x] = Math.min(bw - 1, (x * sxScale + 0.5) | 0);
+
+    let idx = 0;
+    if (mode === 'bw') {
+      for (let y = 0; y < h; y++) {
+        const by = Math.min(bh - 1, (y * syScale + 0.5) | 0) * bw;
+        for (let x = 0; x < w; x++) {
+          const gain = 252.0 / bgLum[by + bxLut[x]];
+          const lum = (sd[idx] * 0.299 + sd[idx + 1] * 0.587 + sd[idx + 2] * 0.114) * gain;
+          let v;
+          if (lum >= 205) v = 255;
+          else if (lum <= 132) v = (lum * 0.265) | 0;
+          else v = (((lum - 132) * 3.014) + 35) | 0;
+          dd[idx] = dd[idx + 1] = dd[idx + 2] = v;
+          dd[idx + 3] = 255;
+          idx += 4;
+        }
+      }
+    } else {
+      for (let y = 0; y < h; y++) {
+        const by = Math.min(bh - 1, (y * syScale + 0.5) | 0) * bw;
+        for (let x = 0; x < w; x++) {
+          const gain = 252.0 / bgLum[by + bxLut[x]];
+          let r = sd[idx] * gain;
+          let g = sd[idx + 1] * gain;
+          let b = sd[idx + 2] * gain;
+          r = r > 224 ? 255 : (r <= 22 ? 0 : (r - 22) * 1.14);
+          g = g > 224 ? 255 : (g <= 22 ? 0 : (g - 22) * 1.14);
+          b = b > 224 ? 255 : (b <= 22 ? 0 : (b - 22) * 1.14);
+          dd[idx]     = r > 255 ? 255 : (r | 0);
+          dd[idx + 1] = g > 255 ? 255 : (g | 0);
+          dd[idx + 2] = b > 255 ? 255 : (b | 0);
+          dd[idx + 3] = 255;
+          idx += 4;
+        }
+      }
+    }
+    ctx.putImageData(dstImg, 0, 0);
+    return out;
+  }
+
+  function dataUrlToBytes(dataUrl) {
+    const b64 = dataUrl.split(',')[1] || '';
+    const bin = atob(b64);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return arr;
+  }
+
+  function rebuildPageOutput(page) {
+    const filtered = applyDocFilter(page.rawCanvas, page.filter);
+    const dataUrl = filtered.toDataURL('image/jpeg', 0.90);
+    page.dataUrl = dataUrl;
+    page.jpegBytes = dataUrlToBytes(dataUrl);
+    page.w = filtered.width;
+    page.h = filtered.height;
+  }
+
+  function renderReviewUI() {
+    updateDocHeader();
+    if (docPages.length === 0) {
+      docCurIdx = -1;
+      docSetStage('docCamStage');
+      return;
+    }
+    if (docCurIdx < 0 || docCurIdx >= docPages.length) docCurIdx = docPages.length - 1;
+    const cur = docPages[docCurIdx];
+    docReviewImg.src = cur.dataUrl;
+
+    document.querySelectorAll('[data-doc-filter]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.docFilter === cur.filter);
+    });
+
+    docPageStrip.innerHTML = '';
+    docPages.forEach((pg, idx) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'doc-thumb-wrap' + (idx === docCurIdx ? ' sel' : '');
+      const im = document.createElement('img');
+      im.src = pg.dataUrl;
+      const num = document.createElement('span');
+      num.className = 'doc-thumb-num';
+      num.textContent = String(idx + 1);
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'doc-thumb-del';
+      del.textContent = '×';
+      del.onclick = (ev) => {
+        ev.stopPropagation();
+        docPages.splice(idx, 1);
+        if (docCurIdx >= docPages.length) docCurIdx = docPages.length - 1;
+        renderReviewUI();
+      };
+      wrap.onclick = () => {
+        docCurIdx = idx;
+        renderReviewUI();
+      };
+      wrap.appendChild(im);
+      wrap.appendChild(num);
+      wrap.appendChild(del);
+      docPageStrip.appendChild(wrap);
+    });
+
+    const addBtn = document.createElement('button');
+    addBtn.type = 'button';
+    addBtn.className = 'doc-add-thumb';
+    addBtn.textContent = '+ PAGE';
+    addBtn.onclick = () => {
+      $('docOcrDrawer').classList.remove('open');
+      docSetStage('docCamStage');
+      if (!docStream) startDocCamera();
+    };
+    docPageStrip.appendChild(addBtn);
+  }
+
+  // Pure-JS spec-compliant multi-page PDF 1.4 builder (embeds raw JPEG /DCTDecode streams directly)
+  function buildMultiPagePdf(pages) {
+    const enc = new TextEncoder();
+    const chunks = [];
+    let offset = 0;
+    const offsets = [0]; // obj 0 free
+
+    function pushStr(s) {
+      const b = enc.encode(s);
+      chunks.push(b);
+      offset += b.length;
+    }
+    function pushBytes(b) {
+      chunks.push(b);
+      offset += b.length;
+    }
+    function startObj(id) {
+      offsets[id] = offset;
+      pushStr(id + ' 0 obj\n');
+    }
+
+    pushStr('%PDF-1.4\n%\xFF\xFF\xFF\xFF\n');
+
+    const kids = [];
+    for (let i = 0; i < pages.length; i++) kids.push((3 + i * 3) + ' 0 R');
+
+    startObj(1);
+    pushStr('<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+
+    startObj(2);
+    pushStr('<< /Type /Pages /Kids [' + kids.join(' ') + '] /Count ' + pages.length + ' >>\nendobj\n');
+
+    for (let i = 0; i < pages.length; i++) {
+      const pg = pages[i];
+      const pageObj = 3 + i * 3;
+      const imgObj = 4 + i * 3;
+      const contentObj = 5 + i * 3;
+      // Fit cleanly to A4 width (595.28 pt portrait, 841.89 pt landscape) preserving exact aspect ratio
+      const ptW = pg.w > pg.h ? 841.89 : 595.28;
+      const ptH = +(ptW * (pg.h / Math.max(1, pg.w))).toFixed(2);
+      const streamCmd = 'q\n' + ptW.toFixed(2) + ' 0 0 ' + ptH.toFixed(2) + ' 0 0 cm\n/Im0 Do\nQ\n';
+
+      startObj(pageObj);
+      pushStr(
+        '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + ptW.toFixed(2) + ' ' + ptH.toFixed(2) +
+        '] /Resources << /XObject << /Im0 ' + imgObj + ' 0 R >> >> /Contents ' + contentObj + ' 0 R >>\nendobj\n'
+      );
+
+      startObj(imgObj);
+      pushStr(
+        '<< /Type /XObject /Subtype /Image /Width ' + pg.w + ' /Height ' + pg.h +
+        ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + pg.jpegBytes.length + ' >>\nstream\n'
+      );
+      pushBytes(pg.jpegBytes);
+      pushStr('\nendstream\nendobj\n');
+
+      startObj(contentObj);
+      pushStr('<< /Length ' + streamCmd.length + ' >>\nstream\n' + streamCmd + 'endstream\nendobj\n');
+    }
+
+    const totalObjs = 2 + pages.length * 3;
+    const xrefOff = offset;
+    pushStr('xref\n0 ' + (totalObjs + 1) + '\n0000000000 65535 f \n');
+    for (let id = 1; id <= totalObjs; id++) {
+      pushStr(String(offsets[id]).padStart(10, '0') + ' 00000 n \n');
+    }
+    pushStr('trailer\n<< /Size ' + (totalObjs + 1) + ' /Root 1 0 R >>\nstartxref\n' + xrefOff + '\n%%EOF\n');
+
+    const out = new Uint8Array(offset);
+    let pos = 0;
+    for (const c of chunks) {
+      out.set(c, pos);
+      pos += c.length;
+    }
+    return out;
+  }
+
+  function scanStamp() {
+    const d = new Date();
+    const p = (n) => String(n).padStart(2, '0');
+    return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds());
+  }
+
+  function setDocBusy(busy) {
+    docBusy = busy;
+    ['docSendPdfBtn', 'docSendJpgBtn', 'docOcrBtn', 'docSavePhoneBtn'].forEach((id) => {
+      $(id).disabled = busy;
+    });
+  }
+
+  // Wire Document Scanner UI actions
+  $('docScanTile').onclick = () => {
+    docModal.classList.add('open');
+    $('docOcrDrawer').classList.remove('open');
+    if (docPages.length > 0) {
+      docSetStage('docReviewStage');
+      renderReviewUI();
+    } else {
+      docSetStage('docCamStage');
+      startDocCamera();
+    }
+  };
+
+  $('docCloseBtn').onclick = () => {
+    stopDocCamera();
+    docModal.classList.remove('open');
+  };
+  window.addEventListener('pagehide', stopDocCamera);
+
+  docTorchBtn.onclick = async () => {
+    if (!docStream) return;
+    const track = docStream.getVideoTracks()[0];
+    if (!track) return;
+    docTorchOn = !docTorchOn;
+    try {
+      await track.applyConstraints({ advanced: [{ torch: docTorchOn }] });
+      docTorchBtn.classList.toggle('active', docTorchOn);
+    } catch (_) {
+      docTorchOn = false;
+      toast('Flash not supported on this browser', true);
+    }
+  };
+
+  $('docShutterBtn').onclick = () => {
+    if (!docVideo.videoWidth || !docVideo.videoHeight) {
+      $('docFileInput').click();
+      return;
+    }
+    const c = document.createElement('canvas');
+    c.width = docVideo.videoWidth;
+    c.height = docVideo.videoHeight;
+    c.getContext('2d').drawImage(docVideo, 0, 0);
+    enterCropStage(c, docSmoothQuad);
+  };
+
+  $('docFileInput').onchange = () => {
+    const file = $('docFileInput').files[0];
+    $('docFileInput').value = '';
+    if (!file) return;
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const maxDim = 2200;
+      const s = Math.min(maxDim / img.naturalWidth, maxDim / img.naturalHeight, 1);
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.naturalWidth * s));
+      c.height = Math.max(1, Math.round(img.naturalHeight * s));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      enterCropStage(c, null);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); toast('Could not load image', true); };
+    img.src = url;
+  };
+
+  docGoReviewBtn.onclick = () => {
+    if (docPages.length > 0) {
+      docSetStage('docReviewStage');
+      renderReviewUI();
+    }
+  };
+
+  $('docRetakeBtn').onclick = () => {
+    docSetStage('docCamStage');
+    if (!docStream) startDocCamera();
+  };
+  $('docAutoBtn').onclick = () => {
+    if (!docSrcCanvas) return;
+    const q = detectPaperQuad(docSrcCanvas, docSrcCanvas.width, docSrcCanvas.height);
+    if (q) { docCorners = q; renderCropCanvas(); toast('Corners detected'); }
+    else { toast('No clear paper edge — drag corners', true); }
+  };
+  $('docFullBtn').onclick = () => {
+    docCorners = [{ x: 0.01, y: 0.01 }, { x: 0.99, y: 0.01 }, { x: 0.99, y: 0.99 }, { x: 0.01, y: 0.99 }];
+    renderCropCanvas();
+  };
+
+  $('docApplyBtn').onclick = () => {
+    if (!docSrcCanvas || !docCorners) return;
+    requestAnimationFrame(() => {
+      try {
+        const raw = warpPerspective(docSrcCanvas, docCorners);
+        const page = { rawCanvas: raw, filter: 'magic', dataUrl: '', jpegBytes: null, w: raw.width, h: raw.height };
+        rebuildPageOutput(page);
+        docPages.push(page);
+        docCurIdx = docPages.length - 1;
+        docSetStage('docReviewStage');
+        renderReviewUI();
+      } catch (e) {
+        toast('Warp failed: ' + e.message, true);
+      }
+    });
+  };
+
+  document.querySelectorAll('[data-doc-filter]').forEach((btn) => {
+    btn.onclick = () => {
+      if (docCurIdx < 0 || !docPages[docCurIdx]) return;
+      const pg = docPages[docCurIdx];
+      pg.filter = btn.dataset.docFilter;
+      rebuildPageOutput(pg);
+      renderReviewUI();
+    };
+  });
+
+  $('docRotateBtn').onclick = () => {
+    if (docCurIdx < 0 || !docPages[docCurIdx]) return;
+    const pg = docPages[docCurIdx];
+    const src = pg.rawCanvas;
+    const rot = document.createElement('canvas');
+    rot.width = src.height;
+    rot.height = src.width;
+    const ctx = rot.getContext('2d');
+    ctx.translate(rot.width / 2, rot.height / 2);
+    ctx.rotate(Math.PI / 2);
+    ctx.drawImage(src, -src.width / 2, -src.height / 2);
+    pg.rawCanvas = rot;
+    rebuildPageOutput(pg);
+    renderReviewUI();
+  };
+
+  $('docSendPdfBtn').onclick = async () => {
+    if (docBusy || docPages.length === 0) return;
+    setDocBusy(true);
+    try {
+      const pdfBytes = buildMultiPagePdf(docPages);
+      const fname = 'scan-' + scanStamp() + '.pdf';
+      const res = await fetch('/api/upload?folder=scans&name=' + encodeURIComponent(fname), {
+        method: 'POST',
+        credentials: 'same-origin',
+        body: pdfBytes
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const j = await res.json();
+      toast('Saved ' + (j.filename || fname) + ' → Scans');
+    } catch (e) {
+      toast('Send PDF failed: ' + e.message, true);
+    } finally {
+      setDocBusy(false);
+    }
+  };
+
+  $('docSendJpgBtn').onclick = async () => {
+    if (docBusy || docPages.length === 0) return;
+    setDocBusy(true);
+    try {
+      const stamp = scanStamp();
+      let sent = 0;
+      for (let i = 0; i < docPages.length; i++) {
+        const suffix = docPages.length > 1 ? ('-p' + (i + 1)) : '';
+        const fname = 'scan-' + stamp + suffix + '.jpg';
+        const res = await fetch('/api/upload?folder=scans&name=' + encodeURIComponent(fname), {
+          method: 'POST',
+          credentials: 'same-origin',
+          body: docPages[i].jpegBytes
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        sent++;
+      }
+      toast('Sent ' + sent + ' JPG' + (sent > 1 ? 's' : '') + ' → ~/Downloads/Scans');
+    } catch (e) {
+      toast('Send JPG failed: ' + e.message, true);
+    } finally {
+      setDocBusy(false);
+    }
+  };
+
+  $('docSavePhoneBtn').onclick = () => {
+    if (docPages.length === 0) return;
+    const isPdf = docPages.length > 1;
+    const blob = isPdf
+      ? new Blob([buildMultiPagePdf(docPages)], { type: 'application/pdf' })
+      : new Blob([docPages[docCurIdx].jpegBytes], { type: 'image/jpeg' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'scan-' + scanStamp() + (isPdf ? '.pdf' : '.jpg');
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    toast('Saved on phone');
+  };
+
+  $('docOcrBtn').onclick = async () => {
+    if (docBusy || docCurIdx < 0 || !docPages[docCurIdx]) return;
+    setDocBusy(true);
+    toast('Running OCR (ind+eng)...');
+    try {
+      const res = await fetch('/api/doc-ocr', {
+        method: 'POST',
+        credentials: 'same-origin',
+        body: docPages[docCurIdx].jpegBytes
+      });
+      const j = await res.json();
+      if (!res.ok || !j.ok) throw new Error(j.error || ('HTTP ' + res.status));
+      if (!j.text) {
+        toast('No readable text detected', true);
+      } else {
+        $('docOcrText').value = j.text;
+        $('docOcrDrawer').classList.add('open');
+        toast('OCR copied to laptop (' + j.chars + ' chars)');
+      }
+    } catch (e) {
+      toast('OCR failed: ' + e.message, true);
+    } finally {
+      setDocBusy(false);
+    }
+  };
+
+  $('docOcrCopyBtn').onclick = async () => {
+    const t = $('docOcrText').value;
+    if (!t) return;
+    try {
+      await navigator.clipboard.writeText(t);
+      toast('Copied on phone');
+    } catch (_) {
+      $('docOcrText').select();
+      document.execCommand('copy');
+      toast('Copied on phone');
+    }
+  };
+  $('docOcrHideBtn').onclick = () => $('docOcrDrawer').classList.remove('open');
 
   refresh();
   setInterval(() => { if (!document.hidden) refresh(); }, 5000);

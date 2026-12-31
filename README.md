@@ -68,6 +68,7 @@ Unlike traditional desktop rices that stop at the laptop screen, **Desktop Metro
 
 - **Works from Anywhere** — Runs over free Tailscale Personal (WireGuard TLS 1.3), so you can control your laptop from mobile data or another Wi-Fi network.
 - **Single-Origin Fullscreen Remote** — Tap **Screen Live** (`/screen/`) for 30 FPS H.264 PiP + Prompt Bar + Stealth Lock, **Camera** (`/cam/`) for 720p + 2-way PipeWire Intercom, or **Remote Touchpad** (native `/dev/uinput` cursor movement, taps, 2-finger scroll, plus wireless **Keyboard & Slide Controls** `ESC / ← / → / SPACE / ENTER` + text input with zero extra tools) — all inside the same PWA with **one login**.
+- **Built-in Document Scanner (PDF/JPG + OCR)** — Tap **Document Scanner** under *Transfer & Sync* to scan paper with your phone's rear HD camera: live 4-corner paper detection, precision draggable corners with a `2.2×` zoom loupe, perspective warp, shadow-removing **Magic / Color / B&W** filters, pure-JS multi-page PDF export straight to `~/Downloads/Scans/`, and one-tap **Indonesian + English OCR** directly to Metro Clipboard (`tesseract`).
 - **Native Android Share Sheet (`share_target`)** — Share links, text, or files from any Android app directly to your laptop's clipboard or `~/Downloads/`.
 - **Live Theme Sync & Zero-Rebuild Custom UI** — Automatically inherits your laptop's Metro accent color from `state.json`. Want your own phone layout? Copy `metro-core/src/assets/{companion,screen,cam}.html` to `~/.config/quickshell/metro/web/` and refresh on your phone — no Rust rebuild required.
 - **1-Minute Guided Setup** — Open **Action Center → Connect**, click **CONNECT TAILSCALE** → **ENABLE HTTPS (PWA)** → tap **QR**, scan in Chrome Android, and tap **INSTALL**.
@@ -214,7 +215,7 @@ paru -S --needed quickshell ttf-selawik songrec
 ├── install.sh                    # Hardware-aware installer & Rust builder
 ├── sync.sh                       # Pull sanitized live ~/.config into repo
 ├── .github/workflows/ci.yml      # GitHub Actions CI (cargo test/build + bash -n)
-├── metro-core/                   # Zero-crate Rust engine v0.5.1 (27 subcommands)
+├── metro-core/                   # Zero-crate Rust engine v0.6.0 (27 subcommands)
 │   ├── Cargo.toml
 │   └── src/                      # Daemons, helpers, streaming servers & web UIs
 ├── scripts/
@@ -255,7 +256,7 @@ paru -S --needed quickshell ttf-selawik songrec
 
 ## Documentation
 
-- [**Changelog**](CHANGELOG.md) — Version history from `v0.1.0` through `v0.5.1`.
+- [**Changelog**](CHANGELOG.md) — Version history from `v0.1.0` through `v0.6.0`.
 - [**Customization & Swappable Apps Guide**](docs/CUSTOMIZATION.md) — Swap Terminal/File Manager/Browser, `~/.config/hypr/user.lua`, live Phone PWA HTML editing, and tiered package list.
 - [**Keybinds & Gestures Reference**](docs/KEYBINDS.md) — Shortcuts, directional workspaces, touchpad & touchscreen gestures.
 - [**Architecture Overview**](docs/ARCHITECTURE.md) — Boot pipeline, Hyprland Lua, Rust `metro-core`, and Quickshell layers.
