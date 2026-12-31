@@ -3,6 +3,16 @@
 All notable changes to **Desktop Metro UI** are documented in this file.  
 Versioning follows [Semantic Versioning](https://semver.org/) (`vMAJOR.MINOR.PATCH`).
 
+## [v0.6.1] — 2026-12-31
+
+### Added
+- **Metro Companion Document Scanner (`companion.html`, `companion.rs`)**:
+  - Fullscreen AMOLED rear-camera document scanner under **Transfer & Sync** with ~22 FPS live 4-corner paper detection, hardware flash toggle, and draggable 4-corner precision crop with an auto-dodging `2.2×` zoom loupe.
+  - Pure-JS 3×3 homography perspective warp, `O(1)` sliding-window shadow-removal filters (**COLOR**, **MAGIC**, **B&W**), `90°` rotation, multi-page batching, and pure-JS PDF 1.4 export straight into **`~/Downloads/Scans/`** (or local phone download).
+  - New authenticated `POST /api/doc-ocr` endpoint piping scanned pages to `tesseract` (`ind+eng` with `eng` fallback), copying extracted text directly to **Metro Clipboard** and displaying it on the phone.
+
+---
+
 ## [v0.6.0] — 2026-12-30
 
 ### Added
