@@ -552,6 +552,7 @@ struct ScreenHub {
     cvar: Condvar,
     stop_session: AtomicBool,
     child_pids: Mutex<Vec<u32>>,
+    audio_pids: Mutex<Vec<u32>>,
     input_state: Mutex<InputLockState>,
 }
 
@@ -572,12 +573,36 @@ impl ScreenHub {
             cvar: Condvar::new(),
             stop_session: AtomicBool::new(false),
             child_pids: Mutex::new(Vec::new()),
+            audio_pids: Mutex::new(Vec::new()),
             input_state: Mutex::new(InputLockState {
                 locked: false,
                 devices: Vec::new(),
                 idle_gen: 0,
             }),
         })
+    }
+
+    fn register_audio_pid(&self, pid: u32) -> bool {
+        if !self.is_running() {
+            sys::terminate_pid(pid);
+            return false;
+        }
+        self.audio_pids.lock().unwrap().push(pid);
+        true
+    }
+
+    fn unregister_audio_pid(&self, pid: u32) {
+        self.audio_pids.lock().unwrap().retain(|&p| p != pid);
+    }
+
+    fn kill_audio_procs(&self) {
+        let pids: Vec<u32> = {
+            let mut g = self.audio_pids.lock().unwrap();
+            std::mem::take(&mut *g)
+        };
+        for pid in pids {
+            sys::terminate_pid(pid);
+        }
     }
 
     fn register_pid(&self, pid: u32) {
@@ -744,6 +769,7 @@ impl ScreenHub {
             self.cvar.notify_all();
         }
         self.kill_session_procs();
+        self.kill_audio_procs();
         self.set_input_locked(false, "remote stopped");
     }
 
@@ -1283,6 +1309,80 @@ fn handle_video_http(stream: &mut ConnStream, hub: &Arc<ScreenHub>) {
     }
 }
 
+fn handle_audio_http(stream: &mut ConnStream, hub: &Arc<ScreenHub>) {
+    stream.set_nodelay(true);
+    // On-demand PipeWire desktop audio monitor (zero CPU when unused, ~80-150ms Web Audio PCM)
+    let mut proc = match Command::new("parec")
+        .args([
+            "-d",
+            "@DEFAULT_MONITOR@",
+            "--format=s16le",
+            "--rate=32000",
+            "--channels=2",
+            "--latency-msec=30",
+            "--raw",
+            "-n",
+            "Metro Screen Audio",
+            "--stream-name=Desktop Monitor",
+        ])
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+    {
+        Ok(c) => c,
+        Err(_) => {
+            let _ = http_tls::write_response(
+                stream,
+                503,
+                "Service Unavailable",
+                Some("text/plain"),
+                &[("Cache-Control", "no-store")],
+                b"parec unavailable",
+                true,
+            );
+            return;
+        }
+    };
+
+    let pid = proc.id();
+    if !hub.register_audio_pid(pid) {
+        let _ = proc.kill();
+        let _ = proc.wait();
+        return;
+    }
+
+    let hdr = "HTTP/1.1 200 OK\r\n\
+               Content-Type: application/octet-stream\r\n\
+               X-Audio-Rate: 32000\r\n\
+               X-Audio-Channels: 2\r\n\
+               Cache-Control: no-store, no-cache, must-revalidate, max-age=0\r\n\
+               Transfer-Encoding: chunked\r\n\
+               Connection: close\r\n\r\n";
+
+    if stream.write_all(hdr.as_bytes()).is_ok() && stream.flush().is_ok() {
+        if let Some(mut out) = proc.stdout.take() {
+            // 2560 bytes = 20ms of 32kHz 16-bit stereo PCM
+            let mut buf = [0u8; 2560];
+            while hub.is_running() {
+                match out.read(&mut buf) {
+                    Ok(0) | Err(_) => break,
+                    Ok(n) => {
+                        if http_tls::write_chunk(stream, &buf[..n]).is_err() {
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    hub.unregister_audio_pid(pid);
+    sys::terminate_pid(pid);
+    let _ = proc.kill();
+    let _ = proc.wait();
+}
+
 fn handle_client(
     mut stream: ConnStream,
     hub: Arc<ScreenHub>,
@@ -1320,6 +1420,10 @@ fn handle_client(
         match (req.method.as_str(), req.path.as_str()) {
             ("GET", "/video.mp4") => {
                 handle_video_http(&mut stream, &hub);
+                break;
+            }
+            ("GET", "/audio") => {
+                handle_audio_http(&mut stream, &hub);
                 break;
             }
             ("GET", "/") => {

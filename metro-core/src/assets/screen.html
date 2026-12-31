@@ -42,11 +42,11 @@
   .hdr-left { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
   .back-btn {
     width: 34px; height: 34px;
-    background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+    background: transparent; border: none; color: #e2e2e2;
     display: inline-flex; align-items: center; justify-content: center;
     cursor: pointer; border-radius: 0; padding: 0; flex-shrink: 0;
   }
-  .back-btn:active { background: var(--accent); border-color: var(--accent); }
+  .back-btn:active { color: var(--accent); background: rgba(255,255,255,0.06); }
   .title-col { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
   .title-row { display: flex; align-items: center; gap: 6px; }
   .title-row strong {
@@ -62,14 +62,22 @@
     font-family: ui-monospace, monospace; font-size: 10px; color: var(--muted);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .hdr-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .hdr-right { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
   .qual-btn {
-    height: 34px; padding: 0 10px;
-    background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+    height: 34px; padding: 0 9px;
+    background: transparent; border: none; color: #d8d8d8;
     font-family: ui-monospace, monospace; font-size: 11px; font-weight: 600;
     cursor: pointer; border-radius: 0;
   }
-  .qual-btn.open { border-color: var(--accent); color: var(--accent); }
+  .qual-btn.open { color: var(--accent); background: rgba(255,255,255,0.06); }
+  .aud-btn {
+    width: 34px; height: 34px;
+    background: transparent; border: none; color: var(--muted);
+    display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; border-radius: 0; padding: 0; flex-shrink: 0;
+  }
+  .aud-btn:active { color: var(--accent); background: rgba(255,255,255,0.06); }
+  .aud-btn.active { background: var(--accent); color: #ffffff; }
   .stop-btn {
     height: 34px; padding: 0 12px;
     background: var(--danger); border: none; color: #ffffff;
@@ -90,11 +98,11 @@
   #qualBar.open { display: grid; }
   button.mode {
     height: 32px;
-    background: var(--surface2); border: 1px solid var(--border); color: var(--muted);
+    background: var(--surface2); border: none; color: var(--muted);
     font-family: ui-monospace, monospace; font-size: 11px; font-weight: 600;
     cursor: pointer; border-radius: 0;
   }
-  button.mode.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+  button.mode.active { background: var(--accent); color: #ffffff; }
 
   /* Video Stage */
   main {
@@ -122,27 +130,27 @@
   .qkeys::-webkit-scrollbar, .cactions::-webkit-scrollbar { display: none; }
   .qkeys button, .cactions button {
     flex: 0 0 auto; height: 30px; padding: 0 10px;
-    background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+    background: #161616; border: none; color: #e2e2e2;
     font-family: ui-monospace, monospace; font-size: 11px; font-weight: 600;
     border-radius: 0; cursor: pointer;
   }
   .cactions button { flex: 1; font-family: inherit; font-size: 11px; }
-  .qkeys button:active, .cactions button:active { background: var(--accent); border-color: var(--accent); }
+  .qkeys button:active, .cactions button:active { background: var(--accent); color: #ffffff; }
   .prow { display: flex; align-items: flex-end; gap: 6px; }
   #promptInput, #clipInput {
     flex: 1; min-height: 36px; max-height: 88px; resize: none;
     background: #141414; color: var(--text);
-    border: 1px solid #323232; border-radius: 0;
+    border: 1px solid #2a2a2a; border-radius: 0;
     padding: 8px 10px; font-family: inherit; font-size: 14px; line-height: 1.3; outline: none;
   }
   #promptInput:focus, #clipInput:focus { border-color: var(--accent); }
   .ent-btn {
     height: 36px; padding: 0 10px;
-    background: var(--surface2); border: 1px solid var(--border); color: var(--muted);
+    background: transparent; border: none; color: var(--muted);
     font-family: ui-monospace, monospace; font-size: 11px; font-weight: 600;
     border-radius: 0; cursor: pointer;
   }
-  .ent-btn.active { background: #ffffff; color: #000000; border-color: #ffffff; }
+  .ent-btn.active { background: #ffffff; color: #000000; }
   .send-btn {
     height: 36px; padding: 0 14px;
     background: var(--accent); color: #ffffff; border: none;
@@ -162,13 +170,12 @@
   }
   .nav-btn {
     height: 52px;
-    background: transparent; border: none; border-right: 1px solid #1b1b1b;
+    background: transparent; border: none;
     color: #d4d4d4;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
     cursor: pointer; border-radius: 0; padding: 0;
     user-select: none;
   }
-  .nav-btn:last-child { border-right: none; }
   .nav-btn span { font-size: 9.5px; font-weight: 600; letter-spacing: 0.3px; }
   .nav-btn.active { background: var(--accent); color: #ffffff; }
   .nav-btn.locked { background: var(--warn); color: #000000; }
@@ -196,6 +203,10 @@
       </div>
     </div>
     <div class="hdr-right">
+      <button type="button" id="audioBtn" class="aud-btn" title="Listen to laptop audio" aria-label="Toggle laptop audio">
+        <svg id="audioOffIc" class="ic" viewBox="0 0 32 32"><path d="M18 30a1 1 0 0 1-.71-.3L9.67 22H3a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1h6.67l7.62-7.7a1 1 0 0 1 1.09-.22A1 1 0 0 1 19 3v26a1 1 0 0 1-1 1zM4 20h6a1 1 0 0 1 .71.3L17 26.6V5.4l-6.29 6.3A1 1 0 0 1 10 12H4z"/><path d="M31 12.41 29.59 11 26 14.59 22.41 11 21 12.41 24.59 16 21 19.59 22.41 21 26 17.41 29.59 21 31 19.59 27.41 16 31 12.41z"/></svg>
+        <svg id="audioOnIc" class="ic" viewBox="0 0 32 32" style="display:none"><path d="M27.16 8.08l-1.53 1.29a10 10 0 0 1-.29 13.23l1.47 1.36a12 12 0 0 0 .35-15.88zM21.58 12A6 6 0 0 1 21.48 20l1.46 1.36a8 8 0 0 0 .14-10.67zM18 30a1 1 0 0 1-.71-.3L9.67 22H3a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1h6.67l7.62-7.7a1 1 0 0 1 1.09-.22A1 1 0 0 1 19 3v26a1 1 0 0 1-1 1zM4 20h6a1 1 0 0 1 .71.3L17 26.6V5.4l-6.29 6.3A1 1 0 0 1 10 12H4z"/></svg>
+      </button>
       <button type="button" id="qualBtn" class="qual-btn">{{CUR_PRESET}}</button>
       <form id="stopForm" method="POST" action="./stop" style="margin:0">
         <button type="submit" id="stopBtn" class="stop-btn">STOP</button>
@@ -275,6 +286,9 @@
   <script>
     const hdr = document.getElementById('hdr');
     const navBar = document.getElementById('navBar');
+    const audioBtn = document.getElementById('audioBtn');
+    const audioOffIc = document.getElementById('audioOffIc');
+    const audioOnIc = document.getElementById('audioOnIc');
     const qualBtn = document.getElementById('qualBtn');
     const qualBar = document.getElementById('qualBar');
     const hubBtn = document.getElementById('hubBtn');
@@ -310,10 +324,12 @@
       : (location.protocol + '//' + location.hostname + ':8764/');
 
     hubBtn.addEventListener('click', () => {
+      const keepAlive = !!document.pictureInPictureElement;
+      if (!keepAlive) stopDesktopAudio();
       if (window.parent && window.parent !== window) {
         window.parent.postMessage({
           type: 'metro-screen-back',
-          keepAlive: !!document.pictureInPictureElement
+          keepAlive
         }, location.origin);
         return;
       }
@@ -336,6 +352,7 @@
       if (document.pictureInPictureElement) {
         try { await document.exitPictureInPicture(); } catch (_) {}
       }
+      stopDesktopAudio();
       cleanupStream();
       try { vid.pause(); vid.removeAttribute('src'); vid.load(); } catch (_) {}
       try {
@@ -762,6 +779,129 @@
     }
 
     startMseStream();
+
+    // === On-Demand Low-Latency Desktop Audio (parec s16le -> Web Audio API) ===
+    let audioWanted = false;
+    let audioCtx = null;
+    let audioAbort = null;
+    let audioReconnectTimer = null;
+    let nextAudioTime = 0;
+
+    function syncAudioBtn() {
+      audioBtn.classList.toggle('active', audioWanted);
+      audioOffIc.style.display = audioWanted ? 'none' : 'block';
+      audioOnIc.style.display = audioWanted ? 'block' : 'none';
+    }
+
+    function stopDesktopAudio() {
+      audioWanted = false;
+      clearTimeout(audioReconnectTimer);
+      audioReconnectTimer = null;
+      if (audioAbort) { try { audioAbort.abort(); } catch (_) {} audioAbort = null; }
+      if (audioCtx) { try { audioCtx.close(); } catch (_) {} audioCtx = null; }
+      nextAudioTime = 0;
+      syncAudioBtn();
+    }
+
+    async function runDesktopAudioStream() {
+      if (!audioWanted || isStopping) return;
+      if (audioAbort) { try { audioAbort.abort(); } catch (_) {} }
+      const myAbort = new AbortController();
+      audioAbort = myAbort;
+      try {
+        const res = await fetch('./audio?t=' + Date.now(), {
+          cache: 'no-store',
+          signal: myAbort.signal,
+        });
+        if (!res.ok || !res.body) throw new Error('HTTP ' + res.status);
+        const rate = parseInt(res.headers.get('X-Audio-Rate') || '32000', 10) || 32000;
+        const channels = parseInt(res.headers.get('X-Audio-Channels') || '2', 10) || 2;
+        const frameBytes = channels * 2; // 16-bit PCM
+        const batchBytes = Math.round(rate * 0.04) * frameBytes; // ~40ms slices
+        const reader = res.body.getReader();
+
+        let pending = new Uint8Array(0);
+        nextAudioTime = 0;
+
+        while (audioWanted && !isStopping) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          if (!value || value.byteLength === 0) continue;
+
+          const merged = new Uint8Array(pending.byteLength + value.byteLength);
+          merged.set(pending, 0);
+          merged.set(value, pending.byteLength);
+
+          if (merged.byteLength < batchBytes) {
+            pending = merged;
+            continue;
+          }
+
+          const usable = merged.byteLength - (merged.byteLength % frameBytes);
+          pending = merged.slice(usable);
+          if (!audioCtx || audioCtx.state === 'closed') break;
+          if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+
+          const frames = usable / frameBytes;
+          const view = new DataView(merged.buffer, merged.byteOffset, usable);
+          const buf = audioCtx.createBuffer(channels, frames, rate);
+          const ch0 = buf.getChannelData(0);
+          const ch1 = channels > 1 ? buf.getChannelData(1) : null;
+          let off = 0;
+          for (let i = 0; i < frames; i++) {
+            ch0[i] = view.getInt16(off, true) / 32768;
+            off += 2;
+            if (ch1) {
+              ch1[i] = view.getInt16(off, true) / 32768;
+              off += 2;
+            }
+          }
+
+          const now = audioCtx.currentTime;
+          if (nextAudioTime > now + 0.28) continue;
+          if (nextAudioTime < now + 0.015) nextAudioTime = now + 0.07;
+          const src = audioCtx.createBufferSource();
+          src.buffer = buf;
+          src.connect(audioCtx.destination);
+          src.start(nextAudioTime);
+          nextAudioTime += buf.duration;
+        }
+      } catch (_) {
+        if (myAbort.signal.aborted || !audioWanted || isStopping) return;
+      }
+      if (audioWanted && !isStopping && !myAbort.signal.aborted) {
+        clearTimeout(audioReconnectTimer);
+        audioReconnectTimer = setTimeout(runDesktopAudioStream, 600);
+      }
+    }
+
+    audioBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (audioWanted) {
+        stopDesktopAudio();
+        showHint('Laptop audio OFF', 1800);
+        return;
+      }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) {
+        showHint('Web Audio not supported on this browser', 2600);
+        return;
+      }
+      audioWanted = true;
+      syncAudioBtn();
+      try {
+        audioCtx = new AC({ latencyHint: 'interactive' });
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      } catch (_) {
+        stopDesktopAudio();
+        showHint('Could not start audio playback', 2400);
+        return;
+      }
+      showHint('Laptop audio ON (low latency)', 2000);
+      runDesktopAudioStream();
+    });
+
+    window.addEventListener('pagehide', stopDesktopAudio);
   </script>
 </body>
 </html>

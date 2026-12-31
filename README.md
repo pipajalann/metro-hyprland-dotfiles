@@ -26,7 +26,7 @@ Hyprland 0.57+ Lua · Quickshell QML · IBM Carbon Icons · Rust `metro-core`
 
 <br />
 
-<img src="docs/assets/metro-preview.svg" alt="Desktop Metro UI — Start Screen & Right Taskbar" width="100%" />
+<img src="docs/assets/desktop-start.png" alt="Desktop Metro UI — Start Screen & Right Taskbar" width="100%" />
 
 </div>
 
@@ -38,19 +38,29 @@ Hyprland 0.57+ Lua · Quickshell QML · IBM Carbon Icons · Rust `metro-core`
 
 ### Start Screen — Monochrome (`Super + Shift + M`)
 
-<img src="docs/assets/metro-monochrome-preview.svg" alt="Start Screen Monochrome" width="100%" />
+<img src="docs/assets/desktop-start-mono.png" alt="Start Screen Monochrome" width="100%" />
 
-### Action Center & Workspace Overlay
+### Desktop Home
 
-<img src="docs/assets/metro-actioncenter-preview.svg" alt="Action Center Color" width="100%" />
+<img src="docs/assets/desktop-home.png" alt="Desktop Home" width="100%" />
 
-<img src="docs/assets/metro-actioncenter-monochrome-preview.svg" alt="Action Center Monochrome" width="100%" />
+### Continuous Metro Mosaic Search (`Super + S`)
+
+| Color | Monochrome |
+| :---: | :---: |
+| <img src="docs/assets/desktop-search.png" alt="Metro Mosaic Search Color" width="100%" /> | <img src="docs/assets/desktop-search-mono.png" alt="Metro Mosaic Search Monochrome" width="100%" /> |
+
+### Action Center & Quick Panel
+
+| Color | Monochrome |
+| :---: | :---: |
+| <img src="docs/assets/desktop-actioncenter.png" alt="Action Center Color" width="100%" /> | <img src="docs/assets/desktop-actioncenter-mono.png" alt="Action Center Monochrome" width="100%" /> |
 
 ### Metro Settings (`Super + I`)
 
-<img src="docs/assets/metro-settings-preview.svg" alt="Settings Color" width="100%" />
-
-<img src="docs/assets/metro-settings-monochrome-preview.svg" alt="Settings Monochrome" width="100%" />
+| Color | Monochrome |
+| :---: | :---: |
+| <img src="docs/assets/desktop-settings.png" alt="Settings Color" width="100%" /> | <img src="docs/assets/desktop-settings-mono.png" alt="Settings Monochrome" width="100%" /> |
 
 <details>
 <summary><strong>Boot &amp; Startup Pipeline</strong> (Power On → Silent Boot → Greeter → Desktop)</summary>
@@ -64,10 +74,16 @@ Hyprland 0.57+ Lua · Quickshell QML · IBM Carbon Icons · Rust `metro-core`
 
 Unlike traditional desktop rices that stop at the laptop screen, **Desktop Metro UI** ships with a built-in **installable phone companion app** powered by `metro-core companion` (`:8764`) over free **Tailscale HTTPS** — **no APK, no Play Store, no third-party cloud, and no open LAN ports**.
 
-<img src="docs/assets/metro-companion-preview.svg" alt="Metro Companion — Phone PWA Dashboard" width="100%" />
+<div align="center">
+
+| Companion Hub (Hybrid Metro UI) | Screen Live (30 FPS + Low-Latency Audio) |
+| :---: | :---: |
+| <img src="docs/assets/mobile-companion.jpg" alt="Metro Companion — Phone PWA Hub" width="290" /> | <img src="docs/assets/mobile-screenlive.png" alt="Metro Companion — Screen Live & Audio" width="290" /> |
+
+</div>
 
 - **Works from Anywhere** — Runs over free Tailscale Personal (WireGuard TLS 1.3), so you can control your laptop from mobile data or another Wi-Fi network.
-- **Single-Origin Fullscreen Remote** — Tap **Screen Live** (`/screen/`) for 30 FPS H.264 PiP + Prompt Bar + Stealth Lock, **Camera** (`/cam/`) for 720p + 2-way PipeWire Intercom, or **Remote Touchpad** (native `/dev/uinput` cursor movement, taps, 2-finger scroll, plus wireless **Keyboard & Slide Controls** `ESC / ← / → / SPACE / ENTER` + text input with zero extra tools) — all inside the same PWA with **one login**.
+- **Single-Origin Fullscreen Remote** — Tap **Screen Live** (`/screen/`) for 30 FPS H.264 PiP + on-demand low-latency PipeWire desktop audio (`parec` → Web Audio API, `0%` CPU when muted) + Prompt Bar + Stealth Lock, **Camera** (`/cam/`) for 720p + 2-way PipeWire Intercom, or **Remote Touchpad** (native `/dev/uinput` cursor movement, taps, 2-finger scroll, plus wireless **Keyboard & Slide Controls** `ESC / ← / → / SPACE / ENTER` + text input with zero extra tools) — all inside the same PWA with **one login**.
 - **Built-in Document Scanner (PDF/JPG + OCR)** — Tap **Document Scanner** under *Transfer & Sync* to scan paper with your phone's rear HD camera: live 4-corner paper detection, precision draggable corners with a `2.2×` zoom loupe, perspective warp, shadow-removing **Magic / Color / B&W** filters, pure-JS multi-page PDF export straight to `~/Downloads/Scans/`, and one-tap **Indonesian + English OCR** directly to Metro Clipboard (`tesseract`).
 - **Native Android Share Sheet (`share_target`)** — Share links, text, or files from any Android app directly to your laptop's clipboard or `~/Downloads/`.
 - **Live Theme Sync & Zero-Rebuild Custom UI** — Automatically inherits your laptop's Metro accent color from `state.json`. Want your own phone layout? Copy `metro-core/src/assets/{companion,screen,cam}.html` to `~/.config/quickshell/metro/web/` and refresh on your phone — no Rust rebuild required.

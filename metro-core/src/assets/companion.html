@@ -72,17 +72,18 @@
   .hdr-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
   .icon-btn {
     width: 38px; height: 38px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    color: var(--text);
+    background: transparent;
+    border: none;
+    color: #d8d8d8;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
     border-radius: 0;
     padding: 0;
+    transition: color 80ms ease, background 80ms ease;
   }
-  .icon-btn:active { background: var(--accent); border-color: var(--accent); }
+  .icon-btn:active { color: var(--accent); background: rgba(255,255,255,0.06); }
   svg.ic { width: 20px; height: 20px; fill: currentColor; display: block; flex-shrink: 0; }
   svg.ic-sm { width: 16px; height: 16px; fill: currentColor; display: block; flex-shrink: 0; }
 
@@ -123,7 +124,7 @@
   /* Now Playing + Volume Card */
   .card {
     background: var(--surface);
-    border: 1px solid var(--border);
+    border: none;
     padding: 14px;
   }
   .media-top {
@@ -148,33 +149,35 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .media-ctrls { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .media-ctrls { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
   .media-ctrls .play {
     background: var(--accent);
-    border-color: var(--accent);
+    border: none;
     color: #fff;
     width: 42px; height: 38px;
   }
+  .media-ctrls .play:active { filter: brightness(0.9); color: #fff; background: var(--accent); }
   .vol-row {
-    margin-top: 14px;
-    padding-top: 12px;
-    border-top: 1px solid var(--border);
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #1e1e1e;
     display: flex;
     align-items: center;
     gap: 10px;
   }
   .vol-btn {
     width: 34px; height: 34px;
-    background: var(--surface2);
-    border: 1px solid var(--border);
-    color: var(--text);
+    background: transparent;
+    border: none;
+    color: #d8d8d8;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
     padding: 0;
   }
-  .vol-btn.muted { border-color: var(--danger); color: var(--danger); }
+  .vol-btn:active { color: var(--accent); }
+  .vol-btn.muted { color: var(--danger); }
   input[type="range"] {
     -webkit-appearance: none;
     appearance: none;
@@ -210,7 +213,7 @@
   .tile {
     position: relative;
     background: var(--surface);
-    border: 1px solid var(--border);
+    border: 1px solid #1c1c1c;
     color: var(--text);
     min-height: 86px;
     padding: 12px;
@@ -371,11 +374,12 @@
   .pad-hdr-btns { display: flex; gap: 6px; }
   .pad-small-btn {
     height: 32px; padding: 0 10px;
-    background: var(--surface2); border: 1px solid var(--border); color: var(--text);
+    background: transparent; border: none; color: #d4d4d4;
     font-family: ui-monospace, monospace; font-size: 11px; font-weight: 600;
     border-radius: 0; cursor: pointer;
   }
-  .pad-small-btn.active { background: var(--accent); border-color: var(--accent); color: #ffffff; }
+  .pad-small-btn:active { color: var(--accent); background: rgba(255,255,255,0.06); }
+  .pad-small-btn.active { background: var(--accent); color: #ffffff; }
   .pad-small-btn.close { background: var(--danger); border: none; color: #fff; }
   #padKbdDrawer {
     display: none;
@@ -529,7 +533,7 @@
     white-space: nowrap;
     pointer-events: none;
   }
-  .doc-status-pill.locked { border-color: var(--accent); color: #ffffff; background: rgba(229, 0, 125, 0.85); }
+  .doc-status-pill.locked { border-color: var(--accent); color: #ffffff; background: var(--accent); }
   .doc-cam-bar {
     display: flex;
     align-items: stretch;

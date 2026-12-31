@@ -70,6 +70,7 @@ PanelWindow {
         saving = true;
         const srcPath = ThemeState.screenshotEditorPath;
         const tmpOut = "/tmp/metro-annot-" + Date.now() + ".png";
+        const targetSz = Qt.size(Math.max(1, Math.round(canvasWrapper.imgW)), Math.max(1, Math.round(canvasWrapper.imgH)));
         const ok = stageItem.grabToImage(function(result) {
             const saved = result.saveToFile(tmpOut);
             editorWin.saving = false;
@@ -87,7 +88,7 @@ PanelWindow {
             } else {
                 ThemeState.showToast("Failed to copy annotation");
             }
-        });
+        }, targetSz);
         if (!ok) {
             saving = false;
             ThemeState.showToast("Failed to process image");
@@ -100,6 +101,7 @@ PanelWindow {
         const srcPath = ThemeState.screenshotEditorPath;
         const isTemp = srcPath.indexOf("/tmp/metro-edit-") === 0;
         const tmpOut = isTemp ? ("/tmp/metro-save-" + Date.now() + ".png") : srcPath;
+        const targetSz = Qt.size(Math.max(1, Math.round(canvasWrapper.imgW)), Math.max(1, Math.round(canvasWrapper.imgH)));
         const ok = stageItem.grabToImage(function(result) {
             const saved = result.saveToFile(tmpOut);
             editorWin.saving = false;
@@ -127,7 +129,7 @@ PanelWindow {
             } else {
                 ThemeState.showToast("Failed to save annotation");
             }
-        });
+        }, targetSz);
         if (!ok) {
             saving = false;
             ThemeState.showToast("Failed to process image");
