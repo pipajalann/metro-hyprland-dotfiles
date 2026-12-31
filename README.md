@@ -327,6 +327,7 @@ Because several features rely on third-party Arch/AUR packages and Linux kernel 
 - **UI Icons** — [IBM Carbon Icons](https://carbondesignsystem.com/elements/icons/library/) (`@carbon/icons` v11.94.0, [carbon-design-system/carbon](https://github.com/carbon-design-system/carbon)), Copyright IBM Corp., licensed under [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0).
 - **Weather & Geolocation** — [Open-Meteo](https://open-meteo.com) and [BeaconDB](https://beacondb.net) (keyless, privacy-friendly).
 - **Design Inspiration** — Windows Phone 8 / Metro pure flat typography and live-tile language.
+- **Showcase Wallpaper** — Background artwork shown in README screenshots was sourced from [Backiee](https://backiee.com) (*"Monochrome Anime Sketch Girl"*, not bundled in this repository); all artwork rights belong to the original artist — please open an issue for attribution or removal.
 
 ### License
 
