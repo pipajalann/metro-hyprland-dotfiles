@@ -701,7 +701,7 @@
     </div>
     <div class="vol-row">
       <button type="button" class="vol-btn" id="muteBtn" title="Mute">
-        <svg class="ic-sm" id="volIcon" viewBox="0 0 32 32"><path d="M27.16 8.08l-1.53 1.29a10 10 0 0 1-.29 13.23l1.47 1.36a12 12 0 0 0 .35-15.88zM21.58 12A6 6 0 0 1 21.48 20l1.46 1.36a8 8 0 0 0 .14-10.67zM18 30a1 1 0 0 1-.71-.3L9.67 22H3a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1h6.67l7.62-7.7a1 1 0 0 1 1.09-.22A1 1 0 0 1 19 3v26a1 1 0 0 1-1 1zM4 20h6a1 1 0 0 1 .71.3L17 26.6V5.4l-6.29 6.3A1 1 0 0 1 10 12H4z"/></svg>
+        <svg class="ic-sm" viewBox="0 0 32 32"><path d="M27.16 8.08l-1.53 1.29a10 10 0 0 1-.29 13.23l1.47 1.36a12 12 0 0 0 .35-15.88zM21.58 12A6 6 0 0 1 21.48 20l1.46 1.36a8 8 0 0 0 .14-10.67zM18 30a1 1 0 0 1-.71-.3L9.67 22H3a1 1 0 0 1-1-1V11a1 1 0 0 1 1-1h6.67l7.62-7.7a1 1 0 0 1 1.09-.22A1 1 0 0 1 19 3v26a1 1 0 0 1-1 1zM4 20h6a1 1 0 0 1 .71.3L17 26.6V5.4l-6.29 6.3A1 1 0 0 1 10 12H4z"/></svg>
       </button>
       <input type="range" id="volSlider" min="0" max="100" step="2" value="50">
       <span class="vol-pct" id="volPct">50%</span>
@@ -1470,7 +1470,6 @@
   let docCropBg = null;    // Pre-scaled crop background for 60 FPS corner dragging
   let docCorners = null;   // [{x,y} x4] normalized [0..1] in docSrcCanvas
   let docDragIdx = -1;
-  let docDragPtr = null;
   let docPages = [];       // [{ rawCanvas, filter, dataUrl, jpegBytes, w, h }]
   let docCurIdx = -1;
   let docBusy = false;
@@ -1744,8 +1743,11 @@
       ctx.moveTo(pts[0].x, pts[0].y);
       for (let i = 1; i < 4; i++) ctx.lineTo(pts[i].x, pts[i].y);
       ctx.closePath();
-      ctx.fillStyle = 'rgba(229, 0, 125, 0.14)';
+      ctx.save();
+      ctx.globalAlpha = 0.16;
+      ctx.fillStyle = accent;
       ctx.fill();
+      ctx.restore();
       ctx.lineWidth = 3;
       ctx.strokeStyle = accent;
       ctx.stroke();

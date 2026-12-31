@@ -165,10 +165,6 @@ fn apply_hypr_device_enabled(devices: &[String], enabled: bool) -> Vec<String> {
     applied
 }
 
-fn metro_toast(msg: &str) {
-    sys::spawn_detached("qs", &["ipc", "-c", "metro", "call", "metro", "showToast", msg]);
-}
-
 fn read_brightness_pct() -> i32 {
     let res = sys::run_cmd("brightnessctl", &["-m"], None, 2000);
     if res.code == 0 {
@@ -365,7 +361,7 @@ fn write_laptop_clipboard(text: &str) -> Result<(), String> {
             }
         }
     }
-    metro_toast("Clipboard received from phone");
+    sys::metro_toast("Clipboard received from phone");
     Ok(())
 }
 
@@ -416,7 +412,7 @@ fn save_uploaded_file(raw_name: &str, data: &[u8]) -> Result<(String, String), S
     }
 
     fs::write(&dest, data).map_err(|e| format!("write failed: {}", e))?;
-    metro_toast(&format!("Uploaded from phone: {}", final_name));
+    sys::metro_toast(&format!("Uploaded from phone: {}", final_name));
     Ok((final_name, dest.to_string_lossy().into_owned()))
 }
 
@@ -621,7 +617,7 @@ impl ScreenHub {
             ]);
             let _ = fs::write(LOCK_STATE_FILE, payload.to_string_compact());
             blackout_lcd();
-            metro_toast("Stealth Lock ON (input + LCD off)");
+            sys::metro_toast("Stealth Lock ON (input + LCD off)");
             (true, applied)
         } else {
             let mut devices = guard.devices.clone();
@@ -659,7 +655,7 @@ impl ScreenHub {
                 } else {
                     format!("Laptop input & LCD UNLOCKED ({})", reason)
                 };
-                metro_toast(&msg);
+                sys::metro_toast(&msg);
             }
             (false, applied)
         }

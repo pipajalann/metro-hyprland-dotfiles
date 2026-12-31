@@ -8,28 +8,6 @@ use std::time::Instant;
 
 const UA: &str = "DesktopMetroUI/1.3 (https://github.com/pipajalann/metro-hyprland-dotfiles)";
 
-const HEX: [char; 16] = [
-    '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F',
-];
-
-fn url_encode(s: &str) -> String {
-    let mut out = String::with_capacity(s.len() * 2);
-    for b in s.as_bytes() {
-        match *b {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
-                out.push(*b as char);
-            }
-            b' ' => out.push_str("%20"),
-            _ => {
-                out.push('%');
-                out.push(HEX[(*b >> 4) as usize]);
-                out.push(HEX[(*b & 0x0f) as usize]);
-            }
-        }
-    }
-    out
-}
-
 fn cache_dir() -> PathBuf {
     let home = std::env::var("HOME").unwrap_or_else(|_| "/tmp".into());
     PathBuf::from(home).join(".cache").join("metro-lyrics")
@@ -220,7 +198,7 @@ fn parse_lrc(lrc: &str) -> Vec<(i64, String)> {
 fn parse_lrc_timestamp(tag: &str) -> Option<i64> {
     let (m_str, rest) = tag.split_once(':')?;
     let mins: i64 = m_str.trim().parse().ok()?;
-    if mins < 0 || mins > 600 {
+    if !(0..=600).contains(&mins) {
         return None;
     }
     let (s_str, frac_str) = match rest.split_once('.') {
@@ -228,7 +206,7 @@ fn parse_lrc_timestamp(tag: &str) -> Option<i64> {
         None => (rest, "0"),
     };
     let secs: i64 = s_str.trim().parse().ok()?;
-    if secs < 0 || secs >= 60 {
+    if !(0..60).contains(&secs) {
         return None;
     }
     let frac_trim = frac_str.trim();
@@ -384,12 +362,12 @@ fn fetch_lrclib(title: &str, artist: &str, album: &str, duration: i64) -> Option
     if !artist.is_empty() {
         let mut url = format!(
             "https://lrclib.net/api/get?track_name={}&artist_name={}",
-            url_encode(title),
-            url_encode(artist)
+            sys::url_encode(title),
+            sys::url_encode(artist)
         );
         if !album.is_empty() {
             url.push_str("&album_name=");
-            url.push_str(&url_encode(album));
+            url.push_str(&sys::url_encode(album));
         }
         if duration > 0 {
             url.push_str(&format!("&duration={}", duration));
@@ -408,8 +386,8 @@ fn fetch_lrclib(title: &str, artist: &str, album: &str, duration: i64) -> Option
     if !artist.is_empty() {
         let url = format!(
             "https://lrclib.net/api/search?track_name={}&artist_name={}",
-            url_encode(title),
-            url_encode(artist)
+            sys::url_encode(title),
+            sys::url_encode(artist)
         );
         if let Some(Json::Array(arr)) = http_get_json(&url) {
             if let Some(best) = pick_best(&arr, title, artist, duration) {
@@ -429,7 +407,7 @@ fn fetch_lrclib(title: &str, artist: &str, album: &str, duration: i64) -> Option
     } else {
         format!("{} {}", artist, title)
     };
-    let url = format!("https://lrclib.net/api/search?q={}", url_encode(&q));
+    let url = format!("https://lrclib.net/api/search?q={}", sys::url_encode(&q));
     if let Some(Json::Array(arr)) = http_get_json(&url) {
         if let Some(best) = pick_best(&arr, title, artist, duration) {
             if has_synced(&best) {
@@ -443,7 +421,7 @@ fn fetch_lrclib(title: &str, artist: &str, album: &str, duration: i64) -> Option
 
     // Stage 4: Title-only fallback if artist was a noisy YouTube channel name
     if !artist.is_empty() {
-        let url2 = format!("https://lrclib.net/api/search?q={}", url_encode(title));
+        let url2 = format!("https://lrclib.net/api/search?q={}", sys::url_encode(title));
         if let Some(Json::Array(arr)) = http_get_json(&url2) {
             if let Some(best) = pick_best(&arr, title, "", duration) {
                 if has_synced(&best) {

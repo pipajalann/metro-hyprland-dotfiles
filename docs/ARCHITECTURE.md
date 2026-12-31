@@ -20,7 +20,7 @@
 - **`hypridle.conf`** — 5m dim → 10m lock (`remote-control.sh lock`) → 11m DPMS off → 30m suspend.
 - **`hyprlock.conf`** — Metro-styled fallback lockscreen if Quickshell's `WlSessionLock` is unavailable.
 
-## 3. Native Rust Engine (`metro-core/` → `~/.local/bin/metro-core`, v0.6.1)
+## 3. Native Rust Engine (`metro-core/` → `~/.local/bin/metro-core`, v0.6.0)
 
 Single LTO-stripped multi-call binary (**`1.4 MB`**, **27 subcommands**, **zero external crates**, **zero static OpenSSL linkage**, **0 `.py` files and 0 Python runtime calls** across the entire desktop shell):
 

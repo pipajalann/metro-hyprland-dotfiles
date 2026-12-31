@@ -194,17 +194,13 @@ Singleton {
     readonly property string closeHoverFg: monochromeMode ? hiAccentText : "#ffffff"
 
     // Tile Colors (High-contrast Black / Charcoal / Slate Gray in Monochrome; hero tiles use hiAccent white)
-    readonly property color tileDark: monochromeMode ? "#0c0c0c" : "#1e1e1e"
     readonly property color tileTeal: monochromeMode ? "#1f1f1f" : "#008299"
     readonly property color tileCobalt: monochromeMode ? "#121212" : "#0050ef"
     readonly property color tileIndigo: monochromeMode ? "#171717" : "#5133ab"
-    readonly property color tileCrimson: monochromeMode ? "#363636" : "#e51400"
     readonly property color tileAmber: monochromeMode ? "#424242" : "#f0a30a"
     readonly property color tileEmerald: monochromeMode ? "#262626" : "#008a00"
     readonly property color tileMagenta: monochromeMode ? "#2b2b2b" : "#d80073"
-    readonly property color tileGraphite: monochromeMode ? "#1c1c1c" : "#333333"
     readonly property color popupBg: Qt.alpha(darkTheme ? "#0d0d10" : "#f2f2f5", Math.min(1.0, shellOpacity))
-    readonly property color tileOffBg: darkTheme ? Qt.rgba(1, 1, 1, 0.11) : Qt.rgba(0, 0, 0, 0.08)
 
     readonly property var wallpaperSwatches: [
         { name: "Pure Black",     hex: "#000000" },
@@ -2147,10 +2143,6 @@ Singleton {
         altTabOpen = false;
         startEditMode = false;
         screenLocked = true;
-    }
-
-    function unlockScreen() {
-        screenLocked = false;
     }
 
     function openSearch(initialChar) {

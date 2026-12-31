@@ -3,21 +3,15 @@
 All notable changes to **Desktop Metro UI** are documented in this file.  
 Versioning follows [Semantic Versioning](https://semver.org/) (`vMAJOR.MINOR.PATCH`).
 
-## [v0.6.1] — 2026-12-31
+## [v0.6.0] — 2026-12-31
 
 ### Added
 - **Metro Companion Document Scanner (`companion.html`, `companion.rs`)**:
   - Fullscreen AMOLED rear-camera document scanner under **Transfer & Sync** with ~22 FPS live 4-corner paper detection, hardware flash toggle, and draggable 4-corner precision crop with an auto-dodging `2.2×` zoom loupe.
   - Pure-JS 3×3 homography perspective warp, `O(1)` sliding-window shadow-removal filters (**COLOR**, **MAGIC**, **B&W**), `90°` rotation, multi-page batching, and pure-JS PDF 1.4 export straight into **`~/Downloads/Scans/`** (or local phone download).
   - New authenticated `POST /api/doc-ocr` endpoint piping scanned pages to `tesseract` (`ind+eng` with `eng` fallback), copying extracted text directly to **Metro Clipboard** and displaying it on the phone.
-
----
-
-## [v0.6.0] — 2026-12-30
-
-### Added
 - **Prebuilt `metro-core` Release Pipeline (`.github/workflows/release.yml`, `install.sh`)**:
-  - Automatically builds and attaches `metro-core-linux-x86_64` + `.sha256` (built on `ubuntu-22.04` glibc 2.35 baseline) to GitHub Releases on every `v*` tag push.
+  - Automatically builds and attaches `metro-core-linux-x86_64` + `.sha256` (built on `ubuntu-22.04` glibc 2.35 baseline) and extracts release notes directly from `CHANGELOG.md` on every `v*` tag push.
   - `install.sh` downloads and verifies the prebuilt `x86_64` binary first (eliminating the ~300 MB Rust toolchain requirement on standard installs), falling back seamlessly to local `cargo build --release` when offline, non-`x86_64`, `--build-local`, or when `main` is ahead of the latest release.
 - **Full One-Command Installer & Third-Party Troubleshooting (`install.sh`, `README.md`)**:
   - Added `--deps` (auto-installs official `pacman` + AUR packages via `paru`/`yay`, conflict-safe with `rustup`, `quickshell-git`, and manual `Selawik` fonts) and `--full` (also configures `input` group, `/etc/udev/rules.d/99-metro-uinput.rules`, `metro-hotspot-ctl`, `metro-fprintd-sleep`, and core systemd services).
@@ -28,10 +22,11 @@ Versioning follows [Semantic Versioning](https://semver.org/) (`vMAJOR.MINOR.PAT
 - **Live System Uptime Telemetry (`SystemState.qml`, `StartScreenView.qml`)**:
   - Reads `/proc/uptime` inside the existing `statsProc` poll (zero extra subprocesses) and displays compact uptime (`up 3h 18m` / `up 2d 5h`) directly on the CPU tile.
 
-### Changed
+### Changed & Fixed
 - **Split Static RAM & CPU Tiles (`StartScreenView.qml`, `ThemeState.qml`)**: Replaced the combined RAM/CPU FlipTile with two always-visible side-by-side static tiles (**RAM** in Teal + **CPU & Uptime** in Emerald), with automatic `state.json` migration from legacy `tile_monitor`.
 - **Dynamic Single Empty Workspace Cap (`hyprland.lua`)**: Caps empty workspaces to at most one Desktop Home beyond the highest occupied workspace across keyboard binds, mouse scroll, 3-finger touchpad swipes, and 2-finger touchscreen swipes (ignoring pinned PiP windows).
 - **Snappier Auto-Hide Taskbar Reveal (`RightTaskbar.qml`)**: Reduced edge dwell (`150ms → 45ms`), slide animation (`150ms → 110ms`), and click guard (`200ms → 90ms`), and widened the hidden edge trigger (`3px → 4px`).
+- **Code Hygiene & Safety (`metro-core`, `companion.html`, Quickshell)**: Deduplicated shared Rust helpers (`sys::url_encode`, `sys::metro_toast`, `http_tls::read_accent_color`), resolved all `cargo clippy` warnings, made upload filename truncation UTF-8 char-boundary safe, removed dead code across `companion.html` and Quickshell, and synced live paper overlay fill with `--accent`.
 
 ---
 

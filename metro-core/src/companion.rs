@@ -293,28 +293,6 @@ const SW_JS: &[u8] = include_bytes!("assets/sw.js");
 const ICON_192: &[u8] = include_bytes!("assets/icon-192.png");
 const ICON_512: &[u8] = include_bytes!("assets/icon-512.png");
 
-fn metro_toast(msg: &str) {
-    sys::spawn_detached("qs", &["ipc", "-c", "metro", "call", "metro", "showToast", msg]);
-}
-
-fn read_accent_color() -> String {
-    let path = sys::home_dir().join(".config/quickshell/metro/state.json");
-    if let Ok(raw) = fs::read_to_string(path) {
-        if let Ok(parsed) = json::parse(&raw) {
-            if let Some(c) = parsed.get("accentColor").and_then(|v| v.as_str()) {
-                let s = c.trim();
-                if s.len() == 7
-                    && s.starts_with('#')
-                    && s[1..].bytes().all(|b| b.is_ascii_hexdigit())
-                {
-                    return s.to_string();
-                }
-            }
-        }
-    }
-    "#00aba9".to_string()
-}
-
 fn read_battery_info() -> (i64, bool) {
     let ps = Path::new("/sys/class/power_supply");
     if let Ok(entries) = fs::read_dir(ps) {
@@ -465,7 +443,7 @@ fn read_laptop_clipboard() -> String {
 fn write_laptop_clipboard(text: &str) -> Result<(), String> {
     let res = sys::run_cmd("wl-copy", &[], Some(text.as_bytes()), 2000);
     if res.code == 0 {
-        metro_toast("Clipboard synced from phone");
+        sys::metro_toast("Clipboard synced from phone");
         Ok(())
     } else {
         Err("wl-copy failed".into())
@@ -492,8 +470,8 @@ fn sanitize_filename(raw: &str) -> String {
     if clean.is_empty() {
         clean = format!("phone-upload-{}.bin", sys::unix_millis());
     }
-    if clean.len() > 160 {
-        clean.truncate(160);
+    if clean.chars().count() > 160 {
+        clean = clean.chars().take(160).collect();
     }
     clean
 }
@@ -537,7 +515,7 @@ fn save_uploaded_file_in(
     let mut f = File::create(&candidate).map_err(|e| e.to_string())?;
     f.write_all(data).map_err(|e| e.to_string())?;
     let path_str = candidate.to_string_lossy().to_string();
-    metro_toast(&format!("Saved {} to {}", final_name, toast_dest));
+    sys::metro_toast(&format!("Saved {} to {}", final_name, toast_dest));
     Ok((final_name, path_str))
 }
 
@@ -581,7 +559,7 @@ fn run_doc_ocr(data: &[u8]) -> Result<String, String> {
     if !text.is_empty() {
         let copy_res = sys::run_cmd("wl-copy", &[], Some(text.as_bytes()), 2000);
         if copy_res.code == 0 {
-            metro_toast("Doc Scan OCR copied to clipboard");
+            sys::metro_toast("Doc Scan OCR copied to clipboard");
         }
     }
     Ok(text)
@@ -717,7 +695,7 @@ fn percent_encode_query(s: &str) -> String {
 }
 
 fn trigger_ring() {
-    metro_toast("Phone is ringing this laptop");
+    sys::metro_toast("Phone is ringing this laptop");
     thread::spawn(|| {
         let (prev_vol, prev_muted) = read_audio_info();
         let bumped = prev_muted || prev_vol < 65;
@@ -853,7 +831,7 @@ fn is_authed(req: &http_tls::HttpRequest, auth: &AuthConfig) -> bool {
 }
 
 fn render_login_html(is_https: bool) -> String {
-    let accent = read_accent_color();
+    let accent = http_tls::read_accent_color();
     let host = http_tls::machine_hostname();
     let tls_badge = if is_https { "HTTPS" } else { "HTTP" };
     format!(
@@ -995,7 +973,7 @@ fn proxy_to_loopback(
 }
 
 fn build_manifest_json() -> String {
-    let accent = read_accent_color();
+    let accent = http_tls::read_accent_color();
     Json::obj(vec![
         ("id", Json::Str("/".into())),
         ("name", Json::Str("Metro Companion".into())),
@@ -1072,7 +1050,7 @@ fn build_manifest_json() -> String {
 }
 
 fn render_companion_html(ts_ip: &str, is_https: bool) -> String {
-    let accent = read_accent_color();
+    let accent = http_tls::read_accent_color();
     let (screen_url, _) = tailscale_url_for_port(ts_ip, 8766);
     let (cam_url, _) = tailscale_url_for_port(ts_ip, 8765);
     http_tls::load_web_template("companion.html", COMPANION_HTML_TMPL)
@@ -1099,7 +1077,7 @@ fn build_status_json(ts_ip: &str) -> String {
     Json::obj(vec![
         ("ok", Json::Bool(true)),
         ("host", Json::Str(http_tls::machine_hostname())),
-        ("accent", Json::Str(read_accent_color())),
+        ("accent", Json::Str(http_tls::read_accent_color())),
         (
             "battery",
             Json::obj(vec![
@@ -1175,7 +1153,7 @@ fn run_action(action: &str) -> Result<String, String> {
             };
             let res = sys::run_cmd("powerprofilesctl", &["set", next], None, 1500);
             if res.code == 0 {
-                metro_toast(&format!("Power mode: {}", next));
+                sys::metro_toast(&format!("Power mode: {}", next));
                 Ok(next.into())
             } else {
                 Err("powerprofilesctl failed".into())
@@ -1209,6 +1187,7 @@ fn run_action(action: &str) -> Result<String, String> {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn handle_client(
     mut stream: ConnStream,
     ts_ip: Arc<String>,
@@ -1802,7 +1781,7 @@ fn handle_client(
                     }
                 } else {
                     sys::spawn_detached("xdg-open", &[url]);
-                    metro_toast("Opened URL from phone");
+                    sys::metro_toast("Opened URL from phone");
                     let body = Json::obj(vec![("ok", Json::Bool(true))]).to_string_compact();
                     if http_tls::write_response(
                         &mut stream,

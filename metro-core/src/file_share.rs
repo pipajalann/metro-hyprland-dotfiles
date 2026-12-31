@@ -174,19 +174,6 @@ fn html_escape(s: &str) -> String {
         .replace('\'', "&#x27;")
 }
 
-fn url_encode_path(s: &str) -> String {
-    let mut out = String::new();
-    for &b in s.as_bytes() {
-        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~') {
-            out.push(b as char);
-        } else {
-            use std::fmt::Write;
-            let _ = write!(&mut out, "%{:02X}", b);
-        }
-    }
-    out
-}
-
 fn emit_files(state: &Mutex<ShareState>) {
     let lst: Vec<Json> = {
         let g = state.lock().unwrap();
@@ -473,7 +460,7 @@ fn handle_client(mut stream: TcpStream, state: Arc<Mutex<ShareState>>) {
                     return;
                 }
             };
-            let quoted = url_encode_path(&item.name);
+            let quoted = sys::url_encode(&item.name);
             let hdr = format!(
                 "HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\nContent-Disposition: attachment; filename*=UTF-8''{}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
                 quoted, sz

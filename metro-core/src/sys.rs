@@ -564,3 +564,26 @@ pub fn pick_files(
     }
     Vec::new()
 }
+
+/// Send a short status toast notification to the active Quickshell Metro overlay.
+pub fn metro_toast(msg: &str) {
+    spawn_detached("qs", &["ipc", "-c", "metro", "call", "metro", "showToast", msg]);
+}
+
+/// RFC 3986 percent-encoding (unreserved: A-Z a-z 0-9 - _ . ~).
+pub fn url_encode(s: &str) -> String {
+    const HEX: [char; 16] = [
+        '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F',
+    ];
+    let mut out = String::with_capacity(s.len() * 2);
+    for &b in s.as_bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~') {
+            out.push(b as char);
+        } else {
+            out.push('%');
+            out.push(HEX[(b >> 4) as usize]);
+            out.push(HEX[(b & 0x0f) as usize]);
+        }
+    }
+    out
+}

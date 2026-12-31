@@ -104,10 +104,6 @@ ShellRoot {
             ThemeState.toggleConnect();
         }
 
-        function toggleKdeConnect(): void {
-            ThemeState.toggleConnect();
-        }
-
         function toggleNotifications(): void {
             ThemeState.toggleNotifications();
         }

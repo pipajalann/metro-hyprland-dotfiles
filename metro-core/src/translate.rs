@@ -4,27 +4,6 @@ use std::io::{self, Read};
 
 const MAX_TRANSLATE_CHARS: usize = 3500;
 
-fn url_encode(s: &str) -> String {
-    let mut out = String::with_capacity(s.len() * 2);
-    for b in s.as_bytes() {
-        match *b {
-            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
-                out.push(*b as char);
-            }
-            _ => {
-                out.push('%');
-                out.push(HEX[(*b >> 4) as usize]);
-                out.push(HEX[(*b & 0x0f) as usize]);
-            }
-        }
-    }
-    out
-}
-
-const HEX: [char; 16] = [
-    '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F',
-];
-
 fn normalize_lang(raw: &str) -> String {
     let low = raw.trim().to_lowercase();
     match low.as_str() {
@@ -57,7 +36,7 @@ fn translate_gtx(text: &str, sl: &str, tl: &str) -> Option<(String, String)> {
         "https://translate.googleapis.com/translate_a/single?client=gtx&sl={}&tl={}&dt=t",
         sl, tl
     );
-    let form = format!("q={}", url_encode(text));
+    let form = format!("q={}", sys::url_encode(text));
     let res = sys::run_cmd(
         "curl",
         &[
@@ -115,7 +94,7 @@ fn translate_mymemory(text: &str, sl: &str, tl: &str) -> Option<(String, String)
     let clipped: String = text.chars().take(480).collect();
     let url = format!(
         "https://api.mymemory.translated.net/get?q={}&langpair={}|{}",
-        url_encode(&clipped),
+        sys::url_encode(&clipped),
         src,
         tl
     );
@@ -238,7 +217,7 @@ mod tests {
 
     #[test]
     fn test_url_encode_and_lang_norm() {
-        assert_eq!(url_encode("hello world!"), "hello%20world%21");
+        assert_eq!(sys::url_encode("hello world!"), "hello%20world%21");
         assert_eq!(normalize_lang("INDO"), "id");
         assert_eq!(normalize_lang("English"), "en");
         assert_eq!(normalize_lang("auto"), "auto");

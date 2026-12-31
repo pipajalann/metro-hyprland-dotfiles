@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing release tag to attach prebuilt binary to (e.g. v0.5.1)"
+        description: "Existing release tag to attach prebuilt binary to (e.g. v0.6.0)"
         required: true
         type: string
 
@@ -53,20 +53,46 @@ jobs:
           (cd dist && sha256sum metro-core-linux-x86_64 > metro-core-linux-x86_64.sha256)
           cat dist/metro-core-linux-x86_64.sha256
 
+      - name: Extract release notes from CHANGELOG.md
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          awk -v tag="## [$TAG]" '
+            index($0, tag) == 1 { capture=1; next }
+            capture && /^## \[/ { exit }
+            capture { print }
+          ' CHANGELOG.md | sed '/^---$/d' > dist/release-notes.md
+          # Trim leading/trailing blank lines
+          sed -i -e :a -e '/^\n*$/{$d;N;ba' -e '}' dist/release-notes.md 2>/dev/null || true
+          cat dist/release-notes.md
+
       - name: Upload assets to GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.meta.outputs.tag }}
         run: |
+          TAG_SUBJECT="$(git tag -l --format='%(contents:subject)' "$TAG" | head -n1)"
+          TITLE="${TAG_SUBJECT:-Desktop Metro UI $TAG}"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" \
               dist/metro-core-linux-x86_64 \
               dist/metro-core-linux-x86_64.sha256 \
               --clobber
+            if [ -s dist/release-notes.md ]; then
+              gh release edit "$TAG" --title "$TITLE" --notes-file dist/release-notes.md
+            fi
           else
-            gh release create "$TAG" \
-              dist/metro-core-linux-x86_64 \
-              dist/metro-core-linux-x86_64.sha256 \
-              --title "Desktop Metro UI $TAG" \
-              --generate-notes
+            if [ -s dist/release-notes.md ]; then
+              gh release create "$TAG" \
+                dist/metro-core-linux-x86_64 \
+                dist/metro-core-linux-x86_64.sha256 \
+                --title "$TITLE" \
+                --notes-file dist/release-notes.md
+            else
+              gh release create "$TAG" \
+                dist/metro-core-linux-x86_64 \
+                dist/metro-core-linux-x86_64.sha256 \
+                --title "$TITLE" \
+                --generate-notes
+            fi
           fi

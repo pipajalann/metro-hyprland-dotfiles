@@ -44,19 +44,6 @@ fn fetch_json(url: &str, post_json: Option<&str>, timeout_s: u64) -> Option<Json
     json::parse(&res.stdout).ok()
 }
 
-fn url_encode(s: &str) -> String {
-    let mut out = String::new();
-    for &b in s.as_bytes() {
-        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'~') {
-            out.push(b as char);
-        } else {
-            use std::fmt::Write;
-            let _ = write!(&mut out, "%{:02X}", b);
-        }
-    }
-    out
-}
-
 fn wmo_to_text(code: i64) -> &'static str {
     match code {
         0 => "Clear Sky",
@@ -209,7 +196,7 @@ fn resolve_auto_location() -> (Option<f64>, Option<f64>, String) {
 fn resolve_city(name: &str) -> (Option<f64>, Option<f64>, String) {
     let url = format!(
         "https://geocoding-api.open-meteo.com/v1/search?name={}&count=1&language=en&format=json",
-        url_encode(name)
+        sys::url_encode(name)
     );
     if let Some(res) = fetch_json(&url, None, 8) {
         if let Some(first) = res

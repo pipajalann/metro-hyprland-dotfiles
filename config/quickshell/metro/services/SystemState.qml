@@ -175,18 +175,6 @@ Singleton {
         setVolumePercent(next);
     }
 
-    function adjustVolume(delta) {
-        if (delta === 0) return;
-        const cur = volumePercent;
-        let next;
-        if (cur % 2 !== 0) {
-            next = delta > 0 ? (cur + 1) : (cur - 1);
-        } else {
-            next = cur + (delta > 0 ? 2 : -2);
-        }
-        setVolumePercent(next);
-    }
-
     // === Screen Brightness (Shared State + Multiples of 2) ===
     property int brightnessPercent: 50
     property real _brightWheelAccum: 0
@@ -203,17 +191,6 @@ Singleton {
         const clamped = snapEven(pct, 2, 100);
         brightnessPercent = clamped;
         Quickshell.execDetached(["brightnessctl", "set", clamped + "%"]);
-    }
-
-    function cycleBrightness() {
-        let next = 20;
-        if (brightnessPercent < 20) next = 20;
-        else if (brightnessPercent < 40) next = 40;
-        else if (brightnessPercent < 60) next = 60;
-        else if (brightnessPercent < 80) next = 80;
-        else if (brightnessPercent < 98) next = 100;
-        else next = 20;
-        setBrightness(next);
     }
 
     function stepBrightnessBy2(wheelDeltaY) {
@@ -443,8 +420,6 @@ Singleton {
         ? String(_mprisProp(activePlayer, "trackAlbum", "") || "")
         : ""
     readonly property string musicArtUrl: hasPlayer ? String(_mprisProp(activePlayer, "trackArtUrl", "") || "") : ""
-    readonly property bool musicCanNext: hasPlayer ? Boolean(_mprisProp(activePlayer, "canGoNext", true)) : true
-    readonly property bool musicCanPrev: hasPlayer ? Boolean(_mprisProp(activePlayer, "canGoPrevious", true)) : true
     readonly property string musicTitle: {
         if (!hasPlayer) return "Ready to play music";
         const t = String(_mprisProp(activePlayer, "trackTitle", "") || "");

@@ -215,7 +215,7 @@ paru -S --needed quickshell ttf-selawik songrec
 ├── install.sh                    # Hardware-aware installer & Rust builder
 ├── sync.sh                       # Pull sanitized live ~/.config into repo
 ├── .github/workflows/ci.yml      # GitHub Actions CI (cargo test/build + bash -n)
-├── metro-core/                   # Zero-crate Rust engine v0.6.1 (27 subcommands)
+├── metro-core/                   # Zero-crate Rust engine v0.6.0 (27 subcommands)
 │   ├── Cargo.toml
 │   └── src/                      # Daemons, helpers, streaming servers & web UIs
 ├── scripts/
@@ -256,7 +256,7 @@ paru -S --needed quickshell ttf-selawik songrec
 
 ## Documentation
 
-- [**Changelog**](CHANGELOG.md) — Version history from `v0.1.0` through `v0.6.1`.
+- [**Changelog**](CHANGELOG.md) — Version history from `v0.1.0` through `v0.6.0`.
 - [**Customization & Swappable Apps Guide**](docs/CUSTOMIZATION.md) — Swap Terminal/File Manager/Browser, `~/.config/hypr/user.lua`, live Phone PWA HTML editing, and tiered package list.
 - [**Keybinds & Gestures Reference**](docs/KEYBINDS.md) — Shortcuts, directional workspaces, touchpad & touchscreen gestures.
 - [**Architecture Overview**](docs/ARCHITECTURE.md) — Boot pipeline, Hyprland Lua, Rust `metro-core`, and Quickshell layers.
