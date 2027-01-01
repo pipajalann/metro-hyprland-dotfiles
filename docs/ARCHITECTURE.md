@@ -19,6 +19,7 @@
   - Automatic workspace compaction on tiled window close (`compactAndFocusOnClose`).
 - **`hypridle.conf`** — 5m dim → 10m lock (`remote-control.sh lock`) → 11m DPMS off → 30m suspend.
 - **`hyprlock.conf`** — Metro-styled fallback lockscreen if Quickshell's `WlSessionLock` is unavailable.
+- **`config/xdg-desktop-portal/hyprland-portals.conf`** — Lean portal routing (`default=hyprland;gtk`, unused D-Bus `Inhibit`/`Background` disabled) preventing `xdg-desktop-portal-kde` auto-spawn (~56 MB RAM saved).
 
 ## 3. Native Rust Engine (`metro-core/` → `~/.local/bin/metro-core`, v0.6.0)
 
@@ -31,7 +32,7 @@ Single LTO-stripped multi-call binary (**`1.4 MB`**, **27 subcommands**, **zero 
   - `audio_spectrum.rs` — 16 kHz `s16le` `parec` monitor capture + 512-point radix-2 FFT with adaptive gain and 28 logarithmic bands.
 - **Remote, Phone PWA & Transfer Servers**:
   - `companion.rs` — Tailscale-only HTTPS installable single-origin **Metro Companion PWA (`:8764`)** with Cookie Session Login (`HttpOnly; Secure; SameSite=Lax`), brute-force rate limiting, CSRF protection, `manifest.json`, pass-through `sw.js`, Android `share_target` (text/URL/files), Now Playing & PipeWire volume, 2-way clipboard, 50 MB upload, Open URL, native `/dev/uinput` **Remote Touchpad** (`/api/touchpad`: move, left/middle/right click, 2-finger scroll), Quick Actions (Lock, audible Ring with volume/mute restore, Screenshot, Power Mode, Keep Awake), streaming loopback proxy to Screen Live (`/screen/`) & Camera Intercom (`/cam/`), 4-stage Tailscale/HTTPS guided setup detector, and zero-rebuild disk HTML overrides (`~/.config/quickshell/metro/web/{companion,screen,cam}.html`).
-  - `screen_stream.rs` — Tailscale-only HTTP/HTTPS 30 FPS H.264 fMP4 screen streamer (`grim` seed + `wf-recorder --no-dmabuf` → zero-copy `Arc<Vec<u8>>` → `ffmpeg libx264` → Android PiP MSE), Prompt Bar, Stealth Lock + LCD blackout + failsafe unlock, 2-way `/clip`, and 50 MB `/upload`.
+  - `screen_stream.rs` — Tailscale-only HTTP/HTTPS 30 FPS H.264 fMP4 screen streamer (`grim` seed + `wf-recorder --no-dmabuf` → zero-copy `Arc<Vec<u8>>` → `ffmpeg libx264` → Android PiP MSE), on-demand low-latency PipeWire desktop audio (`/audio` `parec` 32 kHz PCM, `0%` CPU when off), Prompt Bar, Stealth Lock + LCD blackout + failsafe unlock, 2-way `/clip`, and 50 MB `/upload`.
   - `cam_stream.rs` — Tailscale-only HTTP/HTTPS 720p MJPEG webcam streamer + 2-way PipeWire Intercom (`pw-cat` talk-chunk + `ffmpeg -f pulse` listen).
   - `file_share.rs` — Multi-threaded LAN File Drop QR server (`ports 1755..1764`) streaming downloads and multipart uploads up to 4 GB directly to/from disk.
   - `http_tls.rs` — HTTP/1.1 keep-alive parser with strict `413` protection, constant-time Basic Auth, and runtime `dlopen` OpenSSL TLS 1.3 (`libssl.so` → `.4` → `.3` → `.1.1`).
@@ -63,7 +64,7 @@ Single LTO-stripped multi-call binary (**`1.4 MB`**, **27 subcommands**, **zero 
 - **`components/common/`**: Reusable 0px Metro primitives (`MetroTile`, `FlipTile`, `AppSlotTile`, `MetroAppIcon`, `MetroSwitch`, `MetroContextMenu`).
 - **`components/shell/`**: Always-ready desktop surfaces (`RightTaskbar`, `TaskbarWindowPopup`, `StartScreenView`, `SettingsView`, `MetroDesktopHome`, `MetroLockscreen`, `MetroNotifications`, `MetroPolkitAgent`, `AltTabSwitcher`).
 - **`components/flyouts/`**: Right-edge panels (`ActionCenter`, `WifiFlyout`, `BluetoothFlyout`, `HotspotFlyout`, `AudioFlyout`, `ClipboardFlyout`, `NotesFlyout`, `NotificationsFlyout`, `PortsFlyout`, `DisplayFlyout`, `CompanionFlyout`, `SystemTrayFlyout`).
-- **`components/modals/`**: Modals & capture overlays (`PowerMenuModal`, `KeybindsModal`, `SecurityModal`, `CacheCleanerModal`, `SnapLayoutModal`, `FileShareModal`, `TranslateModal`, `QrScanModal`, `TileEditorModal`, `AvatarCropModal`, `MetroOsk`, `MetroSnipFreeze`, `MetroScreenshotEditor`, `MetroScrollCapture`, `MetroPartyMode`).
+- **`components/modals/`**: Modals & capture overlays (`PowerMenuModal`, `KeybindsModal`, `SecurityModal`, `CacheCleanerModal`, `SnapLayoutModal`, `FileShareModal`, `TranslateModal`, `QrScanModal`, `TileEditorModal`, `AvatarCropModal`, `MetroOsk`, `MetroSnipFreeze`, `MetroScreenshotEditor`, `MetroScrollCapture`, `MetroLyrics`).
 
 ### Shell Wrapper Scripts (`scripts/`)
 All runtime QML flyouts, services, and modals call `metro-core` directly (**zero `.py` scripts, zero Python runtime calls**). Thin Bash wrappers handle systemd/Hyprland/CLI glue:
