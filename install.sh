@@ -50,13 +50,15 @@ if [ "$RESTORE_MODE" -eq 1 ]; then
         exit 1
     fi
     log "Restoring configs from $LATEST_BK..."
-    [ -d "$LATEST_BK/hypr" ] && cp -a "$LATEST_BK/hypr/." "$HOME/.config/hypr/" && log "Restored ~/.config/hypr"
-    [ -d "$LATEST_BK/metro" ] && cp -a "$LATEST_BK/metro/." "$HOME/.config/quickshell/metro/" && log "Restored ~/.config/quickshell/metro"
-    [ -f "$LATEST_BK/alacritty.toml" ] && cp -a "$LATEST_BK/alacritty.toml" "$HOME/.config/alacritty/"
-    [ -f "$LATEST_BK/btop.conf" ] && cp -a "$LATEST_BK/btop.conf" "$HOME/.config/btop/"
-    [ -f "$LATEST_BK/config.jsonc" ] && cp -a "$LATEST_BK/config.jsonc" "$HOME/.config/fastfetch/"
-    [ -f "$LATEST_BK/config.fish" ] && cp -a "$LATEST_BK/config.fish" "$HOME/.config/fish/"
+    [ -d "$LATEST_BK/hypr" ] && mkdir -p "$HOME/.config/hypr" && cp -a "$LATEST_BK/hypr/." "$HOME/.config/hypr/" && log "Restored ~/.config/hypr"
+    [ -d "$LATEST_BK/metro" ] && mkdir -p "$HOME/.config/quickshell/metro" && cp -a "$LATEST_BK/metro/." "$HOME/.config/quickshell/metro/" && log "Restored ~/.config/quickshell/metro"
+    [ -f "$LATEST_BK/alacritty.toml" ] && mkdir -p "$HOME/.config/alacritty" && cp -a "$LATEST_BK/alacritty.toml" "$HOME/.config/alacritty/"
+    [ -f "$LATEST_BK/btop.conf" ] && mkdir -p "$HOME/.config/btop" && cp -a "$LATEST_BK/btop.conf" "$HOME/.config/btop/"
+    [ -f "$LATEST_BK/config.jsonc" ] && mkdir -p "$HOME/.config/fastfetch" && cp -a "$LATEST_BK/config.jsonc" "$HOME/.config/fastfetch/"
+    [ -f "$LATEST_BK/config.fish" ] && mkdir -p "$HOME/.config/fish" && cp -a "$LATEST_BK/config.fish" "$HOME/.config/fish/"
+    [ -f "$LATEST_BK/50-metro-mic-guard.conf" ] && mkdir -p "$HOME/.config/pipewire/pipewire-pulse.conf.d" && cp -a "$LATEST_BK/50-metro-mic-guard.conf" "$HOME/.config/pipewire/pipewire-pulse.conf.d/"
     [ -f "$LATEST_BK/hyprland-portals.conf" ] && mkdir -p "$HOME/.config/xdg-desktop-portal" && cp -a "$LATEST_BK/hyprland-portals.conf" "$HOME/.config/xdg-desktop-portal/"
+    [ -f "$LATEST_BK/metro-wallpaper.desktop" ] && mkdir -p "$HOME/.local/share/kio/servicemenus" && cp -a "$LATEST_BK/metro-wallpaper.desktop" "$HOME/.local/share/kio/servicemenus/"
     log "Restore complete. Reload Hyprland with 'hyprctl reload'."
     exit 0
 fi
@@ -296,6 +298,7 @@ install_dependencies() {
 
     local OFFICIAL_PKGS=(
         hyprland hypridle hyprlock hyprsunset hyprpicker
+        xdg-utils xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
         alacritty dolphin kdialog btop fastfetch fish
         brightnessctl wireplumber pipewire-pulse playerctl
         networkmanager bluez bluez-utils power-profiles-daemon udisks2
@@ -471,6 +474,7 @@ backup_if_exists "$HOME/.config/fastfetch/config.jsonc"
 backup_if_exists "$HOME/.config/fish/config.fish"
 backup_if_exists "$HOME/.config/pipewire/pipewire-pulse.conf.d/50-metro-mic-guard.conf"
 backup_if_exists "$HOME/.config/xdg-desktop-portal/hyprland-portals.conf"
+backup_if_exists "$HOME/.local/share/kio/servicemenus/metro-wallpaper.desktop"
 
 # 2. Preserve existing runtime state.json / cam-auth.json / hypr user.lua if present
 TMP_STATE=""
@@ -631,7 +635,7 @@ fi
 
 # 6. Dependency check (informational)
 MISSING=()
-for bin in hyprland qs hypridle hyprlock hyprsunset brightnessctl wpctl pactl playerctl nmcli bluetoothctl wl-copy wl-paste grim slurp alacritty magick; do
+for bin in hyprland qs hypridle hyprlock hyprsunset brightnessctl wpctl pactl playerctl nmcli bluetoothctl wl-copy wl-paste grim slurp "$DETECTED_TERMINAL" magick; do
     command -v "$bin" >/dev/null 2>&1 || MISSING+=("$bin")
 done
 

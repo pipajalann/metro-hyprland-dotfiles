@@ -109,9 +109,9 @@ fi
 
 grub-mkconfig -o /boot/grub/grub.cfg
 
-echo "[2/7] Enabling Early KMS (i915) in /etc/mkinitcpio.conf..."
+echo "[2/7] Checking Early KMS (i915) in /etc/mkinitcpio.conf..."
 MKINIT_FILE="/etc/mkinitcpio.conf"
-if [ -f "$MKINIT_FILE" ]; then
+if [ -f "$MKINIT_FILE" ] && grep -qi '0x8086' /sys/class/drm/card*/device/vendor 2>/dev/null; then
     [ ! -f "${MKINIT_FILE}.bak-silent-boot" ] && cp -a "$MKINIT_FILE" "${MKINIT_FILE}.bak-silent-boot"
     python3 - "$MKINIT_FILE" << 'PYEOF'
 import re, sys
@@ -131,6 +131,8 @@ with open(path, "w", encoding="utf-8") as f:
     f.write(new_text)
 print("      /etc/mkinitcpio.conf ->", new_line)
 PYEOF
+else
+    echo "      Non-Intel GPU detected (or /etc/mkinitcpio.conf missing); skipping i915 Early KMS injection."
 fi
 
 echo "[3/7] Configuring Plymouth (cachyos-bootanimation, ShowDelay=0)..."
@@ -240,7 +242,11 @@ if [ -z "${XDG_RUNTIME_DIR:-}" ] || [ ! -w "${XDG_RUNTIME_DIR:-}" ]; then
     chmod 700 "$XDG_RUNTIME_DIR"
 fi
 
-exec /usr/bin/Hyprland --config /etc/greetd/hyprland.lua
+if [ -f /etc/greetd/hyprland.lua ]; then
+    exec /usr/bin/Hyprland --config /etc/greetd/hyprland.lua
+else
+    exec /usr/bin/start-hyprland
+fi
 EOF
 chmod 755 "$GREETER_SH"
 

@@ -8,7 +8,11 @@ PID_FILE="/tmp/metro-wf-recorder.pid"
 OUT_DIR="$HOME/Videos/Recordings"
 
 is_running() {
-    [ -f "$PID_FILE" ] && kill -0 "$(cat "$PID_FILE" 2>/dev/null)" 2>/dev/null
+    [ -f "$PID_FILE" ] || return 1
+    local pid
+    pid="$(tr -d '[:space:]' < "$PID_FILE" 2>/dev/null || true)"
+    [ -n "$pid" ] && [[ "$pid" =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null && \
+        [ "$(cat "/proc/$pid/comm" 2>/dev/null || true)" = "wf-recorder" ]
 }
 
 stop_rec() {
@@ -28,6 +32,10 @@ stop_rec() {
 
 if [ "$ACTION" = "stop" ] || { [ "$ACTION" = "toggle" ] && is_running; }; then
     stop_rec
+    exit 0
+fi
+
+if is_running; then
     exit 0
 fi
 
@@ -72,9 +80,12 @@ fi
 wf-recorder "${ARGS[@]}" >/tmp/metro-wf-recorder.log 2>&1 &
 REC_PID=$!
 echo "$REC_PID" > "$PID_FILE"
+trap 'kill -INT "$REC_PID" 2>/dev/null || true' INT TERM HUP
 qs ipc -c metro call metro setRecording true >/dev/null 2>&1 || true
 notify-send "Screen Record" "Screen recording started"
 
 wait "$REC_PID" || true
-rm -f "$PID_FILE"
-qs ipc -c metro call metro setRecording false >/dev/null 2>&1 || true
+if [ ! -f "$PID_FILE" ] || [ "$(tr -d '[:space:]' < "$PID_FILE" 2>/dev/null || true)" = "$REC_PID" ]; then
+    rm -f "$PID_FILE"
+    qs ipc -c metro call metro setRecording false >/dev/null 2>&1 || true
+fi

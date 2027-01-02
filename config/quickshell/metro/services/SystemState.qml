@@ -34,7 +34,7 @@ Singleton {
 
     Timer {
         interval: 10000
-        running: true
+        running: !ThemeState.dpmsAsleep
         repeat: true
         triggeredOnStart: true
         onTriggered: root.updateClock()
@@ -551,7 +551,7 @@ Singleton {
 
     Timer {
         interval: 10000
-        running: !ThemeState.screenLocked
+        running: !ThemeState.screenLocked && !ThemeState.dpmsAsleep
         repeat: true
         triggeredOnStart: true
         onTriggered: {
@@ -780,7 +780,7 @@ Singleton {
 
     Timer {
         interval: 3000
-        running: (ThemeState.overlayOpen || ThemeState.desktopHomeEnabled || ThemeState.actionCenterOpen) && !ThemeState.screenLocked
+        running: (ThemeState.overlayOpen || ThemeState.actionCenterOpen) && !ThemeState.screenLocked && !ThemeState.dpmsAsleep
         repeat: true
         triggeredOnStart: true
         onTriggered: {
@@ -908,7 +908,7 @@ Singleton {
 
     Timer {
         interval: 3500
-        running: !ThemeState.screenLocked
+        running: !ThemeState.screenLocked && !ThemeState.dpmsAsleep && (!ThemeState.gameModeActive || ThemeState.actionCenterOpen || ThemeState.overlayOpen)
         repeat: true
         triggeredOnStart: true
         onTriggered: root.refreshHardwarePrivacy()

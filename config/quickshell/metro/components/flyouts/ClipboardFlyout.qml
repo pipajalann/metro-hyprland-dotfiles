@@ -1141,7 +1141,7 @@ PanelWindow {
                                     }
                                 }
 
-                                // 3. Instant Send to Phone button (KDE Connect — works on text, links, AND images/screenshots!)
+                                // 3. Instant Copy / Share to Phone button (Metro Companion)
                                 Rectangle {
                                     visible: clipRow.rowHovered
                                     width: 24
@@ -1451,7 +1451,7 @@ PanelWindow {
 
                         Text {
                             anchors.centerIn: parent
-                            text: "Send directly via KDE Connect"
+                            text: "Copy for Metro Companion"
                             color: qrSendPhoneM.containsMouse ? "#ffffff" : ThemeState.text
                             font.family: ThemeState.fontFamily
                             font.pixelSize: 12

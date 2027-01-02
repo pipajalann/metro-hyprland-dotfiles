@@ -77,11 +77,11 @@ Press **`Super + /`** anytime on the desktop to open the searchable interactive 
 | 3-Finger Swipe `← / →` (Touchpad) | Switch Workspace Pages |
 | 4-Finger Swipe `↓` (Touchpad) | Toggle Start Screen |
 | 4-Finger Swipe `←` (Touchpad) | Toggle Action Center |
-| Right Edge Hover (Mouse) | Reveal Auto-Hide Taskbar |
-| Right Edge Swipe `←` (Touchscreen) | Reveal Taskbar (Long swipe: Action Center) |
+| Taskbar Edge Hover (Mouse) | Reveal Auto-Hide Taskbar |
+| Taskbar Edge Swipe (Touchscreen) | Reveal Taskbar (Long swipe: Action Center) |
 | 2-Finger Swipe `↓ / ↑` (Touchscreen) | Open / Dismiss Start Screen |
 | 2-Finger Swipe `← / →` (Touchscreen) | Switch Pages (or Start / Settings tabs) |
-| Right-Click Music Tile | Party / Chill Visualizer |
+| Right-Click Music Tile | Metro Live Lyrics & Shazam |
 | Right-Click Taskbar Clock | Toggle Quiet Hours (DND) |
 | Right-Click USB Tray Icon | Safe Eject Flash Drive |
 | Click Privacy Indicator | Instant Mute Microphone |

@@ -108,17 +108,17 @@ Unlike traditional desktop rices that stop at the laptop screen, **Desktop Metro
 
 ## Rust Engine
 
-All always-on daemons, flyout helpers, capture stitchers, virtual input backends, and Tailscale streaming servers compile into a **single `1.4 MB` zero-crate Rust binary** (`~/.local/bin/metro-core`) with **27 subcommands** and **zero Python runtime dependencies**.
+All always-on daemons, flyout helpers, capture stitchers, virtual input backends, and Tailscale streaming servers compile into a **single `1.5 MB` zero-crate Rust binary** (`~/.local/bin/metro-core`) with **26 subcommands** and **zero Python runtime dependencies**.
 
 It links only against `libc`, `libm`, and `libgcc_s`, loading OpenSSL dynamically via `dlopen` when TLS is active so Arch/CachyOS rolling updates never break the binary.
 
 <details>
-<summary><strong>View all 27 subcommands &amp; verified benchmarks (ThinkPad T490)</strong></summary>
+<summary><strong>View all 26 subcommands &amp; verified benchmarks (ThinkPad T490)</strong></summary>
 
 <br />
 
 - **Always-On Daemons &amp; Virtual Input** (`touch-gestures`, `osk-kbd`, `hw-watch`, `audio-spectrum`) — Raw evdev MT Protocol B (**19.6×** faster, ~1–2 MB RSS), on-demand `/dev/uinput` **Metro Virtual Keyboard** (`0 MB` idle when closed), parallel PipeWire/USB scanner (**7.5×** faster), 512-pt radix-2 FFT visualizer.
-- **Clipboard, Notes & Capture** (`clip-store`, `notes`, `translate`, `qr-scan`, `album-colors`, `scroll-stitch`, `lyrics`) — `clip-store` (**30–51×** faster, 1.4–7 ms), atomic Quick Notes + checklists, EN ↔ ID Translate, screen QR Reader, `album-colors` (**56.3×** faster, 6 ms), raw PPM scroll stitcher, plus a hidden music surprise.
+- **Clipboard, Notes & Capture** (`clip-store`, `notes`, `translate`, `qr-scan`, `scroll-stitch`, `lyrics`) — `clip-store` (**30–51×** faster, 1.4–7 ms), atomic Quick Notes + checklists, EN ↔ ID Translate, screen QR Reader, raw PPM scroll stitcher, plus a hidden music surprise.
 - **Tailscale Remote & Phone PWA** (`companion`, `screen-stream`, `cam-stream`, `file-share`) — Installable single-origin HTTPS **Metro Companion PWA (`:8764`)** with Android `share_target`, Media/Volume, Clipboard, Upload, Open URL, Quick Actions, and zero-login proxy to 30 FPS H.264 fMP4 PiP Screen View (`/screen/`) & 720p 2-way Intercom (`/cam/`); 4 GB LAN File Drop QR.
 - **Connectivity & Audio** (`wifi-connect`, `bt-helper`, `hotspot-helper`, `audio-helper`, `ports-helper`) — `audio-helper` (**4.4×** faster, 51 ms), `ports-helper` (**5.3–6.8×** faster, 18–22 ms), POSIX PTY Bluetooth agent (`auto-connect` + `--repair`), Hotspot telemetry & QR.
 - **System & Desktop** (`display-helper`, `security-helper`, `cache-cleaner`, `wallpaper-helper`, `weather`, `notif-focus`, `agy-notify`) — `wallpaper-helper` (**25.6×** faster, 5 ms), `security-helper` (**7.1×** faster, 22 ms), `display-helper` (**2.8×** faster), fprintd PTY enrollment, Open-Meteo + BeaconDB weather.
@@ -190,8 +190,9 @@ cd metro-hyprland-dotfiles
 <summary><strong>Dependencies (Arch / CachyOS — Manual Reference)</strong></summary>
 
 ```bash
-# Core desktop, file picker & Rust toolchain
+# Core desktop, portals, file picker & Rust toolchain
 sudo pacman -S --needed hyprland hypridle hyprlock hyprsunset hyprpicker \
+  xdg-utils xdg-desktop-portal-hyprland xdg-desktop-portal-gtk \
   alacritty dolphin kdialog btop fastfetch fish rust ttf-hack
 
 # Shell utilities, connectivity, capture, hotspot & fingerprint
@@ -230,8 +231,10 @@ paru -S --needed quickshell ttf-selawik songrec
 ├── get.sh                        # One-line curl bootstrapper (clones & runs install.sh)
 ├── install.sh                    # Hardware-aware installer & Rust builder
 ├── sync.sh                       # Pull sanitized live ~/.config into repo
-├── .github/workflows/ci.yml      # GitHub Actions CI (cargo test/build + bash -n)
-├── metro-core/                   # Zero-crate Rust engine v0.6.0 (27 subcommands)
+├── .github/workflows/
+│   ├── ci.yml                    # GitHub Actions CI (cargo test/build + qe-check --static)
+│   └── release.yml               # Prebuilt x86_64 metro-core & CHANGELOG release workflow
+├── metro-core/                   # Zero-crate Rust engine v0.6.0 (26 subcommands)
 │   ├── Cargo.toml
 │   └── src/                      # Daemons, helpers, streaming servers & web UIs
 ├── scripts/
@@ -254,14 +257,17 @@ paru -S --needed quickshell ttf-selawik songrec
 │   ├── fastfetch/                # config.jsonc
 │   ├── fish/                     # config.fish
 │   ├── kio/servicemenus/         # Dolphin "Set as Metro Wallpaper" action
-│   └── pipewire/                 # Mic guard config
+│   ├── pipewire/                 # Mic guard config
+│   └── xdg-desktop-portal/       # Lean Hyprland/GTK portal routing (hyprland-portals.conf)
 ├── system/
-│   ├── bin/metro-hotspot-ctl     # Optional AP hotspot helper
-│   └── greetd/metro-greeter/     # Minimal fingerprint / password-squares greeter
+│   ├── bin/metro-hotspot-ctl     # Dual-band AP / P2P-GO hotspot controller
+│   ├── greetd/metro-greeter/     # Minimal fingerprint / password-squares greeter
+│   └── systemd/system-sleep/     # fprintd suspend/resume hook
 └── docs/
+    ├── CUSTOMIZATION.md          # Swappable apps, user.lua & PWA live HTML guide
     ├── KEYBINDS.md               # Full keyboard & gesture reference
     ├── ARCHITECTURE.md           # Layer, service & script architecture
-    └── assets/                   # Color & Monochrome preview SVGs
+    └── assets/                   # 1440p desktop & mobile showcase + architecture SVG
 ```
 
 > **Privacy & Security**: Runtime state, credentials, and personal TLS certificates (`state.json`, `cam-auth.json`, `certs/`, `*.key`, `*.crt`, `*.pem`, `fish_variables`, `theme.json`, `metro-core/target/`) are excluded via `.gitignore` and stripped by `sync.sh`.
@@ -313,7 +319,7 @@ Because several features rely on third-party Arch/AUR packages and Linux kernel 
      printf 'KERNEL=="uinput", MODE="0660", GROUP="input", OPTIONS+="static_node=uinput"\n' | sudo tee /etc/udev/rules.d/99-metro-uinput.rules
      sudo modprobe uinput && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=uinput
      ```
-- **Wi-Fi Hotspot fails to start or drops Wi-Fi** — Requires `hostapd`, `dnsmasq`, and `/usr/local/bin/metro-hotspot-ctl` (installed by `./install.sh --full`). Many single-radio Wi-Fi cards (e.g. Intel AC-9560) lock AP + STA to the **same channel/band** and disallow 5 GHz DFS channels for AP mode; connect your Wi-Fi to a 2.4 GHz or non-DFS channel, or switch Wi-Fi off before starting the hotspot.
+- **Wi-Fi Hotspot fails to start or drops Wi-Fi** — Requires `hostapd`, `dnsmasq`, and `/usr/local/bin/metro-hotspot-ctl` (installed by `./install.sh --full`). On single-radio Intel cards (e.g. Intel AC-9560) connected to 5 GHz Wi-Fi where AP mode is blocked by firmware `NO-IR`, `metro-hotspot-ctl` automatically falls back to a 2.4 GHz Wi-Fi Direct `P2P-GO` hotspot (`DIRECT-ME-*`) via `wpa_supplicant` (the QR code in Hotspot Flyout updates automatically); if your adapter lacks dual-channel P2P-GO support, connect Wi-Fi to 2.4 GHz or turn Wi-Fi off before starting the hotspot.
 - **Fingerprint stops working after sleep/suspend or won't enroll** — Check sensor support with `fprintd-list "$USER"` (not all laptop readers have Linux `libfprint` drivers). If it works on boot but hangs after suspend, ensure `/etc/systemd/system-sleep/metro-fprintd-sleep` is installed (`./install.sh --full`) and restart `sudo systemctl restart fprintd`.
 - **Phone PWA does not show "Install app" or Camera mic fails** — Android Chrome requires valid HTTPS. Run `sudo tailscale up`, enable **MagicDNS** and **HTTPS Certificates** at `https://login.tailscale.com/admin/dns`, then click **ENABLE HTTPS (PWA)** inside **Action Center → Connect**.
 

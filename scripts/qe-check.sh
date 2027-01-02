@@ -106,14 +106,26 @@ if [ "$STATIC_ONLY" -eq 0 ]; then
     warn "~/.config/quickshell/metro not found (skipping drift check)"
   fi
 
-  # 2.2 Repo <-> ~/.config/hypr/hyprland.lua drift
-  if [ -f "$HOME/.config/hypr/hyprland.lua" ]; then
-    if diff -q "$REPO_ROOT/config/hypr/hyprland.lua" "$HOME/.config/hypr/hyprland.lua" >/dev/null 2>&1; then
-      ok "hyprland.lua in sync with repo"
-    else
-      warn "hyprland.lua differs from ~/.config/hypr/hyprland.lua"
+  # 2.2 Repo <-> Synced user configs drift
+  check_cfg_pair() {
+    local repo_f="$1" live_f="$2" label="$3"
+    if [ -f "$live_f" ]; then
+      if diff -q "$repo_f" "$live_f" >/dev/null 2>&1; then
+        ok "$label in sync with repo"
+      else
+        warn "$label differs from $live_f"
+      fi
     fi
-  fi
+  }
+  check_cfg_pair "$REPO_ROOT/config/hypr/hyprland.lua" "$HOME/.config/hypr/hyprland.lua" "hyprland.lua"
+  check_cfg_pair "$REPO_ROOT/config/hypr/hypridle.conf" "$HOME/.config/hypr/hypridle.conf" "hypridle.conf"
+  check_cfg_pair "$REPO_ROOT/config/hypr/hyprlock.conf" "$HOME/.config/hypr/hyprlock.conf" "hyprlock.conf"
+  check_cfg_pair "$REPO_ROOT/config/alacritty/alacritty.toml" "$HOME/.config/alacritty/alacritty.toml" "alacritty.toml"
+  check_cfg_pair "$REPO_ROOT/config/btop/btop.conf" "$HOME/.config/btop/btop.conf" "btop.conf"
+  check_cfg_pair "$REPO_ROOT/config/fastfetch/config.jsonc" "$HOME/.config/fastfetch/config.jsonc" "fastfetch config.jsonc"
+  check_cfg_pair "$REPO_ROOT/config/fish/config.fish" "$HOME/.config/fish/config.fish" "fish config.fish"
+  check_cfg_pair "$REPO_ROOT/config/pipewire/pipewire-pulse.conf.d/50-metro-mic-guard.conf" "$HOME/.config/pipewire/pipewire-pulse.conf.d/50-metro-mic-guard.conf" "50-metro-mic-guard.conf"
+  check_cfg_pair "$REPO_ROOT/config/kio/servicemenus/metro-wallpaper.desktop" "$HOME/.local/share/kio/servicemenus/metro-wallpaper.desktop" "metro-wallpaper.desktop"
 
   # 2.3 Repo <-> System helpers & portal routing drift
   if [ -f "$HOME/.config/xdg-desktop-portal/hyprland-portals.conf" ]; then

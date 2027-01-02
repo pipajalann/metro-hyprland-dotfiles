@@ -113,30 +113,9 @@ fn make_qr_data_uri(url: &str) -> String {
     }
 }
 
-fn sanitize_filename(raw: &str) -> String {
-    let normalized = raw.replace('\\', "/");
-    let base = normalized.rsplit('/').next().unwrap_or("").trim();
-    let mut clean: String = base
-        .chars()
-        .map(|c| {
-            if c.is_control() || matches!(c, '/' | '\\' | '<' | '>' | ':' | '"' | '|' | '?' | '*') {
-                '_'
-            } else {
-                c
-            }
-        })
-        .collect();
-    clean = clean.trim_matches(|c| c == '.' || c == ' ').to_string();
-    if clean.is_empty() {
-        "phone_upload".to_string()
-    } else {
-        clean.chars().take(180).collect()
-    }
-}
-
 fn unique_dest_path(upload_dir: &Path, filename: &str) -> PathBuf {
     let _ = fs::create_dir_all(upload_dir);
-    let clean = sanitize_filename(filename);
+    let clean = sys::sanitize_filename(filename);
     let mut candidate = upload_dir.join(&clean);
     if !candidate.exists() {
         return candidate;

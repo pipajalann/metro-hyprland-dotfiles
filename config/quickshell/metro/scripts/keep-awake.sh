@@ -2,9 +2,18 @@
 set -euo pipefail
 
 ACTION="${1:-status}"
+MY_UID="$(id -u)"
 
 is_idle_running() {
-    pgrep -x hypridle >/dev/null 2>&1
+    pgrep -u "$MY_UID" -x hypridle >/dev/null 2>&1
+}
+
+stop_idle() {
+    pkill -u "$MY_UID" -x hypridle 2>/dev/null || true
+    for _ in $(seq 1 10); do
+        is_idle_running || return 0
+        sleep 0.05
+    done
 }
 
 case "$ACTION" in
@@ -16,7 +25,7 @@ case "$ACTION" in
         fi
         ;;
     on)
-        pkill -x hypridle 2>/dev/null || true
+        stop_idle
         echo "on"
         ;;
     off)
@@ -27,7 +36,7 @@ case "$ACTION" in
         ;;
     toggle)
         if is_idle_running; then
-            pkill -x hypridle 2>/dev/null || true
+            stop_idle
             echo "on"
         else
             nohup hypridle >/dev/null 2>&1 </dev/null &

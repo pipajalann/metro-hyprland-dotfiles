@@ -21,7 +21,6 @@ PanelWindow {
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 
-    readonly property string ocrScriptPath: Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/ocr-screen.sh"
     readonly property string colorScriptPath: Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/color-picker.sh"
     readonly property string recScriptPath: Quickshell.env("HOME") + "/.config/quickshell/metro/scripts/screenrecord.sh"
 

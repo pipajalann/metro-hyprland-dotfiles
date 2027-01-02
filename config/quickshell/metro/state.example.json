@@ -6,6 +6,7 @@
   "taskbarPosition": "right",
   "touchscreenEnabled": false,
   "touchKeyboardEnabled": true,
+  "autoPowerSwitch": true,
   "nightLightEnabled": false,
   "nightLightTemp": 4000,
   "hotspotAutoOff": true,
@@ -15,6 +16,8 @@
   "wallpaperPath": "",
   "avatarPath": "",
   "startupSoundPath": "",
+  "defaultTerminal": "",
+  "defaultFileManager": "",
   "wallpaperColor": "#000000",
   "wallpaperFit": "cover",
   "wallpaperDim": 0,
@@ -24,5 +27,6 @@
   "hotspotPassword": "CHANGE_ME_1234",
   "pinnedApps": [],
   "tileOverrides": {},
+  "startLayout": {},
   "appUsage": {}
 }

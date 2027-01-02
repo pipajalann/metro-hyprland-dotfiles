@@ -15,6 +15,10 @@ EPP_FILE="$RUN_USER_DIR/metro-pregame-epp"
 FAN_PID_FILE="$RUN_USER_DIR/metro-fan-keeper.pid"
 TP_FAN="/proc/acpi/ibm/fan"
 
+mkdir -p "$RUN_USER_DIR"
+exec 9>"$RUN_USER_DIR/metro-gamemode.lock"
+flock -w 3 9 || true
+
 find_intel_card() {
     for c in /sys/class/drm/card[0-9]*; do
         if [ -f "$c/gt_min_freq_mhz" ] && [ -f "$c/gt_RPn_freq_mhz" ]; then
@@ -27,12 +31,15 @@ find_intel_card() {
 
 stop_fan_keeper() {
     if [ -f "$FAN_PID_FILE" ]; then
-        local fpid
-        fpid="$(cat "$FAN_PID_FILE" 2>/dev/null || true)"
-        if [ -n "$fpid" ] && kill -0 "$fpid" 2>/dev/null; then
-            kill "$fpid" 2>/dev/null || true
-        fi
+        local fpid cmdline
+        fpid="$(tr -d '[:space:]' < "$FAN_PID_FILE" 2>/dev/null || true)"
         rm -f "$FAN_PID_FILE" 2>/dev/null || true
+        if [ -n "$fpid" ] && [[ "$fpid" =~ ^[0-9]+$ ]] && [ "$fpid" -gt 1 ] && kill -0 "$fpid" 2>/dev/null; then
+            cmdline="$(tr '\0' ' ' < "/proc/$fpid/cmdline" 2>/dev/null || true)"
+            if [[ "$cmdline" == *"/proc/acpi/ibm/fan"* ]]; then
+                kill -TERM -"$fpid" 2>/dev/null || kill -TERM "$fpid" 2>/dev/null || true
+            fi
+        fi
     fi
     if [ -w "$TP_FAN" ]; then
         printf 'level auto\n' > "$TP_FAN" 2>/dev/null || true

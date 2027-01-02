@@ -19,9 +19,13 @@ fi
 # If user triggers record shortcut while already recording, stop recording immediately
 if [ "$MODE" = "record" ]; then
     PID_FILE="/tmp/metro-wf-recorder.pid"
-    if [ -f "$PID_FILE" ] && kill -0 "$(cat "$PID_FILE" 2>/dev/null)" 2>/dev/null; then
-        "$HOME/.config/quickshell/metro/scripts/screenrecord.sh" stop
-        exit 0
+    if [ -f "$PID_FILE" ]; then
+        REC_PID="$(tr -d '[:space:]' < "$PID_FILE" 2>/dev/null || true)"
+        if [ -n "$REC_PID" ] && [[ "$REC_PID" =~ ^[0-9]+$ ]] && kill -0 "$REC_PID" 2>/dev/null && \
+            [ "$(cat "/proc/$REC_PID/comm" 2>/dev/null || true)" = "wf-recorder" ]; then
+            "$HOME/.config/quickshell/metro/scripts/screenrecord.sh" stop
+            exit 0
+        fi
     fi
 fi
 

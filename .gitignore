@@ -1,7 +1,6 @@
 # Runtime state, credentials, and personal secrets (NEVER commit)
 config/quickshell/metro/state.json
 config/quickshell/metro/cam-auth.json
-config/quickshell/metro/kdeconnect-device.txt
 config/quickshell/metro/certs/
 *.key
 *.crt

@@ -1,8 +1,9 @@
 use std::env;
+use std::fs;
 use std::io::{Read, Write};
 use std::os::unix::io::RawFd;
 use std::os::unix::process::CommandExt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::thread;
@@ -66,6 +67,8 @@ unsafe extern "C" {
     fn signal(sig: i32, handler: usize) -> usize;
     fn time(tloc: *mut i64) -> i64;
     fn localtime_r(timep: *const i64, result: *mut Tm) -> *mut Tm;
+    fn fork() -> i32;
+    fn _exit(status: i32) -> !;
     fn setsid() -> i32;
     fn kill(pid: i32, sig: i32) -> i32;
     fn pipe(fds: *mut i32) -> i32;
@@ -395,11 +398,24 @@ pub fn spawn_detached(program: &str, args: &[&str]) -> bool {
         .stderr(Stdio::null());
     unsafe {
         cmd.pre_exec(|| {
+            let pid = fork();
+            if pid < 0 {
+                return Err(std::io::Error::last_os_error());
+            }
+            if pid > 0 {
+                _exit(0);
+            }
             setsid();
             Ok(())
         });
     }
-    cmd.spawn().is_ok()
+    match cmd.spawn() {
+        Ok(mut child) => {
+            let _ = child.wait();
+            true
+        }
+        Err(_) => false,
+    }
 }
 
 pub struct CmdOutput {
@@ -586,4 +602,85 @@ pub fn url_encode(s: &str) -> String {
         }
     }
     out
+}
+
+/// Read Wayland text clipboard via `wl-paste` (optionally truncating to `max_chars`).
+pub fn read_wayland_clipboard(max_chars: usize) -> String {
+    let res = run_cmd("wl-paste", &["--no-newline", "--type", "text/plain"], None, 1500);
+    let mut s = if res.code == 0 {
+        res.stdout
+    } else {
+        let res2 = run_cmd("wl-paste", &["--no-newline"], None, 1500);
+        if res2.code == 0 {
+            res2.stdout
+        } else {
+            return String::new();
+        }
+    };
+    if max_chars > 0 && s.chars().count() > max_chars {
+        s = s.chars().take(max_chars).collect();
+    }
+    s
+}
+
+/// Write UTF-8 text to Wayland clipboard via `wl-copy` with a 2s timeout.
+pub fn write_wayland_clipboard(text: &str) -> Result<(), String> {
+    let res = run_cmd("wl-copy", &[], Some(text.as_bytes()), 2000);
+    if res.code == 0 {
+        Ok(())
+    } else {
+        Err("wl-copy failed".into())
+    }
+}
+
+/// Sanitize an untrusted upload filename into a safe single basename (UTF-8 char-boundary safe).
+pub fn sanitize_filename(raw: &str) -> String {
+    let normalized = raw.replace('\\', "/");
+    let base = normalized.rsplit('/').next().unwrap_or("").trim();
+    let mut clean: String = base
+        .chars()
+        .map(|c| {
+            if c.is_control() || matches!(c, '/' | '\\' | '<' | '>' | ':' | '"' | '|' | '?' | '*' | '\0')
+            {
+                '_'
+            } else {
+                c
+            }
+        })
+        .collect();
+    clean = clean.trim_matches(|c| c == '.' || c == ' ').to_string();
+    if clean.is_empty() {
+        return format!("phone-upload-{}.bin", unix_millis());
+    }
+    if clean.chars().count() > 160 {
+        clean = clean.chars().take(160).collect();
+    }
+    clean
+}
+
+/// Save uploaded bytes safely into `dir` with collision deduplication (`name (1).ext`).
+pub fn save_uploaded_bytes(dir: &Path, raw_name: &str, data: &[u8]) -> Result<(String, String), String> {
+    fs::create_dir_all(dir).map_err(|e| format!("mkdir failed: {}", e))?;
+    let clean = sanitize_filename(raw_name);
+    let mut candidate = dir.join(&clean);
+    let mut final_name = clean.clone();
+
+    if candidate.exists() {
+        let (stem, ext) = match clean.rsplit_once('.') {
+            Some((s, e)) if !s.is_empty() => (s.to_string(), format!(".{}", e)),
+            _ => (clean.clone(), String::new()),
+        };
+        for idx in 1..1000 {
+            let alt = format!("{} ({}){}", stem, idx, ext);
+            let p = dir.join(&alt);
+            if !p.exists() {
+                final_name = alt;
+                candidate = p;
+                break;
+            }
+        }
+    }
+
+    fs::write(&candidate, data).map_err(|e| format!("write failed: {}", e))?;
+    Ok((final_name, candidate.to_string_lossy().into_owned()))
 }

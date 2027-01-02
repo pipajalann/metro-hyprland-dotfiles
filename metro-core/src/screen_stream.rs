@@ -268,27 +268,7 @@ fn dispatch_hypr_key(mods: &str, key: &str) -> Result<(), String> {
 
 fn paste_remote_text(text: &str, send_enter: bool) -> Result<(), String> {
     if !text.is_empty() {
-        let mut child = Command::new("wl-copy")
-            .stdin(Stdio::piped())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .spawn()
-            .map_err(|e| format!("wl-copy failed: {}", e))?;
-        if let Some(mut cin) = child.stdin.take() {
-            let _ = cin.write_all(text.as_bytes());
-        }
-        let deadline = Instant::now() + Duration::from_secs(2);
-        loop {
-            match child.try_wait() {
-                Ok(Some(_)) => break,
-                Ok(None) if Instant::now() < deadline => thread::sleep(Duration::from_millis(5)),
-                _ => {
-                    let _ = child.kill();
-                    let _ = child.wait();
-                    return Err("wl-copy timeout".into());
-                }
-            }
-        }
+        sys::write_wayland_clipboard(text)?;
 
         thread::sleep(Duration::from_millis(35));
         let paste_lua = concat!(
@@ -327,93 +307,20 @@ fn paste_remote_text(text: &str, send_enter: bool) -> Result<(), String> {
 }
 
 fn read_laptop_clipboard() -> String {
-    let res = sys::run_cmd("wl-paste", &["--no-newline"], None, 2000);
-    if res.code == 0 {
-        let mut s = res.stdout;
-        if s.chars().count() > 32768 {
-            s = s.chars().take(32768).collect();
-        }
-        s
-    } else {
-        String::new()
-    }
+    sys::read_wayland_clipboard(32768)
 }
 
 fn write_laptop_clipboard(text: &str) -> Result<(), String> {
-    let mut child = Command::new("wl-copy")
-        .stdin(Stdio::piped())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .map_err(|e| format!("wl-copy failed: {}", e))?;
-    if let Some(mut cin) = child.stdin.take() {
-        let _ = cin.write_all(text.as_bytes());
-    }
-    let deadline = Instant::now() + Duration::from_secs(2);
-    loop {
-        match child.try_wait() {
-            Ok(Some(_)) => break,
-            Ok(None) if Instant::now() < deadline => thread::sleep(Duration::from_millis(5)),
-            _ => {
-                let _ = child.kill();
-                let _ = child.wait();
-                return Err("wl-copy timeout".into());
-            }
-        }
-    }
+    sys::write_wayland_clipboard(text)?;
     sys::metro_toast("Clipboard received from phone");
     Ok(())
 }
 
-fn sanitize_upload_name(raw: &str) -> String {
-    let base = raw
-        .rsplit(['/', '\\'])
-        .next()
-        .unwrap_or("")
-        .trim();
-    let mut clean: String = base
-        .chars()
-        .filter(|&c| !c.is_control() && c != '/' && c != '\\' && c != '\0')
-        .take(180)
-        .collect();
-    while clean.starts_with('.') {
-        clean.remove(0);
-    }
-    let clean = clean.trim().to_string();
-    if clean.is_empty() {
-        format!("phone-upload-{}.bin", sys::unix_millis())
-    } else {
-        clean
-    }
-}
-
 fn save_uploaded_file(raw_name: &str, data: &[u8]) -> Result<(String, String), String> {
     let dir = sys::home_dir().join("Downloads/From-Phone");
-    fs::create_dir_all(&dir).map_err(|e| format!("mkdir failed: {}", e))?;
-
-    let safe = sanitize_upload_name(raw_name);
-    let mut final_name = safe.clone();
-    let mut dest = dir.join(&final_name);
-
-    if dest.exists() {
-        let (stem, ext) = match safe.rfind('.') {
-            Some(idx) if idx > 0 => (&safe[..idx], &safe[idx..]),
-            _ => (safe.as_str(), ""),
-        };
-        for n in 1..1000 {
-            let cand = format!("{} ({}){}", stem, n, ext);
-            let p = dir.join(&cand);
-            if !p.exists() {
-                final_name = cand;
-                dest = p;
-                break;
-            }
-        }
-    }
-
-    fs::write(&dest, data).map_err(|e| format!("write failed: {}", e))?;
+    let (final_name, path) = sys::save_uploaded_bytes(&dir, raw_name, data)?;
     sys::metro_toast(&format!("Uploaded from phone: {}", final_name));
-    Ok((final_name, dest.to_string_lossy().into_owned()))
+    Ok((final_name, path))
 }
 
 fn get_active_monitor() -> (String, u32, u32) {

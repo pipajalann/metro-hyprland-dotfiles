@@ -95,7 +95,7 @@
     <text x="14" y="135" class="mono" font-size="10.5" fill="#d4d4d4">• Auto Game Mode</text>
     <text x="14" y="156" class="mono" font-size="10.5" fill="#d4d4d4">• Smart WS compact</text>
     <text x="14" y="177" class="mono" font-size="10.5" fill="#d4d4d4">• wl-paste → Rust</text>
-    <text x="14" y="198" class="mono" font-size="10.5" fill="#f0a30a">• hypridle / kdeconn</text>
+    <text x="14" y="198" class="mono" font-size="10.5" fill="#f0a30a">• hypridle / companion</text>
   </g>
 
   <!-- Arrow 4->5 -->
@@ -109,7 +109,7 @@
     <text x="14" y="56" class="sans" font-size="16" font-weight="600" fill="#ffffff">Metro + Rust Core</text>
     <text x="14" y="78" class="sans" font-size="11.5" fill="#9a9a9a">Quickshell + metro-core</text>
     <line x1="14" y1="92" x2="202" y2="92" stroke="#242424" stroke-width="1"/>
-    <text x="14" y="114" class="mono" font-size="10.5" fill="#ffffff">• 52px Right Taskbar</text>
+    <text x="14" y="114" class="mono" font-size="10.5" fill="#ffffff">• 52px Edge Taskbar</text>
     <text x="14" y="135" class="mono" font-size="10.5" fill="#ffffff">• Lazy-loaded UI</text>
     <text x="14" y="156" class="mono" font-size="10.5" fill="#00aba9">• touch-gestures (Rs)</text>
     <text x="14" y="177" class="mono" font-size="10.5" fill="#00aba9">• hw-watch / FFT (Rs)</text>
@@ -124,9 +124,9 @@
 
     <!-- Metric 1 -->
     <rect x="0" y="0" width="225" height="92" fill="none"/>
-    <text x="20" y="34" class="mono" font-size="22" font-weight="700" fill="#00aba9">1.3 MB</text>
+    <text x="20" y="34" class="mono" font-size="22" font-weight="700" fill="#00aba9">1.5 MB</text>
     <text x="20" y="56" class="sans" font-size="12" font-weight="600" fill="#ffffff">metro-core Rust Binary</text>
-    <text x="20" y="74" class="sans" font-size="11" fill="#888888">25 native engines • 0 crates</text>
+    <text x="20" y="74" class="sans" font-size="11" fill="#888888">26 native engines • 0 crates</text>
     <line x1="225" y1="16" x2="225" y2="76" stroke="#242424" stroke-width="1"/>
 
     <!-- Metric 2 -->
@@ -138,7 +138,7 @@
     <!-- Metric 3 -->
     <text x="471" y="34" class="mono" font-size="22" font-weight="700" fill="#f0a30a">56.3×</text>
     <text x="471" y="56" class="sans" font-size="12" font-weight="600" fill="#ffffff">Peak Speedup vs Python</text>
-    <text x="471" y="74" class="sans" font-size="11" fill="#888888">1.4 ms clip • 5 ms wall • 6 ms art</text>
+    <text x="471" y="74" class="sans" font-size="11" fill="#888888">1.4 ms clip • 5 ms wall • FFT/LRC</text>
     <line x1="677" y1="16" x2="677" y2="76" stroke="#242424" stroke-width="1"/>
 
     <!-- Metric 4 -->
@@ -148,7 +148,7 @@
     <line x1="903" y1="16" x2="903" y2="76" stroke="#242424" stroke-width="1"/>
 
     <!-- Metric 5 -->
-    <text x="923" y="34" class="mono" font-size="22" font-weight="700" fill="#00c853">~1.3 GB</text>
+    <text x="923" y="34" class="mono" font-size="22" font-weight="700" fill="#00c853">~800 MB</text>
     <text x="923" y="56" class="sans" font-size="12" font-weight="600" fill="#ffffff">Clean Boot RAM</text>
     <text x="923" y="74" class="sans" font-size="11" fill="#888888">ThinkPad T490 • 16 GB + ZRAM</text>
   </g>

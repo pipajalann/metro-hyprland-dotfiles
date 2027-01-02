@@ -340,7 +340,7 @@ hl.bind("ALT + SHIFT + Tab", function()
 end)
 
 hl.bind(mainMod .. " + D",             hl.dsp.focus({ workspace = "empty" }))
-hl.bind(mainMod .. " + L",             hl.dsp.exec_cmd("sh -c 'qs ipc -c metro call metro lockScreen || pidof hyprlock || hyprlock'"))
+hl.bind(mainMod .. " + L",             hl.dsp.exec_cmd("/home/pipa/.config/quickshell/metro/scripts/remote-control.sh lock"))
 hl.bind(mainMod .. " + Escape",        hl.dsp.exec_cmd("qs ipc -c metro call metro togglePowerMenu"))
 hl.bind(mainMod .. " + C",             hl.dsp.exec_cmd("qs ipc -c metro call metro toggleCacheCleaner"))
 hl.bind(mainMod .. " + V",             hl.dsp.exec_cmd("qs ipc -c metro call metro toggleClipboard"))

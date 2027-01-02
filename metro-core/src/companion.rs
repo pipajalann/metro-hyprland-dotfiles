@@ -428,52 +428,13 @@ fn tailscale_url_for_port(ts_ip: &str, port: u16) -> (String, bool) {
 }
 
 fn read_laptop_clipboard() -> String {
-    let res = sys::run_cmd("wl-paste", &["--no-newline", "--type", "text/plain"], None, 1500);
-    if res.code == 0 {
-        return res.stdout;
-    }
-    let res2 = sys::run_cmd("wl-paste", &["--no-newline"], None, 1500);
-    if res2.code == 0 {
-        res2.stdout
-    } else {
-        String::new()
-    }
+    sys::read_wayland_clipboard(0)
 }
 
 fn write_laptop_clipboard(text: &str) -> Result<(), String> {
-    let res = sys::run_cmd("wl-copy", &[], Some(text.as_bytes()), 2000);
-    if res.code == 0 {
-        sys::metro_toast("Clipboard synced from phone");
-        Ok(())
-    } else {
-        Err("wl-copy failed".into())
-    }
-}
-
-fn sanitize_filename(raw: &str) -> String {
-    let base = raw
-        .rsplit(['/', '\\'])
-        .next()
-        .unwrap_or("upload.bin")
-        .trim();
-    let mut clean: String = base
-        .chars()
-        .map(|c| {
-            if c.is_ascii_control() || matches!(c, '/' | '\\' | '\0') {
-                '_'
-            } else {
-                c
-            }
-        })
-        .collect();
-    clean = clean.trim_matches('.').trim().to_string();
-    if clean.is_empty() {
-        clean = format!("phone-upload-{}.bin", sys::unix_millis());
-    }
-    if clean.chars().count() > 160 {
-        clean = clean.chars().take(160).collect();
-    }
-    clean
+    sys::write_wayland_clipboard(text)?;
+    sys::metro_toast("Clipboard synced from phone");
+    Ok(())
 }
 
 fn save_uploaded_file(raw_name: &str, data: &[u8]) -> Result<(String, String), String> {
@@ -491,30 +452,7 @@ fn save_uploaded_file_in(
         dl_dir = dl_dir.join("Scans");
         toast_dest = "Downloads/Scans";
     }
-    fs::create_dir_all(&dl_dir).map_err(|e| e.to_string())?;
-    let clean = sanitize_filename(raw_name);
-    let mut candidate = dl_dir.join(&clean);
-    let mut final_name = clean.clone();
-
-    if candidate.exists() {
-        let (stem, ext) = match clean.rsplit_once('.') {
-            Some((s, e)) if !s.is_empty() => (s.to_string(), format!(".{}", e)),
-            _ => (clean.clone(), String::new()),
-        };
-        for idx in 1..1000 {
-            let alt = format!("{} ({}){}", stem, idx, ext);
-            let p = dl_dir.join(&alt);
-            if !p.exists() {
-                final_name = alt;
-                candidate = p;
-                break;
-            }
-        }
-    }
-
-    let mut f = File::create(&candidate).map_err(|e| e.to_string())?;
-    f.write_all(data).map_err(|e| e.to_string())?;
-    let path_str = candidate.to_string_lossy().to_string();
+    let (final_name, path_str) = sys::save_uploaded_bytes(&dl_dir, raw_name, data)?;
     sys::metro_toast(&format!("Saved {} to {}", final_name, toast_dest));
     Ok((final_name, path_str))
 }
@@ -2119,9 +2057,9 @@ mod tests {
         assert!(!is_safe_web_url("file:///etc/passwd"));
         assert!(!is_safe_web_url("https://bad url.com"));
 
-        assert_eq!(sanitize_filename("../../etc/passwd"), "passwd");
-        assert_eq!(sanitize_filename("photo.jpg"), "photo.jpg");
-        assert!(sanitize_filename("...").starts_with("phone-upload-"));
+        assert_eq!(sys::sanitize_filename("../../etc/passwd"), "passwd");
+        assert_eq!(sys::sanitize_filename("photo.jpg"), "photo.jpg");
+        assert!(sys::sanitize_filename("...").starts_with("phone-upload-"));
     }
 
     #[test]

@@ -28,14 +28,28 @@ cleanup_iptables() {
 }
 
 kill_pidfile() {
-  local pf="$1"
+  local pf="$1" expected="${2:-}" is_pgrp="${3:-0}"
   if [ -f "$pf" ]; then
-    local p
-    p="$(cat "$pf" 2>/dev/null || true)"
-    if [ -n "$p" ] && [ "$p" != "$$" ] && kill -0 "$p" 2>/dev/null; then
-      kill "$p" 2>/dev/null || true
-      sleep 0.2
-      kill -9 "$p" 2>/dev/null || true
+    local p comm cmdline matched=0
+    p="$(tr -d '[:space:]' < "$pf" 2>/dev/null || true)"
+    rm -f "$pf"
+    if [ -n "$p" ] && [[ "$p" =~ ^[0-9]+$ ]] && [ "$p" -gt 1 ] && [ "$p" != "$$" ] && kill -0 "$p" 2>/dev/null; then
+      comm="$(cat "/proc/$p/comm" 2>/dev/null || true)"
+      cmdline="$(tr '\0' ' ' < "/proc/$p/cmdline" 2>/dev/null || true)"
+      if [ -z "$expected" ] || [ "$comm" = "$expected" ] || [[ "$cmdline" == *"$expected"* ]]; then
+        matched=1
+      fi
+      if [ "$matched" -eq 1 ]; then
+        if [ "$is_pgrp" = "1" ]; then
+          kill -TERM -"$p" 2>/dev/null || kill -TERM "$p" 2>/dev/null || true
+          sleep 0.2
+          kill -9 -"$p" 2>/dev/null || kill -9 "$p" 2>/dev/null || true
+        else
+          kill -TERM "$p" 2>/dev/null || true
+          sleep 0.2
+          kill -9 "$p" 2>/dev/null || true
+        fi
+      fi
     fi
   fi
 }
@@ -53,9 +67,9 @@ stop_hotspot() {
   local act_if p2p_ctrl p2p_nid
   act_if="$(active_iface)"
 
-  kill_pidfile "$RUN_DIR/watchdog.pid"
-  kill_pidfile "$RUN_DIR/hostapd.pid"
-  kill_pidfile "$RUN_DIR/dnsmasq.pid"
+  kill_pidfile "$RUN_DIR/watchdog.pid" "metro-hotspot-ctl" 1
+  kill_pidfile "$RUN_DIR/hostapd.pid" "hostapd" 0
+  kill_pidfile "$RUN_DIR/dnsmasq.pid" "dnsmasq" 0
 
   cleanup_iptables
 
@@ -170,12 +184,19 @@ run_watchdog() {
   mode="$(cat "$RUN_DIR/mode" 2>/dev/null || echo hostapd)"
   while [ -e "/sys/class/net/$act_if" ]; do
     sleep 30
-    [ ! -e "/sys/class/net/$act_if" ] && exit 0
+    if [ ! -e "/sys/class/net/$act_if" ]; then
+      [ -d "$RUN_DIR" ] && stop_hotspot
+      exit 0
+    fi
     if [ "$mode" = "hostapd" ]; then
-      [ ! -f "$RUN_DIR/hostapd.pid" ] && exit 0
+      if [ ! -f "$RUN_DIR/hostapd.pid" ]; then
+        [ -d "$RUN_DIR" ] && stop_hotspot
+        exit 0
+      fi
       local hpid
       hpid="$(cat "$RUN_DIR/hostapd.pid" 2>/dev/null || true)"
       if [ -z "$hpid" ] || ! kill -0 "$hpid" 2>/dev/null; then
+        stop_hotspot
         exit 0
       fi
     fi
@@ -191,6 +212,7 @@ run_watchdog() {
       fi
     fi
   done
+  [ -d "$RUN_DIR" ] && stop_hotspot
 }
 
 kick_client() {
@@ -492,8 +514,7 @@ EOF
   iptables -t filter -I INPUT 1 -i "$act_if" -p udp --dport 53 -m comment --comment "$COMMENT" -j ACCEPT
   iptables -t filter -I INPUT 1 -i "$act_if" -p tcp --dport 53 -m comment --comment "$COMMENT" -j ACCEPT
   iptables -t filter -I INPUT 1 -i "$act_if" -p udp --dport 41641 -m comment --comment "$COMMENT" -j ACCEPT
-  iptables -t filter -I INPUT 1 -i "$act_if" -p udp --dport 1714:1764 -m comment --comment "$COMMENT" -j ACCEPT
-  iptables -t filter -I INPUT 1 -i "$act_if" -p tcp --dport 1714:1764 -m comment --comment "$COMMENT" -j ACCEPT
+  iptables -t filter -I INPUT 1 -i "$act_if" -p tcp --dport 1755:1764 -m comment --comment "$COMMENT" -j ACCEPT
   iptables -t filter -I FORWARD 1 -i "$act_if" -o "$out_if" -m comment --comment "$COMMENT" -j ACCEPT
   iptables -t filter -I FORWARD 1 -i "$out_if" -o "$act_if" -m conntrack --ctstate ESTABLISHED,RELATED -m comment --comment "$COMMENT" -j ACCEPT
   iptables -t nat -I POSTROUTING 1 -s "$AP_SUBNET" -o "$out_if" -m comment --comment "$COMMENT" -j MASQUERADE

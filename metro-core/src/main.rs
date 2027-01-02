@@ -1,5 +1,4 @@
 mod agy_notify;
-mod album_colors;
 mod audio_helper;
 mod audio_spectrum;
 mod bt_helper;
@@ -41,9 +40,9 @@ fn print_usage() {
            screen-stream    cam-stream        audio-helper      ports-helper\n  \
            notif-focus      cache-cleaner     wallpaper-helper  agy-notify\n  \
            wifi-connect     bt-helper         display-helper    security-helper\n  \
-           weather          file-share        album-colors      scroll-stitch\n  \
-           hotspot-helper   notes             translate         qr-scan\n  \
-           companion        osk-kbd           lyrics",
+           weather          file-share        scroll-stitch     hotspot-helper\n  \
+           notes            translate         qr-scan           companion\n  \
+           osk-kbd          lyrics",
         env!("CARGO_PKG_VERSION")
     );
 }
@@ -77,7 +76,6 @@ fn main() {
         "security-helper" => security_helper::run(rest),
         "weather" => weather::run(rest),
         "file-share" => file_share::run(),
-        "album-colors" => album_colors::run(rest),
         "scroll-stitch" => scroll_stitch::run(rest),
         "hotspot-helper" => hotspot_helper::run(rest),
         "notes" => notes_store::run(rest),

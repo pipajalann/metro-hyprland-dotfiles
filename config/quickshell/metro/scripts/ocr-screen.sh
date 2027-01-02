@@ -8,11 +8,13 @@ METRO_CORE="$HOME/.local/bin/metro-core"
 TMP_FULL=""
 TMP_CROP=""
 TMP_PREP=""
+TMP_DEL_SRC=""
 
 cleanup() {
     [ -n "$TMP_FULL" ] && [ -f "$TMP_FULL" ] && rm -f "$TMP_FULL" || true
     [ -n "$TMP_CROP" ] && [ -f "$TMP_CROP" ] && rm -f "$TMP_CROP" || true
     [ -n "$TMP_PREP" ] && [ -f "$TMP_PREP" ] && rm -f "$TMP_PREP" || true
+    [ -n "$TMP_DEL_SRC" ] && [ -f "$TMP_DEL_SRC" ] && rm -f "$TMP_DEL_SRC" || true
 }
 trap cleanup EXIT
 
@@ -21,6 +23,10 @@ run_ocr_on_file() {
     local DEL_SRC="${2:-0}"
     local DO_TRANSLATE="${3:-0}"
     local RECT_SPEC="${4:-}"
+
+    if [ "$DEL_SRC" = "1" ]; then
+        TMP_DEL_SRC="$SRC"
+    fi
 
     if [ ! -f "$SRC" ]; then
         qs ipc -c metro call metro showToast "OCR failed: image not found" >/dev/null 2>&1 || true

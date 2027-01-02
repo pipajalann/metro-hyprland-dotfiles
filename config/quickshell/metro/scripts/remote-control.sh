@@ -146,7 +146,8 @@ case "$TARGET" in
         if ! tailscale ip -4 >/dev/null 2>&1; then
             LOG_FILE="$(mktemp -t metro-ts-up.XXXXXX)"
             chmod 600 "$LOG_FILE"
-            trap 'rm -f "$LOG_FILE"' EXIT
+            TS_PID=""
+            trap '[ -n "${TS_PID:-}" ] && kill "$TS_PID" 2>/dev/null || true; rm -f "$LOG_FILE"' EXIT
             tailscale up --accept-dns=true >"$LOG_FILE" 2>&1 &
             TS_PID=$!
             OPENED=0
@@ -163,7 +164,11 @@ case "$TARGET" in
                 kill -0 "$TS_PID" 2>/dev/null || break
                 sleep 0.5
             done
+            if ! tailscale ip -4 >/dev/null 2>&1 && kill -0 "$TS_PID" 2>/dev/null; then
+                kill "$TS_PID" 2>/dev/null || true
+            fi
             wait "$TS_PID" 2>/dev/null || true
+            TS_PID=""
             rm -f "$LOG_FILE"
         fi
         if tailscale ip -4 >/dev/null 2>&1; then
@@ -443,18 +448,20 @@ EOF
                 fi
                 ;;
             stop)
+                for cpid in $(pgrep -f "metro-core cam-stream$" 2>/dev/null || true); do
+                    pkill -P "$cpid" 2>/dev/null || true
+                done
                 systemctl --user stop metro-cam.service >/dev/null 2>&1 || true
                 pkill -f "metro-core cam-stream$" 2>/dev/null || true
-                pkill -f "ffmpeg.*${DEVICE:-/dev/video0}" 2>/dev/null || true
-                pkill -f "pw-cat --playback --raw --rate 16000" 2>/dev/null || true
                 for _ in $(seq 1 15); do
                     is_cam_on || break
                     sleep 0.1
                 done
                 if is_cam_on; then
+                    for cpid in $(pgrep -f "metro-core cam-stream$" 2>/dev/null || true); do
+                        pkill -9 -P "$cpid" 2>/dev/null || true
+                    done
                     pkill -9 -f "metro-core cam-stream$" 2>/dev/null || true
-                    pkill -9 -f "ffmpeg.*${DEVICE:-/dev/video0}" 2>/dev/null || true
-                    pkill -9 -f "pw-cat --playback --raw --rate 16000" 2>/dev/null || true
                     sleep 0.1
                 fi
                 sync_metro

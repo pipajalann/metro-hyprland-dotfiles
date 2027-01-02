@@ -6,7 +6,7 @@
 
 - **Silent Boot (`scripts/setup/setup-silent-boot.sh`)**: Early KMS (`i915` in `/etc/mkinitcpio.conf`), dual-boot GRUB with pixel-matched `1920×1080` `/boot/grub/cachyos-splash.png` (`gfxpayload=keep`, deferred `fbcon` takeover, silenced `10_linux` echo lines), Plymouth (`cachyos-bootanimation`, `ShowDelay=0`, `--retain-splash`), `ShowStatus=no`, `kernel.printk=0`, and zero-leak `/dev/tty1` handoff.
 - **Metro Greeter (`system/greetd/metro-greeter/shell.qml` + `scripts/setup/setup-greeter-fp.sh`)**: 2-stage Windows-style Quickshell `greetd` login UI (Clock/Date curtain → Profile Photo, account name, boxless password squares & Carbon fingerprint icon) with `fprintd.service` pre-warmed and `pam_fprintd.so max-tries=3 timeout=10`.
-- **System Polish (`scripts/setup/fix-system-polish.sh`)**: Disables conflicting `thermald` when `throttled` is active, prevents mDNS port conflicts (`MulticastDNS=no` in `systemd-resolved`, keeping `avahi-daemon`), hardens `BAT0` udev rules, trims Snapper retention limits, and hardens `metro-hotspot-ctl` (disables Intel `iwlwifi` power-save during AP mode, opens KDE Connect + Tailscale direct ports).
+- **System Polish & T490 Gaming Tuning (`scripts/setup/fix-system-polish.sh`, `setup-i915-gaming.sh`)**: Disables conflicting `thermald` when `throttled` is active, prevents mDNS port conflicts (`MulticastDNS=no` in `systemd-resolved`, keeping `avahi-daemon`), hardens `BAT0` udev rules, trims Snapper retention limits, enables ThinkPad Active Cooling (`thinkpad_acpi fan_control=1`), tunes `throttled` to Lenovo LITSSVC 27W AC / 15W Battery balance, sets `iwlwifi` / `iwlmvm` low-latency `power_scheme=1`, and deploys `metro-hotspot-ctl` with automatic 5 GHz → 2.4 GHz `P2P-GO` fallback.
 
 ## 2. Window Manager Layer (`config/hypr/`)
 
@@ -23,7 +23,7 @@
 
 ## 3. Native Rust Engine (`metro-core/` → `~/.local/bin/metro-core`, v0.6.0)
 
-Single LTO-stripped multi-call binary (**`1.4 MB`**, **27 subcommands**, **zero external crates**, **zero static OpenSSL linkage**, **0 `.py` files and 0 Python runtime calls** across the entire desktop shell):
+Single LTO-stripped multi-call binary (**`1.5 MB`**, **26 subcommands**, **zero external crates**, **zero static OpenSSL linkage**, **0 `.py` files and 0 Python runtime calls** across the entire desktop shell):
 
 - **Daemons & Realtime**:
   - `touch_gestures.rs` — Raw Linux `input_event` MT Protocol B frames from `/dev/input/event*` (ELAN touchscreen), edge & anti-pinch 2-finger swipes, auto-suppressed during Stealth Lock, guarded by `PR_SET_PDEATHSIG(SIGTERM)`.
@@ -31,7 +31,7 @@ Single LTO-stripped multi-call binary (**`1.4 MB`**, **27 subcommands**, **zero 
   - `hw_watch.rs` — `/proc` webcam scanner, concurrent `pactl` mic capture detection, and removable USB drive mount/safe-eject.
   - `audio_spectrum.rs` — 16 kHz `s16le` `parec` monitor capture + 512-point radix-2 FFT with adaptive gain and 28 logarithmic bands.
 - **Remote, Phone PWA & Transfer Servers**:
-  - `companion.rs` — Tailscale-only HTTPS installable single-origin **Metro Companion PWA (`:8764`)** with Cookie Session Login (`HttpOnly; Secure; SameSite=Lax`), brute-force rate limiting, CSRF protection, `manifest.json`, pass-through `sw.js`, Android `share_target` (text/URL/files), Now Playing & PipeWire volume, 2-way clipboard, 50 MB upload, Open URL, native `/dev/uinput` **Remote Touchpad** (`/api/touchpad`: move, left/middle/right click, 2-finger scroll), Quick Actions (Lock, audible Ring with volume/mute restore, Screenshot, Power Mode, Keep Awake), streaming loopback proxy to Screen Live (`/screen/`) & Camera Intercom (`/cam/`), 4-stage Tailscale/HTTPS guided setup detector, and zero-rebuild disk HTML overrides (`~/.config/quickshell/metro/web/{companion,screen,cam}.html`).
+  - `companion.rs` — Tailscale-only HTTPS installable single-origin **Metro Companion PWA (`:8764`)** with Cookie Session Login (`HttpOnly; Secure; SameSite=Lax`), brute-force rate limiting, CSRF protection, `manifest.json`, stream-bypass `sw.js`, Android `share_target` (text/URL/files), Now Playing & PipeWire volume, 2-way clipboard, 50 MB upload, rear-camera Document Scanner + `POST /api/doc-ocr` (`~/Downloads/Scans/`), Open URL, native `/dev/uinput` **Remote Touchpad & Wireless Keyboard** (`/api/touchpad`), Quick Actions (Lock, audible Ring with volume/mute restore, Screenshot, Power Mode, Keep Awake), streaming loopback proxy to Screen Live (`/screen/`) & Camera Intercom (`/cam/`), 4-stage Tailscale/HTTPS guided setup detector, and zero-rebuild disk HTML overrides (`~/.config/quickshell/metro/web/{companion,screen,cam}.html`).
   - `screen_stream.rs` — Tailscale-only HTTP/HTTPS 30 FPS H.264 fMP4 screen streamer (`grim` seed + `wf-recorder --no-dmabuf` → zero-copy `Arc<Vec<u8>>` → `ffmpeg libx264` → Android PiP MSE), on-demand low-latency PipeWire desktop audio (`/audio` `parec` 32 kHz PCM, `0%` CPU when off), Prompt Bar, Stealth Lock + LCD blackout + failsafe unlock, 2-way `/clip`, and 50 MB `/upload`.
   - `cam_stream.rs` — Tailscale-only HTTP/HTTPS 720p MJPEG webcam streamer + 2-way PipeWire Intercom (`pw-cat` talk-chunk + `ffmpeg -f pulse` listen).
   - `file_share.rs` — Multi-threaded LAN File Drop QR server (`ports 1755..1764`) streaming downloads and multipart uploads up to 4 GB directly to/from disk.
@@ -41,7 +41,7 @@ Single LTO-stripped multi-call binary (**`1.4 MB`**, **27 subcommands**, **zero 
   - `notes_store.rs` — Exclusive `flock` + atomic `0o600` multi-note store (`~/.local/share/metro-notes/notes.json`) for Quick Notes (`Super + N`) with pinning and instant snippet append.
   - `translate.rs` — Bidirectional EN ↔ ID translator (`--to auto|id|en|...`) powering Screen Translate (`Super + Alt + T`), Clipboard Translate, and Start Screen `tr:` search.
   - `qr_scan.rs` — QR & barcode decoder (`ZXingReader` + `zbarimg` + upscaled high-contrast retry) classifying URLs, Wi-Fi QR credentials, and plain text for `QrScanModal`.
-  - `album_colors.rs` — Dominant palette extraction (`magick` + pure Rust RGB↔HLS) for Party Mode Chill palette (**6 ms**, 56× faster than Python).
+  - `lyrics.rs` — Synced LRC & plain lyrics fetcher (LRCLIB, cached in `~/.cache/metro-lyrics/`) plus Shazam-style audio recognition (`songrec` + PipeWire `ffmpeg`) powering `MetroLyrics`.
   - `scroll_stitch.rs` — Raw PPM (`grim -t ppm`) scrolling screenshot stitcher using coarse+fine MAD, NCC verification, sticky header/footer detection, and `magick` PNG output.
 - **Connectivity, Audio & System Helpers**:
   - `wifi_connect.rs`, `bt_helper.rs` (POSIX PTY `bluetoothctl` agent + A2DP auto-connect + `--repair`), `hotspot_helper.rs` (AP station/lease telemetry, Wi-Fi QR data URI, and Tailscale MagicDNS FQDN lookup), `audio_helper.rs`, `ports_helper.rs` (native `/proc/net/tcp*` + inode→PID scanner).
