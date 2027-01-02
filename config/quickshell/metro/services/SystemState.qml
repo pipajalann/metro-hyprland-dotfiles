@@ -512,7 +512,7 @@ Singleton {
             "B=$(ls -d /sys/class/power_supply/BAT* 2>/dev/null | head -n1); " +
             "BAT=$([ -n \"$B\" ] && cat \"$B/status\" 2>/dev/null || echo ''); " +
             "CAP=$([ -n \"$B\" ] && cat \"$B/capacity\" 2>/dev/null || echo ''); " +
-            "WIF=$(for d in /sys/class/net/*/wireless; do [ -e \"$d\" ] || continue; n=$(basename \"$(dirname \"$d\")\"); [ \"$n\" = \"ap0\" ] && continue; printf '%s' \"$n\"; break; done); " +
+            "WIF=$(for d in /sys/class/net/*/wireless; do [ -e \"$d\" ] || continue; n=$(basename \"$(dirname \"$d\")\"); case \"$n\" in ap0|p2p-*) continue ;; esac; printf '%s' \"$n\"; break; done); " +
             "LINK=$([ -n \"$WIF\" ] && iw dev \"$WIF\" link 2>/dev/null || true); " +
             "if printf '%s' \"$LINK\" | grep -q 'Connected to'; then " +
             "  WIFI=$(printf '%s\\n' \"$LINK\" | sed -n 's/^[[:space:]]*SSID: //p' | head -n1); " +

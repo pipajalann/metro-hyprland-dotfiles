@@ -277,7 +277,7 @@ PanelWindow {
         expandedSsid = "";
         statusIsError = false;
         statusMsg = "Disconnecting...";
-        disconnectProc.command = ["sh", "-c", "nmcli connection down id \"$1\" 2>/dev/null || { WIF=$(for d in /sys/class/net/*/wireless; do [ -e \"$d\" ] || continue; n=$(basename \"$(dirname \"$d\")\"); [ \"$n\" = \"ap0\" ] && continue; printf '%s' \"$n\"; break; done); [ -n \"$WIF\" ] && nmcli device disconnect \"$WIF\"; }", "sh", ssid];
+        disconnectProc.command = ["sh", "-c", "nmcli connection down id \"$1\" 2>/dev/null || { WIF=$(for d in /sys/class/net/*/wireless; do [ -e \"$d\" ] || continue; n=$(basename \"$(dirname \"$d\")\"); case \"$n\" in ap0|p2p-*) continue ;; esac; printf '%s' \"$n\"; break; done); [ -n \"$WIF\" ] && nmcli device disconnect \"$WIF\"; }", "sh", ssid];
         disconnectProc.running = true;
     }
 

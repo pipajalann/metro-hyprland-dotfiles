@@ -38,6 +38,9 @@ PanelWindow {
     property string _pendingQrPayload: ""
 
     property string liveSsid: ""
+    onLiveSsidChanged: {
+        if (qrOpen) regenerateQr();
+    }
     property string liveBand: ""
     property int liveChannel: 0
     property string liveIp: "10.42.0.1"
@@ -88,7 +91,8 @@ PanelWindow {
     }
 
     function regenerateQr() {
-        const ssid = (ThemeState.hotspotSsid || "").trim();
+        const activeSsid = (ThemeState.hotspotActive && panel.liveSsid) ? panel.liveSsid : ThemeState.hotspotSsid;
+        const ssid = (activeSsid || "").trim();
         const pass = ThemeState.hotspotPassword || "";
         if (!ssid || pass.length < 8) {
             qrSvgData = "";

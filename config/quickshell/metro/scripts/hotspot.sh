@@ -9,8 +9,13 @@ CTL="/usr/local/bin/metro-hotspot-ctl"
 METRO_CORE="$HOME/.local/bin/metro-core"
 
 is_active() {
-  if [ -f /run/metro-hotspot/hostapd.pid ] && [ -e /sys/class/net/ap0 ]; then
-    local hpid
+  local mode act_if hpid
+  mode="$(cat /run/metro-hotspot/mode 2>/dev/null || true)"
+  act_if="$(cat /run/metro-hotspot/iface 2>/dev/null || echo ap0)"
+  if [ "$mode" = "p2p-go" ] && [ -n "$act_if" ] && [ -e "/sys/class/net/$act_if" ]; then
+    return 0
+  fi
+  if [ -f /run/metro-hotspot/hostapd.pid ] && [ -e "/sys/class/net/$act_if" ]; then
     hpid="$(cat /run/metro-hotspot/hostapd.pid 2>/dev/null || true)"
     if [ -n "$hpid" ] && [ -r "/proc/$hpid/comm" ] && [ "$(cat "/proc/$hpid/comm" 2>/dev/null || true)" = "hostapd" ]; then
       return 0

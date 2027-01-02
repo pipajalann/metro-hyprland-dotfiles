@@ -196,12 +196,12 @@ if [ -z "$PRIMARY_MONITOR" ]; then
 fi
 [ -z "$PRIMARY_MONITOR" ] && [ "$HAS_BATTERY" -eq 1 ] && PRIMARY_MONITOR="eDP-1"
 
-# Wi-Fi interface detection (skip virtual AP interface ap0)
+# Wi-Fi interface detection (skip virtual AP / P2P-GO interfaces ap0, p2p-*)
 WIFI_IFACE=""
 for wdir in /sys/class/net/*/wireless; do
     if [ -e "$wdir" ]; then
         wname="$(basename "$(dirname "$wdir")")"
-        [ "$wname" = "ap0" ] && continue
+        case "$wname" in ap0|p2p-*) continue ;; esac
         WIFI_IFACE="$wname"
         break
     fi

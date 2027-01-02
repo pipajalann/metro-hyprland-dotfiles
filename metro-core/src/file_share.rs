@@ -73,7 +73,7 @@ fn detect_interfaces() -> Vec<IfaceInfo> {
             if iface == "lo" || ip.starts_with("127.") || iface.starts_with("tailscale") {
                 continue;
             }
-            let (prio, label) = if iface == "ap0" {
+            let (prio, label) = if iface == "ap0" || iface.starts_with("p2p-") {
                 (0, "Hotspot")
             } else if iface.starts_with("wl") {
                 (1, "Wi-Fi")

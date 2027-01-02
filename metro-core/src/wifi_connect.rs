@@ -29,7 +29,7 @@ fn get_wifi_ifname() -> String {
             let mut parts = ln.split(':');
             if let (Some(dev), Some(typ)) = (parts.next(), parts.next()) {
                 let d = dev.trim();
-                if typ.trim() == "wifi" && !d.is_empty() && d != "ap0" {
+                if typ.trim() == "wifi" && !d.is_empty() && d != "ap0" && !d.starts_with("p2p-") {
                     return d.to_string();
                 }
             }
@@ -110,7 +110,17 @@ fn is_ssid_visible_in_scan(ifname: &str, ssid: &str) -> bool {
 }
 
 fn is_hotspot_active() -> bool {
-    std::path::Path::new("/sys/class/net/ap0").exists()
+    if std::path::Path::new("/sys/class/net/ap0").exists() {
+        return true;
+    }
+    if let Ok(iface) = std::fs::read_to_string("/run/metro-hotspot/iface") {
+        let clean = iface.trim();
+        if !clean.is_empty() && std::path::Path::new(&format!("/sys/class/net/{}", clean)).exists()
+        {
+            return true;
+        }
+    }
+    false
 }
 
 fn classify_nm_error(out: &str) -> (&'static str, bool) {

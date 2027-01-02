@@ -6,20 +6,41 @@ use std::fs;
 use std::io::{self, BufRead, Write};
 use std::path::Path;
 
-fn is_hostapd_active() -> bool {
+fn active_hotspot_iface() -> Option<String> {
+    let mode = fs::read_to_string("/run/metro-hotspot/mode")
+        .unwrap_or_default()
+        .trim()
+        .to_string();
+    let iface = fs::read_to_string("/run/metro-hotspot/iface")
+        .unwrap_or_else(|_| "ap0".to_string())
+        .trim()
+        .to_string();
+    let iface = if iface.is_empty() {
+        "ap0".to_string()
+    } else {
+        iface
+    };
+    if !Path::new(&format!("/sys/class/net/{}", iface)).exists() {
+        return None;
+    }
+    if mode == "p2p-go" {
+        return Some(iface);
+    }
     let pid_path = Path::new("/run/metro-hotspot/hostapd.pid");
-    if !pid_path.is_file() || !Path::new("/sys/class/net/ap0").exists() {
-        return false;
+    if !pid_path.is_file() {
+        return None;
     }
     if let Ok(raw) = fs::read_to_string(pid_path) {
         let hpid = raw.trim();
         if !hpid.is_empty() {
             if let Ok(comm) = fs::read_to_string(format!("/proc/{}/comm", hpid)) {
-                return comm.trim() == "hostapd";
+                if comm.trim() == "hostapd" {
+                    return Some(iface);
+                }
             }
         }
     }
-    false
+    None
 }
 
 fn run_text(prog: &str, args: &[&str]) -> String {
@@ -117,7 +138,9 @@ struct ClientInfo {
 }
 
 fn cmd_info() {
-    let active = is_hostapd_active();
+    let active_if = active_hotspot_iface();
+    let active = active_if.is_some();
+    let ap_dev = active_if.as_deref().unwrap_or("ap0");
     let mut ssid = String::new();
     let mut channel: i64 = 0;
     let mut freq: i64 = 0;
@@ -129,9 +152,11 @@ fn cmd_info() {
     };
 
     if active {
-        let ap_info = run_text("iw", &["dev", "ap0", "info"]);
+        let ap_info = run_text("iw", &["dev", ap_dev, "info"]);
         if let Some(s) = parse_iw_ssid(&ap_info) {
             ssid = s;
+        } else if let Ok(saved) = fs::read_to_string("/run/metro-hotspot/ssid") {
+            ssid = saved.trim().to_string();
         }
         if let Some((ch, fq)) = parse_iw_channel(&ap_info) {
             channel = ch;
@@ -142,7 +167,7 @@ fn cmd_info() {
                 "2.4 GHz".to_string()
             };
         }
-        let addr_out = run_text("ip", &["-4", "-o", "addr", "show", "dev", "ap0"]);
+        let addr_out = run_text("ip", &["-4", "-o", "addr", "show", "dev", ap_dev]);
         if let Some(ip) = parse_ipv4_from_ip_addr(&addr_out) {
             ip_addr = ip;
         }
@@ -184,10 +209,10 @@ fn cmd_info() {
         }
     }
 
-    // ARP / neighbor fallback on ap0
+    // ARP / neighbor fallback on active AP / P2P-GO interface
     let mut neigh: HashMap<String, String> = HashMap::new();
     if active {
-        let n_out = run_text("ip", &["neigh", "show", "dev", "ap0"]);
+        let n_out = run_text("ip", &["neigh", "show", "dev", ap_dev]);
         for line in n_out.lines() {
             let parts: Vec<&str> = line.split_whitespace().collect();
             if parts.len() >= 3 && parts[1] == "lladdr" {
@@ -201,7 +226,7 @@ fn cmd_info() {
 
     let mut clients: Vec<ClientInfo> = Vec::new();
     if active {
-        let st_out = run_text("iw", &["dev", "ap0", "station", "dump"]);
+        let st_out = run_text("iw", &["dev", ap_dev, "station", "dump"]);
         let mut cur: Option<ClientInfo> = None;
         for raw in st_out.lines() {
             let line = raw.trim();
